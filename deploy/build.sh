@@ -22,8 +22,8 @@ if [ -z "$url" ]; then
   exit 1
 fi
 
-# ให้ DB พร้อม (ถ้ายังไม่รัน)
-docker compose up -d db >/dev/null
+# ให้ DB พร้อม (ถ้ายังไม่รัน) — --wait ให้รอ healthcheck จริงก่อน build
+docker compose up -d --wait db >/dev/null
 
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
@@ -35,7 +35,7 @@ docker build \
   --network=host \
   --secret "id=database_url,src=$tmp" \
   --target runner \
-  -f deploy/Dockerfile \
+  -f Dockerfile \
   -t waiwai-app:latest \
   ..
 

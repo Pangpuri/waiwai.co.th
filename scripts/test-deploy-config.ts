@@ -102,6 +102,15 @@ test("Dockerfile: ต้องเป็น standalone, ฟัง port 8080, แ�
   assert.match(dockerfile, /--mount=type=secret,id=database_url/, "DATABASE_URL ตอน build ต้องเป็น BuildKit secret");
 });
 
+test("build.sh: ต้อง build จากใน deploy ด้วย -f Dockerfile และรอ DB healthy", () => {
+  const script = projectFile("deploy/build.sh");
+
+  assert.ok(script.includes("-f Dockerfile"), "build.sh รันจาก deploy/ ต้องใช้ -f Dockerfile");
+  assert.ok(!script.includes("-f deploy/Dockerfile"), "ห้ามใช้ -f deploy/Dockerfile (จะกลายเป็น deploy/deploy/Dockerfile)");
+  assert.ok(script.includes("docker compose up -d --wait db"), "ต้องรอ DB healthy ก่อน build");
+  assert.ok(script.includes("--network=host"), "ต้องใช้ host network เพื่อต่อ DB ตอน prerender");
+});
+
 test("docker-compose: เปิด 8080 สู่ host และไม่เปิด Postgres สู่ภายนอก", () => {
   const compose = projectFile("deploy/docker-compose.yml");
 
