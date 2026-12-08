@@ -240,6 +240,54 @@ server {
 > โดเมนปกติจะชี้ที่ 80/443 ไม่ใช่ 8080 — ถ้าต้องการให้ผู้ใช้พิมพ์โดเมนเปล่า ๆ
 > ต้องมี reverse proxy ที่ 80/443 ต่อมาที่ 8080 ตามแบบ B
 
+## 8.1 HTTPS บนเซิร์ฟเวอร์นี้ (1Panel OpenResty + certbot)
+
+เซิร์ฟเวอร์นี้มี **1Panel OpenResty** ฟัง 80/443 อยู่แล้ว — **ห้ามติดตั้ง Caddy/nginx เพิ่ม**
+และ **ไม่ต้องชี้โดเมนมาที่ 8080** ให้ชี้มาที่ IP เซิร์ฟเวอร์ แล้ว OpenResty จะ proxy ไป 8080 เอง
+
+### DNS (Z.com)
+
+ตั้ง A record:
+
+| Host | Value | TTL |
+|---|---|---|
+| `@` | `118.27.147.141` | 300 |
+| `www` | `118.27.147.141` | 300 |
+
+ลบ A record เก่า `134.209.105.135` ออก (ถ้ามี) แล้วรอ DNS propagate
+
+### หลัง DNS ชี้แล้ว
+
+```bash
+cd /opt/waiwai/deploy
+./enable-https.sh www.waiwai.co.th waiwai.co.th
+```
+
+สคริปต์จะ:
+- ตรวจว่า DNS ชี้มาที่ IP ของเซิร์ฟเวอร์นี้
+- ขอ cert Let's Encrypt ด้วย HTTP-01 (webroot `/opt/1panel/www/acme`)
+- ติดตั้ง vhost HTTPS + redirect HTTP → HTTPS
+- ปิด `ADMIN_COOKIE_INSECURE` และตั้ง `APP_BIND=127.0.0.1`
+- ติดตั้ง renewal hook + reload OpenResty
+
+ถ้า DNS ยังชี้ที่เดิม สคริปต์จะหยุดก่อนขอ cert — ไม่กระทบเว็บเดิม
+
+### ก่อน DNS เปลี่ยน
+
+HTTP vhost ถูกติดตั้งไว้แล้ว ทดสอบได้:
+
+```bash
+curl -H 'Host: www.waiwai.co.th' http://127.0.0.1/th
+```
+
+ต้องได้ `200`
+
+### หลัง HTTPS เปิดแล้ว
+
+- เปิด `https://www.waiwai.co.th`
+- port 8080 จะ bind แค่ `127.0.0.1` (ไม่เปิดпублично)
+- ถ้าใช้ Cloudflare ภายหลัง ให้ใช้ **Full (strict)** และติดตั้ง Cloudflare Origin Certificate
+
 ## 9. สำรองข้อมูลประจำ
 
 ```bash

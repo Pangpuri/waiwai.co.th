@@ -111,6 +111,26 @@ test("build.sh: ต้อง build จากใน deploy ด้วย -f Docker
   assert.ok(script.includes("--network=host"), "ต้องใช้ host network เพื่อต่อ DB ตอน prerender");
 });
 
+test("OpenResty HTTPS: proxy ไป 8080 + ACME + certbot renewal", () => {
+  const http = projectFile("deploy/openresty/waiwai-http.conf");
+  const https = projectFile("deploy/openresty/waiwai-https.conf");
+  const script = projectFile("deploy/enable-https.sh");
+
+  for (const conf of [http, https]) {
+    assert.ok(conf.includes("proxy_pass http://127.0.0.1:8080"), "vhost ต้อง proxy ไป app ที่ 127.0.0.1:8080");
+    assert.ok(conf.includes("server_name __DOMAIN__ __ALT__"), "vhost ต้องมี server_name สำหรับโดเมน");
+    assert.ok(conf.includes("/.well-known/acme-challenge/"), "ต้องมี ACME challenge path");
+  }
+
+  assert.ok(
+    https.includes("ssl_certificate /usr/local/openresty/nginx/conf/ssl/__DOMAIN__/fullchain.pem"),
+    "HTTPS vhost ต้องชี้ cert ที่ติดตั้งโดย script",
+  );
+  assert.ok(script.includes("certbot certonly --webroot"), "script ต้องขอ cert ด้วย certbot webroot");
+  assert.ok(script.includes("ADMIN_COOKIE_INSECURE"), "script ต้องปิด cookie insecure หลังเปิด HTTPS");
+  assert.ok(script.includes("APP_BIND=127.0.0.1"), "script ต้องผูก app ไว้ที่ 127.0.0.1");
+});
+
 test("docker-compose: เปิด 8080 สู่ host และไม่เปิด Postgres สู่ภายนอก", () => {
   const compose = projectFile("deploy/docker-compose.yml");
 
