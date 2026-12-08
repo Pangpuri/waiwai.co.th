@@ -84,3 +84,58 @@ test("netlify.toml: ต้องไม่ตั้ง header ซ้ำกับ 
     "netlify.toml ต้องไม่ตั้ง [[headers]] อีกแล้ว — แก้ที่ next.config.ts เท่านั้น",
   );
 });
+
+/* ── Docker self-host (รอบ 370) — กันการเผลอเปลี่ยนพอร์ต/volume จน deploy พัง ── */
+
+function projectFile(relativePath: string): string {
+  return readFileSync(path.join(PROJECT_ROOT, relativePath), "utf8");
+}
+
+test("Dockerfile: ต้องเป็น standalone, ฟัง port 8080, และมี target runner/ops", () => {
+  const dockerfile = projectFile("deploy/Dockerfile");
+
+  assert.match(dockerfile, /ENV\s+PORT=8080/, "Dockerfile ต้องตั้ง PORT=8080");
+  assert.match(dockerfile, /EXPOSE\s+8080/, "Dockerfile ต้อง EXPOSE 8080");
+  assert.match(dockerfile, /ENV\s+NEXT_OUTPUT=standalone/, "Dockerfile ต้อง build แบบ standalone");
+  assert.match(dockerfile, /AS\s+runner/, "ต้องมี target runner");
+  assert.match(dockerfile, /AS\s+ops/, "ต้องมี target ops สำหรับ migrate/roles");
+  assert.match(dockerfile, /--mount=type=secret,id=database_url/, "DATABASE_URL ตอน build ต้องเป็น BuildKit secret");
+});
+
+test("docker-compose: เปิด 8080 สู่ host และไม่เปิด Postgres สู่ภายนอก", () => {
+  const compose = projectFile("deploy/docker-compose.yml");
+
+  assert.match(compose, /postgres:18-alpine/, "ต้องใช้ PostgreSQL 18 ให้ตรงกับ dump");
+  assert.ok(
+    compose.includes("${APP_PORT:-8080}:8080"),
+    "app ต้อง map host 8080 → container 8080",
+  );
+  assert.ok(
+    compose.includes("127.0.0.1:${DB_HOST_PORT:-55432}:5432"),
+    "Postgres ต้อง bind แค่ 127.0.0.1 (ไม่เปิดฐานข้อมูลสู่ภายนอก)",
+  );
+  assert.ok(
+    compose.includes("db-data:/var/lib/postgresql"),
+    "PG18 ต้อง mount ที่ /var/lib/postgresql (ไม่ใช่ .../data)",
+  );
+});
+
+test("package.json: ต้องมี sharp สำหรับ image optimization บน self-host", () => {
+  const pkg = JSON.parse(projectFile("package.json")) as {
+    dependencies?: Record<string, string>;
+  };
+  assert.equal(typeof pkg.dependencies?.["sharp"], "string", "ต้องเพิ่ม sharp ใน dependencies");
+});
+
+test(".dockerignore: ต้องกัน secret/backup แต่ไม่กัน public หรือโฟลเดอร์แอป", () => {
+  const lines = projectFile(".dockerignore")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "" && !line.startsWith("#"));
+
+  assert.ok(lines.includes("**/.env"), "ต้องกันไฟล์ .env ทุกชั้น");
+  assert.ok(lines.includes("backups"), "ต้องกันโฟลเดอร์ backups (มี PII)");
+  assert.ok(!lines.includes("public"), "ห้ามกัน public — build ต้องใช้ภาพ/ไฟล์ static");
+  assert.ok(!lines.includes("app"), "ห้ามกัน app — build ต้องใช้ซอร์ส");
+  assert.ok(lines.includes("/products"), "โฟลเดอร์ต้นทาง products ต้องถูกกันแบบ anchored เท่านั้น");
+});

@@ -6,6 +6,13 @@ import { contentSecurityPolicy } from "@/lib/security/csp";
 
 const nextConfig: NextConfig = {
   /*
+    Docker / self-host (รอบ 370)
+    - เปิดเฉพาะตอน build image (`NEXT_OUTPUT=standalone`) ⇒ Vercel/โหมดเดิมไม่เปลี่ยนพฤติกรรม
+    - ต้องมี `sharp` (เพิ่มใน package.json แล้ว) สำหรับ image optimization ตอน self-host
+  */
+  output: process.env["NEXT_OUTPUT"] === "standalone" ? "standalone" : undefined,
+
+  /*
     เปิดให้เครื่องอื่นในวงแลนด์เข้า dev server ได้
     Next 16 บล็อก dev resource ข้าม origin ไว้โดยปริยาย (กันคนนอกเข้าถึงไฟล์ dev)
     อาการถ้าไม่ตั้ง: เข้าจาก IP วงแลนด์แล้วหน้าเว็บพัง เพราะโหลด /_next/* ไม่ได้

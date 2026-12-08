@@ -1,0 +1,40 @@
+# Docker build context — ตัดของที่ไม่ต้องใช้/มีความลับออก
+.git
+.github
+.next
+node_modules
+.vercel
+.deepcode
+
+# secrets / backup (มีข้อมูลส่วนบุคคล)
+**/.env
+**/.env.*
+backups
+*.dump
+*.dump.manifest.json
+
+# เอกสารภายใน / ไฟล์ต้นทางบริษัท (สำเนาที่ใช้จริงอยู่ใน public/)
+*.md
+AGENTS.md
+PRODUCT_ROADMAP*.md
+WORK_PLAN.md
+BACKEND_DECISIONS.md
+CODING_RULES.en.md
+*.xls
+*.xlsx
+en_hero.gif
+workplan11_11.txt
+/cer
+/provider
+/products
+/contact
+/company.txt
+/Work with Wai Wai.txt
+/slide
+/logo
+/rip
+/promo
+/shop_logo
+
+# build cache
+*.tsbuildinfo

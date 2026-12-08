@@ -1,0 +1,91 @@
+name: waiwai
+
+# waiwai.com — Docker Compose สำหรับเซิร์ฟเวอร์ใหม่
+#
+# ใช้งาน (จากโฟลเดอร์ deploy/):
+#   cp env.example .env
+#   $EDITOR .env
+#   docker compose up -d db
+#   ./restore.sh ../backups/<ไฟล์>.dump
+#   ./build.sh
+#   docker compose run --rm ops npm run db:roles -- --reveal
+#   $EDITOR .env          # ใส่ PUBLIC_DATABASE_URL / FORM_DATABASE_URL ที่พิมพ์ออกมา
+#   docker compose up -d app
+#
+# หมายเหตุ
+# - port ที่เปิดสู่ภายนอกคือ 8080 (host) → 8080 (container)
+# - Postgres ไม่เปิดสู่ภายนอก; bind แค่ 127.0.0.1 สำหรับ build/ผู้ดูแล
+# - ไฟล์ .env มีความลับ — ถูก gitignore แล้ว ห้าม commit
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-waiwai}
+      POSTGRES_USER: ${POSTGRES_USER:-waiwai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in deploy/.env}
+    volumes:
+      # PostgreSQL 18 ต้อง mount ที่ /var/lib/postgresql (ไม่ใช่ .../data)
+      - db-data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-55432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    shm_size: 256mb
+
+  app:
+    image: waiwai-app:latest
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: runner
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      HOSTNAME: "0.0.0.0"
+    ports:
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - app-cache:/app/.next/cache
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:8080/th').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # เครื่องมือผู้ดูแล — ไม่รันตลอดเวลา ใช้ผ่าน `docker compose run --rm ops ...`
+  ops:
+    image: waiwai-ops:latest
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: ops
+    profiles: ["ops"]
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ../backups:/app/backups
+      # ให้ `npm run admin:create -- --write-env --env-file=.env` เขียนค่าใหม่ลงไฟล์จริงได้
+      - ./.env:/app/.env
+    working_dir: /app
+
+volumes:
+  db-data:
+  app-cache:
