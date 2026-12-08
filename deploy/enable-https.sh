@@ -98,8 +98,9 @@ install -d -m 700 "$SSL_ROOT/$DOMAIN"
 install -m 644 "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" "$SSL_ROOT/$DOMAIN/fullchain.pem"
 install -m 600 "/etc/letsencrypt/live/$DOMAIN/privkey.pem" "$SSL_ROOT/$DOMAIN/privkey.pem"
 
-# 5) สลับ vhost เป็น HTTPS
+# 5) สลับ vhost เป็น HTTPS + ปิด preview HTTP ชั่วคราว (8081) ถ้ามี
 render "openresty/waiwai-https.conf" "$CONF"
+rm -f "$CONF_DIR/waiwai-preview.conf"
 reload_openresty
 
 # 6) แอป: คุกกี้ secure + ไม่เปิด 8080 สู่ภายนอก (OpenResty ต่อผ่าน 127.0.0.1)
