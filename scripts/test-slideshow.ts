@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { EN_HERO_SRC, HERO_SLIDES } from "@/features/home/slides";
+import { EN_HERO_DEFAULT, EN_HERO_SRC, HERO_SLIDES, isGifSource } from "@/features/home/slides";
 import { en } from "@/lib/i18n/messages/en";
 import { th } from "@/lib/i18n/messages/th";
 import {
@@ -150,6 +150,29 @@ test("HERO_SLIDES: ไฟล์ภาพมีจริง เป็น JPEG แ
     assert.equal(actual.width, slide.width, `${slide.id}: ความกว้างไม่ตรงกับไฟล์จริง`);
     assert.equal(actual.height, slide.height, `${slide.id}: ความสูงไม่ตรงกับไฟล์จริง`);
   }
+});
+
+test("EN hero ค่าเริ่มต้น: ไฟล์มีจริง เป็น GIF และขนาดตรงกับ EN_HERO_DEFAULT", () => {
+  const filePath = path.join(PROJECT_ROOT, "public", EN_HERO_SRC.replace(/^\//, ""));
+  assert.ok(existsSync(filePath), `ไม่พบไฟล์ ${filePath}`);
+
+  const buffer = readFileSync(filePath);
+  assert.equal(buffer.subarray(0, 3).toString("ascii"), "GIF", "ไฟล์ EN hero ต้องเป็น GIF");
+  /* GIF logical screen descriptor: width = bytes 6–7, height = bytes 8–9 (little-endian) */
+  const width = buffer.readUInt16LE(6);
+  const height = buffer.readUInt16LE(8);
+  assert.equal(width, EN_HERO_DEFAULT.width, "ความกว้างไม่ตรงกับ EN_HERO_DEFAULT");
+  assert.equal(height, EN_HERO_DEFAULT.height, "ความสูงไม่ตรงกับ EN_HERO_DEFAULT");
+});
+
+test("isGifSource: GIF ต้องโหลดตรง (unoptimized) — นามสกุลอื่นยังผ่าน optimizer", () => {
+  assert.equal(isGifSource("/slide/en-hero.gif"), true);
+  assert.equal(isGifSource("  /slide/EN-HERO.GIF  "), true, "ตัดช่องว่าง + ไม่สนตัวพิมพ์");
+  assert.equal(isGifSource("/slide/en-hero.gif?v=2"), true, "มี query string ก็ยังเป็น GIF");
+  assert.equal(isGifSource("/media/1WKWXw2zaZYR"), false, "พาธคลังภาพไม่มีนามสกุล = ไม่ใช่ GIF");
+  assert.equal(isGifSource("/slide/event2.jpg"), false);
+  assert.equal(isGifSource("/slide/en-hero.webp"), false);
+  assert.equal(isGifSource("/slide/gif-not-really.gif.jpg"), false, "ต้องลงท้ายด้วย .gif เท่านั้น");
 });
 
 test("HERO_SLIDES: ทุกภาพต้องประกาศสถานะอนุมัติ และรูปที่มีลายน้ำต้องถูกทำเครื่องหมาย", () => {

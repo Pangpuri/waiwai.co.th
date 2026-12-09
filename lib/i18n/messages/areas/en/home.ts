@@ -28,6 +28,10 @@ export const hero = {
       promotion: {
         alt: "A WOW noodle launch banner on a yellow and orange background, with three packets and a bowl of noodles for each flavour.",
       },
+      /* Default EN image — used when the EN page has no managed slides (never fall back to Thai slides) */
+      enHero: {
+        alt: "Wai Wai English banner with the brand logo, instant noodle cups, rice sticks and seasoning packets on a yellow-orange background.",
+      },
     },
     /*
       ── Announcement card pinned to the bottom-right of the hero (see features/home/hero-card.ts) ──

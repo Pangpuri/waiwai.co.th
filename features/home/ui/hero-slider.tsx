@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import { HERO_SLIDE_INTERVAL_MS, advanceIndex, hasSlideControls } from "@/lib/slideshow";
 
-import type { HeroSlideView } from "../slides";
+import { isGifSource, type HeroSlideView } from "../slides";
 
 /**
  * สไลด์ภาพฉากหลังของ hero หน้าแรก
@@ -94,6 +94,12 @@ export function HeroSlider({ slides, labels, effect = "fade", intervalMs = HERO_
                 sizes="100vw"
                 style={{ objectPosition: slide.objectPosition }}
                 className="object-cover"
+                /*
+                  GIF = โหลดไฟล์ต้นฉบับตรง ๆ (ไม่ผ่าน /_next/image)
+                  เคสจริงบนเซิร์ฟเวอร์: optimizer cache ค้างที่ w=1920&q=75 ของ en-hero.gif → พื้นเทา
+                  ภาพอื่นยังใช้ optimizer ตามปกติ
+                */
+                unoptimized={isGifSource(slide.src)}
                 // ภาพแรกต้องมาถึงก่อน (Next 16 deprecate `priority` แล้ว)
                 loading={position === 0 ? "eager" : "lazy"}
                 fetchPriority={position === 0 ? "high" : "auto"}

@@ -4,7 +4,9 @@ import { test } from "node:test";
 
 import { codeOf, stripComments } from "./source-scan.ts";
 
-import { managedHeroSlideViews } from "@/features/home/slides";
+import { EN_HERO_SRC, HERO_SLIDES, heroSlidesForLocale, managedHeroSlideViews } from "@/features/home/slides";
+import { en as messagesEn } from "@/lib/i18n/messages/en";
+import { th as messagesTh } from "@/lib/i18n/messages/th";
 import {
   MAX_HERO_PAGE_SLIDES,
   DEFAULT_HERO_ALT_TH,
@@ -250,10 +252,14 @@ test("hero module: ต่อสายหน้าแรก — สไลด์�
   const hero = readFileSync("features/home/ui/hero.tsx", "utf8");
   assert.ok(hero.includes("dbSlides = []"), "ต้องมีค่าเริ่มต้นเป็นรายการว่าง");
   assert.ok(
-    /dbSlides\.length > 0 \? dbSlides : templateSlides/.test(hero),
-    "มีสไลด์จากหลังบ้าน = ใช้ของหลังบ้าน · ไม่มี = เทมเพลตเดิม",
+    hero.includes("heroSlidesForLocale(locale, dbSlides, messages)"),
+    "ต้องเลือกสไลด์ตามภาษาผ่านตัวช่วยกลาง (ไม่ใช้เทมเพลตไทยบนหน้า EN)",
   );
-  assert.ok(hero.includes("HERO_SLIDES.map"), "เทมเพลตเดิมต้องยังอยู่ (ไม่ลบของเดิม)");
+  assert.equal(
+    /templateSlides|HERO_SLIDES\.map/.test(hero),
+    false,
+    "คอมโพเนนต์ต้องไม่ถอยไปสไลด์เทมเพลตเอง — ตรรกะรวมอยู่ใน heroSlidesForLocale",
+  );
 
   const loader = readFileSync("features/home/home-hero-view.ts", "utf8");
   assert.ok(loader.includes("listHeroPageSlides(locale)"), "loader hero ต้องอ่านสไลด์จากชั้นข้อมูลของโมดูล");
@@ -262,6 +268,36 @@ test("hero module: ต่อสายหน้าแรก — สไลด์�
   assert.ok(page.includes("loadHomeHeroView("), "หน้าแรกต้องใช้ loader hero ตัวกลาง");
   assert.ok(page.includes("homeHero.slides"), "หน้าแรกต้องส่งสไลด์เข้า hero");
   assert.ok(page.includes("revalidate = 300"), "หน้าแรกยังต้องเป็น ISR 300 วิเหมือนเดิม");
+});
+
+test("heroSlidesForLocale: EN ไม่มีสไลด์ใน DB ต้องถอยไปภาพ EN — ห้ามใช้สไลด์เทมเพลตไทย", () => {
+  const dbSlides = [
+    { id: "hero-en", src: "/slide/en-hero.gif", alt: "EN banner", objectPosition: "50% 50%" },
+  ];
+
+  /* มีสไลด์ของภาษานั้น = ใช้ของหลังบ้านตามเดิม (ไม่คัดลอก/ไม่แปลงซ้ำ) */
+  assert.equal(heroSlidesForLocale("en", dbSlides, messagesEn), dbSlides);
+
+  /* ไม่มีสไลด์ใน DB: EN ต้องได้ภาพ EN หนึ่งใบ + alt อังกฤษ */
+  const enFallback = heroSlidesForLocale("en", [], messagesEn);
+  assert.equal(enFallback.length, 1, "ภาพ EN ค่าเริ่มต้นต้องมีใบเดียว");
+  assert.equal(enFallback[0]?.src, EN_HERO_SRC);
+  assert.equal(enFallback[0]?.alt, messagesEn.hero.slides.enHero.alt);
+  assert.ok(enFallback[0]?.alt.trim() !== "", "alt ต้องไม่ว่าง (a11y)");
+  assert.equal(enFallback[0]?.reviewStatus, undefined, "ภาพค่าเริ่มต้นไม่ใช่ภาพตัวอย่างที่ต้องติดป้าย");
+  assert.ok(
+    enFallback.every((slide) => HERO_SLIDES.every((thai) => slide.src !== thai.src)),
+    "ห้ามถอยไปใช้ภาพใด ๆ ของชุดเทมเพลตไทย",
+  );
+
+  /* ไม่มีสไลด์ใน DB: TH ยังใช้เทมเพลตเดิมครบทุกใบ + alt ไทย */
+  const thFallback = heroSlidesForLocale("th", [], messagesTh);
+  assert.deepEqual(
+    thFallback.map((slide) => slide.src),
+    HERO_SLIDES.map((slide) => slide.src),
+    "TH ต้องคงสไลด์เทมเพลตเดิม",
+  );
+  for (const slide of thFallback) assert.ok(slide.alt.trim() !== "", `${slide.id}: ต้องมี alt ไทย`);
 });
 
 test("hero module: หลังบ้าน — เมนูในไซด์บาร์ + หน้าจอ /admin/hero (สิทธิ์ · อ่านผ่านชั้นข้อมูล)", () => {

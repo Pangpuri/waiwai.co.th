@@ -7,7 +7,7 @@ import type { Messages } from "@/lib/i18n/messages/th";
 
 import { heroCardDefaults, type HeroCardContent } from "@/lib/content/home-card";
 import { DEFAULT_HERO_SETTING, type HeroSetting } from "@/lib/hero/model";
-import { HERO_SLIDES, type HeroSlideView } from "../slides";
+import { heroSlidesForLocale, type HeroSlideView } from "../slides";
 import { HeroCard } from "./hero-card";
 import { HeroSlider } from "./hero-slider";
 
@@ -70,13 +70,12 @@ export function Hero({
   /* เนื้อหาการ์ด: ค่าที่ส่งมา (จากหลังบ้าน) หรือค่าเริ่มต้นจากพจนานุกรม */
   const card = heroCard ?? heroCardDefaults(messages);
 
-  const templateSlides: readonly HeroSlideView[] = HERO_SLIDES.map((slide) => ({
-    ...slide,
-    alt: m.slides[slide.id].alt,
-  }));
-
-  /* หลังบ้านมีสไลด์ ⇒ ใช้ของหลังบ้าน · ไม่มี/อ่านไม่ได้ ⇒ เทมเพลตเดิม (พฤติกรรมเดิมเป๊ะ) */
-  const slides: readonly HeroSlideView[] = dbSlides.length > 0 ? dbSlides : templateSlides;
+  /*
+    สไลด์: มีของหลังบ้านของภาษานี้ ⇒ ใช้ของหลังบ้าน
+    ไม่มี/อ่านไม่ได้ ⇒ ค่าเริ่มต้น **ของภาษานั้น** (TH = เทมเพลตไทย · EN = ภาพ EN)
+    ⚠️ ห้ามถอยไปสไลด์เทมเพลตไทยบนหน้า EN — ตรรกะรวมอยู่ที่ `heroSlidesForLocale` (มีเทสต์)
+  */
+  const slides: readonly HeroSlideView[] = heroSlidesForLocale(locale, dbSlides, messages);
 
   return (
     <section className="relative isolate bg-bg">

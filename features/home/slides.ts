@@ -15,6 +15,36 @@ import type { Messages } from "@/lib/i18n/messages/th";
 /** ภาพ Hero ภาษาอังกฤษ (migration 0049) — ใช้เป็นค่าเริ่มต้นของสไลด์ locale=en */
 export const EN_HERO_SRC = "/slide/en-hero.gif";
 
+/**
+ * สไลด์ EN ค่าเริ่มต้น — ใช้เมื่อ **ไม่มีสไลด์ locale=en ในฐานข้อมูล**
+ * (ยังไม่ตั้งค่า / ปิดใช้งาน / อ่านฐานข้อมูลไม่สำเร็จ)
+ *
+ * ⚠️ ห้ามถอยไปใช้ `HERO_SLIDES` (ชุดภาษาไทย) เมื่อภาษาคือ EN — ผู้ชมจะเห็นสไลด์ไทยทั้งหน้า EN
+ * (เคสจริง ธ.ค. 2026: role อ่านล่ม ⇒ หน้า EN ถอยไปสไลด์ไทย แล้วเข้าใจว่า "สไลด์ EN ไม่เปลี่ยน")
+ */
+export const EN_HERO_DEFAULT = {
+  id: "en-hero-default",
+  src: EN_HERO_SRC,
+  width: 2400,
+  height: 800,
+  objectPosition: "center center",
+} as const;
+
+/**
+ * ภาพ GIF ต้องโหลด **ตรงจากไฟล์ต้นฉบับ** (ไม่ผ่าน `/_next/image`)
+ *
+ * ทำไม
+ * - GIF แบบ animated ถูก optimizer ข้ามอยู่แล้ว แต่ GIF เฟรมเดียว (static) จะถูกแปลงเป็น WebP
+ * - เจอจริงบนเซิร์ฟเวอร์ (ธ.ค. 2026): cache ของ optimizer ค้างที่ `w=1920&q=75` ของ `en-hero.gif`
+ *   ⇒ คำขอค้างไม่ตอบ → hero เป็นพื้นเทา · ขณะที่ไฟล์ GIF ตรง ๆ ตอบ 200 ปกติ
+ * - `unoptimized` ทำให้เบราว์เซอร์โหลดไฟล์ต้นฉบับ → ไม่ผูกกับ cache entry ที่เสีย
+ *
+ * ภาพอื่น (JPEG/WebP/พาธ `/media/...`) ยังผ่าน optimizer ตามปกติ
+ */
+export function isGifSource(src: string): boolean {
+  return /\.gif(?:[?#].*)?$/i.test(src.trim());
+}
+
 export type HeroSlideId = keyof Messages["hero"]["slides"];
 
 export type HeroSlide = {
@@ -100,5 +130,41 @@ export function managedHeroSlideViews(
     src: slide.mediaPath,
     alt: locale === "en" && slide.altEn.trim() !== "" ? slide.altEn : slide.altTh,
     objectPosition: `${slide.focusX}% ${slide.focusY}%`,
+  }));
+}
+
+/**
+ * เลือกชุดสไลด์ที่ `HeroSlider` ต้องแสดง — **แยกตามภาษาเสมอ**
+ *
+ * - มีสไลด์จากหลังบ้านของภาษานั้น ⇒ ใช้ของหลังบ้าน (เรียงลำดับแล้ว)
+ * - ไม่มี (ยังไม่ตั้ง / ปิดใช้งาน / อ่าน DB ไม่สำเร็จ) ⇒ ถอยเป็น **ค่าเริ่มต้นของภาษานั้น**
+ *   · TH = สไลด์เทมเพลตเดิมใน `HERO_SLIDES`
+ *   · EN = ภาพ `en-hero.gif` หนึ่งใบ **ห้ามใช้สไลด์เทมเพลตไทย**
+ *
+ * ตรรกะล้วน (ไม่แตะ DB/DOM) ⇒ มีเทสต์คุมที่ `scripts/test-hero-module.ts`
+ */
+export function heroSlidesForLocale(
+  locale: "th" | "en",
+  dbSlides: readonly HeroSlideView[],
+  messages: Messages,
+): readonly HeroSlideView[] {
+  if (dbSlides.length > 0) return dbSlides;
+
+  if (locale === "en") {
+    return [
+      {
+        id: EN_HERO_DEFAULT.id,
+        src: EN_HERO_DEFAULT.src,
+        alt: messages.hero.slides.enHero.alt,
+        objectPosition: EN_HERO_DEFAULT.objectPosition,
+        width: EN_HERO_DEFAULT.width,
+        height: EN_HERO_DEFAULT.height,
+      },
+    ];
+  }
+
+  return HERO_SLIDES.map((slide) => ({
+    ...slide,
+    alt: messages.hero.slides[slide.id].alt,
   }));
 }
