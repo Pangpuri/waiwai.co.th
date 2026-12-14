@@ -93,7 +93,7 @@ export function ProductListSection({
 
   return (
     <section
-      className="border-line bg-bg-subtle border-t"
+      className="block-theme-product-section border-line border-t"
       aria-labelledby={showHeader ? "product-list-title" : undefined}
     >
       <div className="container-site py-12 lg:py-16">

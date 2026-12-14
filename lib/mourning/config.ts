@@ -102,7 +102,6 @@ export function parseMourningConfig(raw: unknown, messages: Messages): MourningP
   if (raw["enabled"] !== undefined && typeof raw["enabled"] !== "boolean") {
     problems.push("enabled: ต้องเป็น true/false");
   }
-
   const rawImages = raw["images"];
   if (rawImages !== undefined && !Array.isArray(rawImages)) {
     problems.push("images: ต้องเป็นรายการ (array)");

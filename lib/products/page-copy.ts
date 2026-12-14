@@ -4,6 +4,7 @@ import { loadDocumentRow, publishDraft, saveJsonDraft } from "@/lib/blocks/repos
 import { isDatabaseConfigured } from "@/lib/content/repository";
 import type { Locale } from "@/lib/i18n/config";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
+import { DEFAULT_PAGE_HEADER_BACKGROUND } from "@/lib/page-copy/model";
 import { loadSiteSettings, loadSiteSettingsForEditing } from "@/lib/site-settings/loader";
 
 import {
@@ -31,7 +32,8 @@ import {
 /** ค่าเก่าก่อนย้ายที่เก็บ — อ่านจาก site settings */
 async function legacyProductsPageCopy(locale: Locale): Promise<ProductsPageCopy> {
   const settings = await loadSiteSettings(locale);
-  return settings.pageCopy.products;
+  /* ค่าเก่าไม่มีฟิลด์พื้นหัวหน้า ⇒ เติมค่าเดิม (ครีมเทา) ไม่ให้หน้าตาเปลี่ยน */
+  return { ...settings.pageCopy.products, background: DEFAULT_PAGE_HEADER_BACKGROUND };
 }
 
 /** ค่าที่เว็บใช้จริง: คีย์ใหม่ → ค่าเก่าใน site settings → พจนานุกรม */
@@ -73,6 +75,7 @@ export async function loadProductsPageCopyForEditing(): Promise<ProductsPageCopy
       th: legacy.settings.pageCopy.products.intro.th.trim() || messagesTh.productsPage.intro,
       en: legacy.settings.pageCopy.products.intro.en.trim() || messagesEn.productsPage.intro,
     },
+    background: DEFAULT_PAGE_HEADER_BACKGROUND,
   };
   if (!isDatabaseConfigured()) return fallback;
 

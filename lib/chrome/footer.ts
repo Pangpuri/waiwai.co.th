@@ -6,13 +6,25 @@ import { isNavIconKey } from "@/lib/chrome/navbar";
 import type { LocalizedValue } from "@/lib/content/types";
 import type { Messages } from "@/lib/i18n/messages/th";
 import { SITE } from "@/lib/site";
+import {
+  THEME_PALETTE_SLOTS,
+  isThemePaletteSlot,
+  isThemeTextColor,
+  isThemeTextSize,
+  themePaletteOptions,
+  type SiteThemeId,
+  type ThemePaletteSlot,
+  type ThemeTextColor,
+  type ThemeTextSize,
+  type ThemeTextSurface,
+} from "@/lib/chrome/theme";
 
 /**
  * ตั้งค่า "ท้ายเว็บ (footer)" — ส่วนกลางของเว็บ แก้ได้จากหลังบ้าน (W3)
  *
  * ตามแผน WP-model: *"Layout Templates — เค้าโครงหน้าหลัก เช่น Header, Footer … ที่เลือกสลับสไตล์ได้"*
  * ⚠️ ค่าเริ่มต้น = ท้ายเว็บปัจจุบันในโค้ดเป๊ะ ๆ ⇒ **ไม่ตั้งค่า = หน้าเว็บเหมือนเดิมทุกไบต์**
- * ⚠️ สีเลือกจาก "ชุดสีแบรนด์" เท่านั้น (มติ D10) · ไอคอนใช้ชุดที่เขียนเอง (`nav-icon.tsx`)
+ * ⚠️ สีเลือกจากพาเลตต์ 6 ตำแหน่งของธีมปัจจุบันหรือ special option · ไอคอนใช้ชุดที่เขียนเอง (`nav-icon.tsx`)
  */
 
 export const FOOTER_PAGE_KEY = "chrome-footer";
@@ -29,14 +41,36 @@ export const MAX_FOOTER_LABEL_LENGTH = 40;
  */
 export const MAX_FOOTER_TEXT_LENGTH = 600;
 
-export type FooterBackground = "surface" | "cream" | "ink" | "brand";
+export type FooterBackground = "surface" | "cream" | "ink" | "brand" | ThemePaletteSlot | "theme";
 
-export const FOOTER_BACKGROUNDS: readonly { readonly value: FooterBackground; readonly label: string }[] = [
-  { value: "cream", label: "ครีม (ค่าเดิม)" },
-  { value: "surface", label: "ขาว" },
-  { value: "ink", label: "ดำ" },
-  { value: "brand", label: "แดงแบรนด์" },
+export const FOOTER_BACKGROUNDS: readonly {
+  readonly value: FooterBackground;
+  readonly label: string;
+  readonly swatchClass: string;
+}[] = [
+  { value: "cream", label: "ครีม (ค่าเดิม)", swatchClass: "site-color-swatch-cream" },
+  { value: "surface", label: "ขาว", swatchClass: "site-color-swatch-white" },
+  { value: "ink", label: "ดำ", swatchClass: "site-color-swatch-ink" },
+  { value: "brand", label: "แดงแบรนด์", swatchClass: "site-color-swatch-brand" },
+  { value: "theme", label: "ตามธีมเว็บ", swatchClass: "site-theme-surface" },
 ];
+
+export function footerBackgroundChoices(siteTheme: SiteThemeId) {
+  return [
+    ...themePaletteOptions(siteTheme),
+    { value: "ink" as const, label: "ดำ", swatchClass: "site-color-swatch-ink" },
+    { value: "theme" as const, label: "ตามธีมเว็บ", swatchClass: "site-theme-surface" },
+  ];
+}
+
+export function textSurfaceForFooterBackground(background: FooterBackground): ThemeTextSurface {
+  if (background === "theme") return "theme";
+  if (background === "ink") return "ink";
+  if (isThemePaletteSlot(background)) return background;
+  if (background === "brand") return "palette-1";
+  if (background === "cream") return "palette-4";
+  return "palette-6";
+}
 
 export type FooterLink = {
   readonly id: string;
@@ -78,6 +112,8 @@ export type FooterConfig = {
   readonly socials: readonly FooterSocial[];
   readonly rights: LocalizedValue;
   readonly background: FooterBackground;
+  readonly textColor?: ThemeTextColor;
+  readonly textSize?: ThemeTextSize;
 };
 
 /* ── ค่าเริ่มต้น = ท้ายเว็บปัจจุบัน (ห้ามเปลี่ยนพฤติกรรมเดิม) ─────────────────── */
@@ -117,6 +153,8 @@ export function defaultFooterConfig(messages: Messages): FooterConfig {
     socials,
     rights: { th: messages.footer.rights, en: messages.footer.rights },
     background: "cream",
+    textColor: "auto",
+    textSize: "md",
   };
 }
 
@@ -236,9 +274,11 @@ export function parseFooterConfig(raw: unknown, messages: Messages): FooterParse
     groups,
     socials,
     rights: toText(raw["rights"], fallback.rights, MAX_FOOTER_TEXT_LENGTH, "rights", problems),
-    background: (["surface", "cream", "ink", "brand"] as const).includes(raw["background"] as FooterBackground)
+    background: (["surface", "cream", "ink", "brand", ...THEME_PALETTE_SLOTS, "theme"] as const).includes(raw["background"] as FooterBackground)
       ? (raw["background"] as FooterBackground)
       : fallback.background,
+    textColor: isThemeTextColor(raw["textColor"]) ? raw["textColor"] : "auto",
+    textSize: isThemeTextSize(raw["textSize"]) ? raw["textSize"] : "md",
   };
 
   if (problems.length > 0) return { ok: false, problems };

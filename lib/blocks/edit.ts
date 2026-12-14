@@ -34,6 +34,7 @@ import {
   type BlockLocation,
   type BlockStyle,
   type MarketplaceBrand,
+  type MarketplaceCardTone,
   type BlockType,
   type BlockVisibility,
   type HeroSlideItem,
@@ -1089,6 +1090,14 @@ export function seedMarketplaceItems(document: BlockDocument, id: string): Block
   return withBlock(document, id, (target) => {
     if (target.type !== "marketplaceLinks") return;
     target.items = defaultMarketplaceItems().map((item) => ({ ...item, label: { ...item.label } }));
+  });
+}
+
+/** เปลี่ยนสีกรอบการ์ด "ที่ซื้อสินค้า" (ค่าเริ่มต้น = yellow) */
+export function setMarketplaceCardTone(document: BlockDocument, id: string, tone: MarketplaceCardTone): BlockDocument {
+  return withBlock(document, id, (block) => {
+    if (block.type !== "marketplaceLinks") return;
+    block.cardTone = tone;
   });
 }
 

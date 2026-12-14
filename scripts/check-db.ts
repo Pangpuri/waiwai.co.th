@@ -1675,10 +1675,20 @@ async function checkChromePresets(): Promise<void> {
       const draftAfterUndo = await loadDocumentRow(navbarKey, "draft");
       /*
         "ก่อนใช้ชุด" ในที่นี้ = ฉบับร่างที่มีตอนก่อนกดใช้ชุด (ด่านนี้สร้างเองถ้ายังไม่มี)
-        ⚠️ ต้องเทียบกับ **สิ่งที่บันทึกไว้ในข้อมูลย้อนกลับ** ซึ่งคือสภาพ ณ ตอนนั้น
-        ⇒ เทียบกับค่าที่ด่านนี้เซ็ตไว้ (withLogo) หรือของเดิมก่อนทดสอบ
+        ⚠️ ฉบับร่างเก่าอาจถูกบันทึกไว้ก่อนมีคีย์ `topbar` (รอบที่ 375) — ตัวอ่าน/บันทึกปัจจุบันเติม topbar ให้
+        ⇒ เทียบกับของเดิม + topbar ค่าเริ่มต้น (ไม่ใช่เพิ่ม/ลดฟิลด์อื่น)
       */
-      const expectedDraft = draftBeforeApply;
+      const navbarDefaults = defaultChromePresetPayload("navbar", th);
+      if (navbarDefaults.kind !== "navbar") throw new Error("ค่าเริ่มต้นของ navbar ต้องเป็น navbar");
+      const expectedDraft =
+        draftBeforeApply === null
+          ? null
+          : {
+              ...(draftBeforeApply as Record<string, unknown>),
+              topbar: navbarDefaults.config.topbar,
+              textColor: navbarDefaults.config.textColor,
+              textSize: navbarDefaults.config.textSize,
+            };
       assert.deepEqual(draftAfterUndo?.raw ?? null, expectedDraft, "ฉบับร่างหลังย้อนกลับต้องเป็นชุดก่อนใช้ชุด");
       assert.equal(await readChromeDraftUndo("navbar"), null, "ย้อนกลับสำเร็จแล้วต้องลบข้อมูลย้อนกลับ (ใช้ได้ครั้งเดียว)");
 

@@ -4,8 +4,10 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { parseBlockDocument } from "@/lib/blocks/parse";
-import { STYLE_CHOICES, shellClass } from "@/lib/blocks/style";
+import { blockBackgroundChoices, STYLE_CHOICES, shellClass } from "@/lib/blocks/style";
+import { BLOCK_THEME_CLASSES } from "@/lib/blocks/theme-colors";
 import { BLOCK_BACKGROUNDS, DEFAULT_BLOCK_STYLE, createBlock, type BlockStyle } from "@/lib/blocks/types";
+import { THEME_PALETTE_SLOTS } from "@/lib/chrome/theme";
 
 /**
  * เทสต์ "สีพื้นหลังของบล็อกต้องตรงกับชื่อตัวเลือก" (รอบที่ 314)
@@ -67,23 +69,27 @@ test("★ ทุกตัวเลือกพื้นหลังต้อง�
   assert.equal(new Set(nonEmpty).size, nonEmpty.length, `มีตัวเลือกที่ให้สีเดียวกัน: ${nonEmpty.join(" | ")}`);
 });
 
-test("ชื่อตัวเลือกต้องตรงกับสีที่ได้ (ครีม/เทา/ขาว/แดงอ่อน)", () => {
+test("ชื่อตัวเลือกต้องตรงกับสีที่ได้ (แดง/แดงอ่อน/เหลือง/ครีม/เทา/ขาว)", () => {
   /* shellClass รวมระยะห่าง (py-*) มาด้วย ⇒ ตรวจเฉพาะคลาสสี */
-  assert.ok(shellClass(styleWith("cream")).includes("bg-bg-cream"), "ครีม = โทนครีม");
-  assert.ok(shellClass(styleWith("subtle")).includes("bg-bg-muted"), "เทาอ่อน = เทาจริง (ไม่ใช่ครีม)");
-  assert.ok(shellClass(styleWith("white")).includes("bg-surface"), "ขาว = พื้นผิวขาว");
-  assert.ok(shellClass(styleWith("brand")).includes("bg-brand-red/10"), "แดงอ่อน = แดงแบรนด์จาง");
+  assert.ok(shellClass(styleWith("red")).includes("block-palette-red"), "แดง = แดงแบรนด์");
+  assert.ok(shellClass(styleWith("brand")).includes("block-palette-brand"), "แดงอ่อน = คลาสพาเลตต์ที่ปรับตามธีมได้");
+  assert.ok(shellClass(styleWith("yellow")).includes("block-palette-yellow"), "เหลือง = เหลืองแบรนด์");
+  assert.ok(shellClass(styleWith("cream")).includes("block-palette-cream"), "ครีม = คลาสครีม");
+  assert.ok(shellClass(styleWith("subtle")).includes("block-palette-subtle"), "เทา = คลาสเทากลาง");
+  assert.ok(shellClass(styleWith("white")).includes("block-palette-white"), "ขาว = คลาสพาเลตต์ที่ปรับตามธีมได้");
+  assert.ok(shellClass(styleWith("theme")).includes(BLOCK_THEME_CLASSES.surface), "ตามธีมเว็บ = คลาสกลางของธีม");
   assert.equal(shellClass(styleWith("none")).trim(), "py-10", "โปร่ง = ไม่มีคลาสพื้นหลัง (เหลือแต่ระยะห่าง)");
 });
 
 test("ตัวเลือกในหน้าจอ = ค่าที่ระบบรับจริง (ไม่มีตัวเลือกผี/ค่าที่เลือกไม่ได้)", () => {
-  const fromChoices = STYLE_CHOICES.background.map((entry) => entry.value);
-  assert.deepEqual([...fromChoices].sort(), [...BLOCK_BACKGROUNDS].sort());
-  assert.ok(fromChoices.includes("white"), "ต้องมีตัวเลือก 'ขาว'");
-  assert.ok(
-    STYLE_CHOICES.background.some((entry) => entry.value === "none" && entry.label.includes("โปร่ง")),
-    "ตัวเลือก 'โปร่ง' ต้องบอกใบ้ว่าไม่มีพื้นหลัง",
-  );
+  const accepted = new Set(BLOCK_BACKGROUNDS);
+  for (const siteTheme of ["brand", "christmas", "forest-gold"] as const) {
+    const choices = blockBackgroundChoices(siteTheme);
+    const values = choices.map((entry) => entry.value);
+    assert.deepEqual(values, ["none", ...THEME_PALETTE_SLOTS, "theme"]);
+    for (const value of values) assert.ok(accepted.has(value), `${siteTheme}: ${value} ต้อง parse ได้`);
+  }
+  assert.ok(STYLE_CHOICES.background.some((entry) => entry.value === "none"), "ยังรองรับค่าโปร่ง");
 });
 
 test("เทา ≠ ครีม: โทนเทาต้องเป็นกลาง (ค่าสีใกล้กันทั้งสามช่อง) มากกว่าครีม", () => {
@@ -95,17 +101,20 @@ test("เทา ≠ ครีม: โทนเทาต้องเป็นก�
   assert.ok(spread(neutral) <= 10, `เทาต้องใกล้เคียงสีกลาง (spread ≤ 10) — ได้ ${spread(neutral)}`);
 });
 
-test("ตัวอักษร --fg บนทุกพื้นของบล็อกต้องผ่าน AA (≥ 4.5:1)", () => {
+test("ตัวอักษรบนทุกพื้นของบล็อกต้องผ่าน AA (≥ 4.5:1)", () => {
   const foreground = tokenOf(CSS, "--fg");
-  const surfaces: readonly [string, string][] = [
-    ["ครีม", tokenOf(CSS, "--bg-cream")],
-    ["เทาอ่อน", tokenOf(CSS, "--bg-muted")],
-    ["ขาว", "#ffffff"],
-    ["แดงอ่อน (แดง 10% บนขาว)", blendOverWhite(tokenOf(CSS, "--brand-red"), 0.1)],
+  const cases: readonly [string, string, string][] = [
+    ["แดง", tokenOf(CSS, "--brand-red"), tokenOf(CSS, "--on-brand")],
+    ["แดงอ่อน", blendOverWhite(tokenOf(CSS, "--brand-red"), 0.1), foreground],
+    ["เหลือง", tokenOf(CSS, "--brand-yellow"), tokenOf(CSS, "--accent-on-yellow")],
+    ["ครีม", tokenOf(CSS, "--bg-cream"), foreground],
+    ["เทา", tokenOf(CSS, "--bg-muted"), foreground],
+    ["ขาว", "#ffffff", foreground],
+    ["ตามธีมเว็บ (ค่าเริ่มต้น = surface)", tokenOf(CSS, "--surface"), foreground],
   ];
 
-  for (const [name, surface] of surfaces) {
-    const ratio = contrast(foreground, surface);
+  for (const [name, surface, text] of cases) {
+    const ratio = contrast(text, surface);
     assert.ok(ratio >= 4.5, `ข้อความบนพื้น ${name} ต้องผ่าน AA — ได้ ${ratio.toFixed(2)}:1`);
   }
 });
@@ -128,10 +137,9 @@ test("parse: รับค่า 'white' ที่เพิ่มใหม่ไ�
   );
 });
 
-test("หน้าจอหลังบ้าน: ตัวเลือกพื้นหลังใช้ค่าที่รวม 'white' ไว้ (ไม่ตกหล่นตอน cast)", () => {
+test("หน้าจอหลังบ้าน: ตัวเลือกพื้นหลังใช้ palette ตามธีมที่เลือก", () => {
   const builder = sourceOf("features/admin/ui/block-builder.tsx");
-  assert.ok(
-    builder.includes('"none" | "cream" | "subtle" | "white" | "brand"'),
-    "cast ของตัวเลือกพื้นหลังต้องมี white",
-  );
+  assert.ok(builder.includes("blockBackgroundChoices(siteTheme)"), "ต้องสร้างตัวเลือกจากธีมที่กำลังแก้");
+  assert.ok(builder.includes("options={backgroundChoices}"), "ตัวเลือกที่สร้างต้องเป็นตัวเลือกใน UI");
+  assert.ok(builder.includes("paletteValueForSelection(block.style.background"), "ค่าสีเดิมต้องย้ายไป palette slot");
 });

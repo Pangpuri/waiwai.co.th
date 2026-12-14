@@ -30,7 +30,7 @@ export function ProductCategoryCard(props: ProductCategoryCardProps) {
   const inner = (
     <>
       {/* ภาพโลโก้หมวดความกว้างคงที่ — ใช้ object-contain ไม่ครอปภาพ */}
-      <span className="flex aspect-[4/3] w-full items-center justify-center rounded-xl border border-line bg-bg-subtle p-3 sm:aspect-auto sm:h-44 sm:p-4">
+      <span className="block-theme-product-media block-theme-border flex aspect-[4/3] w-full items-center justify-center rounded-xl border p-3 sm:aspect-auto sm:h-44 sm:p-4">
         <Image
           src={props.imageSrc}
           alt={props.imageAlt}
@@ -46,7 +46,7 @@ export function ProductCategoryCard(props: ProductCategoryCardProps) {
   );
 
   const cardClass =
-    "group flex h-full flex-col rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-line-strong";
+    "block-theme-card block-theme-border group flex h-full flex-col rounded-2xl border p-4 transition-colors hover:border-line-strong";
 
   if (props.href === null) {
     return <div className={cardClass}>{inner}</div>;

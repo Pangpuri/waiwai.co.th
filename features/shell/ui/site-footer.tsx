@@ -6,6 +6,7 @@ import { SITE } from "@/lib/site";
 
 import type { FooterConfig } from "@/lib/chrome/footer";
 import { compactFooterLinks, resolveFooterView } from "@/lib/chrome/footer-view";
+import type { SiteThemeId } from "@/lib/chrome/theme";
 
 import { buildFooterColumns } from "../nav";
 import { BackToTop } from "./back-to-top";
@@ -19,6 +20,7 @@ type SiteFooterProps = {
   readonly messages: Messages;
   /** ค่าตั้งท้ายเว็บจากหลังบ้าน (W3) — `null` = ใช้ของเดิมในโค้ดเป๊ะ ๆ */
   readonly footer?: FooterConfig | null;
+  readonly siteTheme?: SiteThemeId;
   /**
    * true = นี่คือท้ายเว็บของ layout หลัก (ติดธง `data-layout-footer`)
    * ใช้ให้พรีวิวซ่อนท้ายเว็บนี้ได้ โดยไม่โดน "ท้ายเว็บสด" ที่พรีวิวเรนเดอร์เอง (บทเรียนเดียวกับหัวเว็บ)
@@ -26,7 +28,13 @@ type SiteFooterProps = {
   readonly layoutFooter?: boolean;
 };
 
-export function SiteFooter({ locale, messages, footer = null, layoutFooter = false }: SiteFooterProps) {
+export function SiteFooter({
+  locale,
+  messages,
+  footer = null,
+  siteTheme = "brand",
+  layoutFooter = false,
+}: SiteFooterProps) {
   const columns = buildFooterColumns(locale);
   const { contact: siteContact, social } = SITE;
   const year = new Date().getFullYear();
@@ -43,7 +51,7 @@ export function SiteFooter({ locale, messages, footer = null, layoutFooter = fal
       phone: siteContact.phone,
       email: siteContact.email,
     },
-  });
+  }, siteTheme);
 
   const contact = view.contact;
   /* มือถือ: รวบเมนูเป็นลิงก์ลัดแถวเดียว (ตัดลิงก์ซ้ำกับหัวเว็บ/แถวลิขสิทธิ์) — จอใหญ่ยังใช้ 3 คอลัมน์เดิม */
@@ -55,19 +63,20 @@ export function SiteFooter({ locale, messages, footer = null, layoutFooter = fal
    * ⇒ บนพื้นแดงจึงเป็นตัวอักษรดำบนแดง (3.75:1 ไม่ผ่าน AA) · โหมดนี้สลับเป็น on-brand ทั้งชุด
    */
   const onDark = view.onDark;
-  const textStrong = onDark ? "text-on-brand" : "text-fg";
-  const textSoft = onDark ? "text-on-brand/85" : "text-fg-muted";
-  const hoverStrong = onDark ? "hover:text-on-brand" : "hover:text-accent";
+  const customTextColor = view.textColorClass !== "theme-text-auto";
+  const textStrong = customTextColor ? "text-fg" : onDark ? "text-on-brand" : "text-fg";
+  const textSoft = customTextColor ? "text-fg-muted" : onDark ? "text-on-brand/85" : "text-fg-muted";
+  const hoverStrong = customTextColor ? "hover:text-fg" : onDark ? "hover:text-on-brand" : "hover:text-accent";
   const divider = onDark ? "border-t border-on-brand/25" : "border-t border-line";
 
   return (
     <footer
-      className={view.footerClass}
+      className={`${view.footerClass} ${view.textColorClass} ${view.textSizeClass}`}
       data-site-footer=""
       data-layout-footer={layoutFooter ? "" : undefined}
     >
-      {/* ขอบบนโค้งนุ่มแทนเส้นตรง — เนินของแถบนี้ยื่นขึ้นไปในพื้นที่ว่างของ section ด้านบน */}
-      <SectionCurve tone="bg-subtle" edge="top" />
+      {/* ขอบบนโค้งนุ่มแทนเส้นตรง — เนินของแถบนี้ต้องเป็นสีเดียวกับพื้น footer ที่เลือก */}
+      <SectionCurve tone={view.curveTone} edge="top" />
 
       <div className="container-site grid gap-8 py-10 sm:gap-10 sm:py-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)] lg:gap-16">
         <div>
@@ -110,7 +119,7 @@ export function SiteFooter({ locale, messages, footer = null, layoutFooter = fal
                   <dt className={`font-semibold ${textStrong}`}>{view.labels.email}</dt>
                   <dd className="mt-0.5">
                     <a
-                      className={`${onDark ? "text-on-brand" : "text-link"} underline underline-offset-4`}
+                      className={`${customTextColor ? "text-fg" : onDark ? "text-on-brand" : "text-link"} underline underline-offset-4`}
                       href={`mailto:${contact.email}`}
                     >
                       {contact.email}
@@ -177,7 +186,9 @@ export function SiteFooter({ locale, messages, footer = null, layoutFooter = fal
                   target="_blank"
                   rel="noreferrer noopener"
                   className={
-                    onDark
+                    customTextColor
+                      ? "rounded-full border border-line-strong px-4 py-1.5 text-sm font-medium text-fg transition-colors hover:bg-surface"
+                      : onDark
                       ? "rounded-full border border-on-brand/50 px-4 py-1.5 text-sm font-medium text-on-brand transition-colors hover:bg-on-brand/10"
                       : "rounded-full border border-line-strong px-4 py-1.5 text-sm font-medium text-fg transition-colors hover:bg-surface"
                   }

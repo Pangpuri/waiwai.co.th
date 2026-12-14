@@ -57,7 +57,7 @@ export function ProductMarketSection({
   const activeProducts = active === "export" ? exported : domestic;
 
   return (
-    <section className="border-line bg-bg-subtle border-t" aria-label={strings.group}>
+    <section className="block-theme-product-section border-line border-t" aria-label={strings.group}>
       <div className="container-site pt-10 lg:pt-12">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={strings.group}>
           {(["domestic", "export"] as const).map((market) => {

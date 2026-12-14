@@ -21,6 +21,12 @@
   --brand-yellow: #ffd100;
   --brand-yellow-deep: #f0c200;
   --brand-red: #e60012;
+  --palette-base-red: #e60012;
+  --palette-base-red-light: #fde6e7;
+  --palette-base-yellow: #ffd100;
+  --palette-base-cream: #fff6e0;
+  --palette-base-subtle: #f2f0eb;
+  --palette-base-white: #ffffff;
 
   /* พื้นผิว */
   --bg: #ffffff;
@@ -40,6 +46,15 @@
   /* ตัวอักษร */
   --fg: #17161a;
   --fg-muted: #6b6660;
+  --theme-default-fg: var(--fg);
+  --theme-default-fg-muted: var(--fg-muted);
+
+  /*
+    พื้นดำของ chrome (navbar/footer ที่ผู้ใช้เลือก "ดำ") — ต้องดำเท่ากันทั้งสองโหมด
+    ⚠️ ห้ามใช้ --fg เป็นพื้นหลัง: โหมดมืด --fg เป็นสีขาว ⇒ พื้นดำกลายเป็นขาว
+    (เคสจริงจากเจ้าของ 2026-12-14) · ค่านี้จึงไม่ถูกประกาศซ้ำใน .dark
+  */
+  --ink: #17161a;
 
   /*
     ตัวอักษรบนพื้นแบรนด์ — คงที่ทั้งสองโหมด
@@ -59,7 +74,396 @@
     จึงไม่ใช้ --fg (โหมดมืด --fg เป็นสีขาว → ฉากจะกลายเป็นขาว)
   */
   --overlay: rgb(20 17 12 / 0.82);
+
+  /*
+    ฟิลเตอร์ “สีจืดลง” ทั้งเว็บ (โหมดไว้อาลัย) — 3 ระดับจากหลังบ้าน
+    ใช้ saturate (ยังมีสี) + veil ครีมจาง ⇒ ไม่ใช่ grayscale/ขาวดำ
+    ค่า veil ต่างกันตามระดับและโหมด เพื่อให้สีจืดแต่ยังอ่านออกทั้งสองโหมด
+  */
+  --site-dim-veil-soft: rgb(255 246 224 / 0.08);
+  --site-dim-veil-medium: rgb(255 246 224 / 0.16);
+  --site-dim-veil-strong: rgb(255 246 224 / 0.26);
+
+  /*
+    ── สะพานสีของบล็อก → ธีมเว็บ ─────────────────────────────────────────────
+    ค่าเริ่มต้น alias กลับไปยังโทเคนเดิม (ยังไม่เพิ่มสีใหม่)
+    อนาคต: override ชุดนี้ที่ html[data-site-theme="..."] ตามธีมเทศกาล
+    ⚠️ ชื่อ variable/คลาสต้องตรงกับ lib/blocks/theme-colors.ts
+  */
+  --block-theme-surface: var(--surface);
+  --block-theme-on-surface: var(--fg);
+  --block-theme-raised: var(--surface-raised);
+  --block-theme-on-raised: var(--fg);
+  --block-theme-card: var(--bg-cream);
+  --block-theme-on-card: var(--fg);
+  --block-theme-product-media: var(--surface-raised);
+  --block-theme-product-section: var(--bg-subtle);
+  --block-theme-accent: var(--accent);
+  --block-theme-accent-surface: var(--brand-red);
+  --block-theme-on-accent: var(--on-brand);
+  --block-theme-muted-text: var(--fg-muted);
+  --block-theme-border: var(--line);
+
+  /* หกตำแหน่งสีเป็นสัญญาร่วมของทุกตัวเลือก; theme เปลี่ยนสี slot ไม่เปลี่ยนความหมายตำแหน่ง */
+  --theme-palette-1-bg: var(--palette-base-red);
+  --theme-palette-1-fg: var(--on-brand);
+  --theme-palette-2-bg: var(--palette-base-red-light);
+  --theme-palette-2-fg: #7c1424;
+  --theme-palette-3-bg: var(--palette-base-yellow);
+  --theme-palette-3-fg: var(--accent-on-yellow);
+  --theme-palette-4-bg: var(--bg-cream);
+  --theme-palette-4-fg: var(--fg);
+  --theme-palette-5-bg: var(--bg-muted);
+  --theme-palette-5-fg: var(--fg);
+  --theme-palette-6-bg: var(--surface);
+  --theme-palette-6-fg: var(--fg);
+
+  --site-picked-yellow-bg: var(--theme-palette-3-bg);
+  --site-picked-yellow-fg: var(--theme-palette-3-fg);
+  --site-color-cream-bg: var(--theme-palette-4-bg);
+  --site-color-cream-fg: var(--theme-palette-4-fg);
+  --site-color-cream-accent: var(--accent);
+  --site-color-subtle-bg: var(--theme-palette-5-bg);
+  --site-color-subtle-fg: var(--theme-palette-5-fg);
+  --site-color-subtle-accent: var(--accent);
+  --site-picked-white-bg: var(--theme-palette-6-bg);
+  --site-picked-white-fg: var(--theme-palette-6-fg);
+  --site-picked-white-accent: var(--accent);
+  --site-color-brand-bg: var(--theme-palette-1-bg);
+  --site-color-brand-fg: var(--theme-palette-1-fg);
+  --site-color-ink-bg: var(--ink);
+  --site-color-ink-fg: var(--on-brand);
+
+  --site-palette-red-bg: var(--theme-palette-1-bg);
+  --site-palette-red-fg: var(--theme-palette-1-fg);
+  --site-palette-brand-bg: var(--theme-palette-2-bg);
+  --site-palette-brand-fg: var(--theme-palette-2-fg);
+  --site-palette-yellow-bg: var(--theme-palette-3-bg);
+  --site-palette-yellow-fg: var(--theme-palette-3-fg);
+  --site-palette-cream-bg: var(--theme-palette-4-bg);
+  --site-palette-cream-fg: var(--theme-palette-4-fg);
+  --site-palette-subtle-bg: var(--theme-palette-5-bg);
+  --site-palette-subtle-fg: var(--theme-palette-5-fg);
+  --site-palette-white-bg: var(--theme-palette-6-bg);
+  --site-palette-white-fg: var(--theme-palette-6-fg);
 }
+
+/*
+  ธีมคริสต์มาสทั้งเว็บ
+  พาเลตต์ 6 จุด: เขียวเข้ม / เขียวอ่อน / แดงเข้ม / แดงอ่อน / ครีม / ขาว
+  ตัวแปรเฉพาะธีมคุมทั้ง chrome, หัวหน้าและสะพานบล็อกที่เลือก "ตามธีม"
+  คงค่าคอนทราสต์โดยใช้พื้นเข้มคู่ตัวอักษรขาว และพื้นอ่อนคู่ตัวอักษรเขียวเข้ม
+*/
+html[data-site-theme="christmas"] {
+  --christmas-green: #175c46;
+  --christmas-green-light: #78ac8c;
+  --christmas-red: #a91d2f;
+  --christmas-red-light: #e9b5b3;
+  --christmas-cream: #fff4df;
+  --christmas-white: #ffffff;
+
+  --bg-subtle: var(--christmas-cream);
+  --bg-cream: var(--christmas-cream);
+  --surface: var(--christmas-white);
+  --surface-raised: #fffaf0;
+  --line: #dce4d7;
+  --line-strong: #b8cbb8;
+  --fg: #153c32;
+  --fg-muted: #52675d;
+  --accent: var(--christmas-red);
+  --accent-on-yellow: #7c1424;
+  --link: #8f1927;
+  --ring: var(--christmas-green);
+  --brand-red: var(--christmas-red);
+  --brand-yellow: var(--christmas-green-light);
+  --on-brand: var(--christmas-white);
+
+  --theme-palette-1-bg: var(--christmas-green);
+  --theme-palette-1-fg: var(--christmas-white);
+  --theme-palette-2-bg: var(--christmas-green-light);
+  --theme-palette-2-fg: #153c32;
+  --theme-palette-3-bg: var(--christmas-red);
+  --theme-palette-3-fg: var(--christmas-white);
+  --theme-palette-4-bg: var(--christmas-red-light);
+  --theme-palette-4-fg: #153c32;
+  --theme-palette-5-bg: var(--christmas-cream);
+  --theme-palette-5-fg: #153c32;
+  --theme-palette-6-bg: var(--christmas-white);
+  --theme-palette-6-fg: #153c32;
+
+  --block-theme-surface: var(--christmas-green);
+  --block-theme-on-surface: var(--christmas-white);
+  --block-theme-raised: var(--christmas-cream);
+  --block-theme-on-raised: #153c32;
+  --block-theme-card: var(--christmas-white);
+  --block-theme-on-card: #153c32;
+  --block-theme-product-media: var(--christmas-green-light);
+  --block-theme-product-section: var(--christmas-green-light);
+  --block-theme-accent: var(--christmas-red);
+  --block-theme-accent-surface: var(--christmas-red);
+  --block-theme-on-accent: var(--christmas-white);
+  --block-theme-muted-text: #52675d;
+  --block-theme-border: #b8cbb8;
+
+}
+
+.dark html[data-site-theme="christmas"],
+html.dark[data-site-theme="christmas"] {
+  --bg-subtle: #17392f;
+  --bg-cream: #203e34;
+  --surface: #102e26;
+  --surface-raised: #17392f;
+  --line: #355a4b;
+  --line-strong: #587866;
+  --fg: #fffaf0;
+  --fg-muted: #c8d8cf;
+  --accent: #ef9b9e;
+  --link: #ffc0c2;
+  --ring: #76a88a;
+}
+
+/*
+  Forest & Gold — ชุดพรีเมียมองค์กร
+  เขียวป่า/เขียวเข้มคุมพื้นหลักและตัวอักษรขาว
+  ทองแชมเปญ/ทองอ่อน/ครีมใช้เป็นพื้นรองที่ตัวอักษรเขียวเข้มอ่านชัด
+*/
+html[data-site-theme="forest-gold"] {
+  --forest-gold-green: #174b3a;
+  --forest-gold-green-deep: #0f3328;
+  --forest-gold-gold: #c7a45a;
+  --forest-gold-gold-light: #e8d7a6;
+  --forest-gold-cream: #f7f1e6;
+  --forest-gold-white: #ffffff;
+
+  --bg-subtle: var(--forest-gold-cream);
+  --bg-cream: var(--forest-gold-cream);
+  --surface: var(--forest-gold-white);
+  --surface-raised: #fcfaf4;
+  --line: #dde2d7;
+  --line-strong: #bccbb9;
+  --fg: #17362d;
+  --fg-muted: #59685f;
+  --accent: #174b3a;
+  --accent-on-yellow: #0f3328;
+  --link: #174b3a;
+  --ring: var(--forest-gold-gold);
+  --brand-yellow: var(--forest-gold-gold);
+  --on-brand: var(--forest-gold-white);
+
+  --theme-palette-1-bg: var(--forest-gold-green);
+  --theme-palette-1-fg: var(--forest-gold-white);
+  --theme-palette-2-bg: var(--forest-gold-green-deep);
+  --theme-palette-2-fg: var(--forest-gold-white);
+  --theme-palette-3-bg: var(--forest-gold-gold);
+  --theme-palette-3-fg: var(--forest-gold-green-deep);
+  --theme-palette-4-bg: var(--forest-gold-gold-light);
+  --theme-palette-4-fg: var(--forest-gold-green-deep);
+  --theme-palette-5-bg: var(--forest-gold-cream);
+  --theme-palette-5-fg: var(--forest-gold-green-deep);
+  --theme-palette-6-bg: var(--forest-gold-white);
+  --theme-palette-6-fg: var(--forest-gold-green-deep);
+
+  --block-theme-surface: var(--forest-gold-green);
+  --block-theme-on-surface: var(--forest-gold-white);
+  --block-theme-raised: var(--forest-gold-gold-light);
+  --block-theme-on-raised: var(--forest-gold-green-deep);
+  --block-theme-card: var(--forest-gold-white);
+  --block-theme-on-card: var(--forest-gold-green-deep);
+  --block-theme-product-media: var(--forest-gold-gold-light);
+  --block-theme-product-section: var(--forest-gold-gold-light);
+  --block-theme-accent: var(--forest-gold-gold);
+  --block-theme-accent-surface: var(--forest-gold-gold);
+  --block-theme-on-accent: var(--forest-gold-green-deep);
+  --block-theme-muted-text: #59685f;
+  --block-theme-border: #bccbb9;
+
+  --brand-red: var(--forest-gold-green);
+}
+
+.dark html[data-site-theme="forest-gold"],
+html.dark[data-site-theme="forest-gold"] {
+  --bg-subtle: #17372f;
+  --bg-cream: #1d4035;
+  --surface: #102820;
+  --surface-raised: #17372f;
+  --line: #35584b;
+  --line-strong: #557565;
+  --fg: #fbf7e9;
+  --fg-muted: #c9d4cc;
+  --accent: #e8d7a6;
+  --link: #eddfa9;
+  --ring: #c7a45a;
+}
+
+.theme-text-auto {
+  --fg: var(--theme-default-fg);
+  --fg-muted: var(--theme-default-fg-muted);
+}
+
+.site-picked-yellow {
+  background-color: var(--site-picked-yellow-bg);
+  color: var(--site-picked-yellow-fg);
+  --fg: var(--site-picked-yellow-fg);
+  --fg-muted: var(--site-picked-yellow-fg);
+}
+
+.site-color-cream {
+  background-color: var(--site-color-cream-bg);
+  color: var(--site-color-cream-fg);
+  --fg: var(--site-color-cream-fg);
+  --fg-muted: var(--site-color-cream-fg);
+}
+
+.site-color-subtle {
+  background-color: var(--site-color-subtle-bg);
+  color: var(--site-color-subtle-fg);
+  --fg: var(--site-color-subtle-fg);
+  --fg-muted: var(--site-color-subtle-fg);
+}
+
+.site-picked-white {
+  background-color: var(--site-picked-white-bg);
+  color: var(--site-picked-white-fg);
+  --fg: var(--site-picked-white-fg);
+  --fg-muted: var(--site-picked-white-fg);
+}
+
+.site-color-brand {
+  background-color: var(--site-color-brand-bg);
+  color: var(--site-color-brand-fg);
+  --fg: var(--site-color-brand-fg);
+  --fg-muted: var(--site-color-brand-fg);
+}
+
+.site-color-ink {
+  background-color: var(--site-color-ink-bg);
+  color: var(--site-color-ink-fg);
+  --fg: var(--site-color-ink-fg);
+  --fg-muted: var(--site-color-ink-fg);
+}
+
+.site-theme-palette-1,
+.site-theme-palette-2,
+.site-theme-palette-3,
+.site-theme-palette-4,
+.site-theme-palette-5,
+.site-theme-palette-6 {
+  background-color: var(--theme-palette-slot-bg);
+  color: var(--theme-palette-slot-fg);
+}
+
+.site-theme-palette-1 { --theme-palette-slot-bg: var(--theme-palette-1-bg); --theme-palette-slot-fg: var(--theme-palette-1-fg); --fg: var(--theme-palette-1-fg); --fg-muted: var(--theme-palette-1-fg); }
+.site-theme-palette-2 { --theme-palette-slot-bg: var(--theme-palette-2-bg); --theme-palette-slot-fg: var(--theme-palette-2-fg); --fg: var(--theme-palette-2-fg); --fg-muted: var(--theme-palette-2-fg); }
+.site-theme-palette-3 { --theme-palette-slot-bg: var(--theme-palette-3-bg); --theme-palette-slot-fg: var(--theme-palette-3-fg); --fg: var(--theme-palette-3-fg); --fg-muted: var(--theme-palette-3-fg); }
+.site-theme-palette-4 { --theme-palette-slot-bg: var(--theme-palette-4-bg); --theme-palette-slot-fg: var(--theme-palette-4-fg); --fg: var(--theme-palette-4-fg); --fg-muted: var(--theme-palette-4-fg); }
+.site-theme-palette-5 { --theme-palette-slot-bg: var(--theme-palette-5-bg); --theme-palette-slot-fg: var(--theme-palette-5-fg); --fg: var(--theme-palette-5-fg); --fg-muted: var(--theme-palette-5-fg); }
+.site-theme-palette-6 { --theme-palette-slot-bg: var(--theme-palette-6-bg); --theme-palette-slot-fg: var(--theme-palette-6-fg); --fg: var(--theme-palette-6-fg); --fg-muted: var(--theme-palette-6-fg); }
+
+.site-theme-palette-1 :where(.text-fg, .text-fg-muted, .text-accent, .text-link, .text-on-brand, .text-accent-on-yellow, .text-brand-yellow),
+.site-theme-palette-2 :where(.text-fg, .text-fg-muted, .text-accent, .text-link, .text-on-brand, .text-accent-on-yellow, .text-brand-yellow),
+.site-theme-palette-3 :where(.text-fg, .text-fg-muted, .text-accent, .text-link, .text-on-brand, .text-accent-on-yellow, .text-brand-yellow),
+.site-theme-palette-4 :where(.text-fg, .text-fg-muted, .text-accent, .text-link, .text-on-brand, .text-accent-on-yellow, .text-brand-yellow),
+.site-theme-palette-5 :where(.text-fg, .text-fg-muted, .text-accent, .text-link, .text-on-brand, .text-accent-on-yellow, .text-brand-yellow),
+.site-theme-palette-6 :where(.text-fg, .text-fg-muted, .text-accent, .text-link, .text-on-brand, .text-accent-on-yellow, .text-brand-yellow) {
+  color: inherit;
+}
+
+.site-color-cream :where(.text-fg, .text-fg-muted, .text-accent, .text-link),
+.site-color-subtle :where(.text-fg, .text-fg-muted, .text-accent, .text-link),
+.site-picked-white :where(.text-fg, .text-fg-muted, .text-accent, .text-link) {
+  color: inherit;
+}
+
+.site-picked-yellow :where(.text-accent-on-yellow, .text-fg, .text-fg-muted) {
+  color: inherit;
+}
+
+.site-color-swatch-yellow { background-color: var(--palette-base-yellow); }
+.site-color-swatch-cream { background-color: var(--bg-cream); }
+.site-color-swatch-subtle { background-color: var(--bg-muted); }
+.site-color-swatch-white { background-color: var(--surface); }
+.site-color-swatch-brand { background-color: var(--palette-base-red); }
+.site-color-swatch-ink { background-color: var(--ink); }
+.site-color-swatch-none { background-color: transparent; }
+
+.site-palette-swatch-red { background-color: var(--palette-base-red); }
+.site-palette-swatch-brand { background-color: var(--palette-base-red-light); }
+.site-palette-swatch-yellow { background-color: var(--palette-base-yellow); }
+.site-palette-swatch-cream { background-color: var(--palette-base-cream); }
+.site-palette-swatch-subtle { background-color: var(--palette-base-subtle); }
+.site-palette-swatch-white { background-color: var(--palette-base-white); }
+
+.block-palette-red { background-color: var(--site-palette-red-bg); color: var(--site-palette-red-fg); --fg: var(--site-palette-red-fg); --fg-muted: var(--site-palette-red-fg); }
+.block-palette-brand { background-color: var(--site-palette-brand-bg); color: var(--site-palette-brand-fg); --fg: var(--site-palette-brand-fg); --fg-muted: var(--site-palette-brand-fg); }
+.block-palette-yellow { background-color: var(--site-palette-yellow-bg); color: var(--site-palette-yellow-fg); --fg: var(--site-palette-yellow-fg); --fg-muted: var(--site-palette-yellow-fg); }
+.block-palette-cream { background-color: var(--site-palette-cream-bg); color: var(--site-palette-cream-fg); --fg: var(--site-palette-cream-fg); --fg-muted: var(--site-palette-cream-fg); }
+.block-palette-subtle { background-color: var(--site-palette-subtle-bg); color: var(--site-palette-subtle-fg); --fg: var(--site-palette-subtle-fg); --fg-muted: var(--site-palette-subtle-fg); }
+.block-palette-white { background-color: var(--site-palette-white-bg); color: var(--site-palette-white-fg); --fg: var(--site-palette-white-fg); --fg-muted: var(--site-palette-white-fg); }
+.block-theme-palette-1 { background-color: var(--theme-palette-1-bg); color: var(--theme-palette-1-fg); --fg: var(--theme-palette-1-fg); --fg-muted: var(--theme-palette-1-fg); }
+.block-theme-palette-2 { background-color: var(--theme-palette-2-bg); color: var(--theme-palette-2-fg); --fg: var(--theme-palette-2-fg); --fg-muted: var(--theme-palette-2-fg); }
+.block-theme-palette-3 { background-color: var(--theme-palette-3-bg); color: var(--theme-palette-3-fg); --fg: var(--theme-palette-3-fg); --fg-muted: var(--theme-palette-3-fg); }
+.block-theme-palette-4 { background-color: var(--theme-palette-4-bg); color: var(--theme-palette-4-fg); --fg: var(--theme-palette-4-fg); --fg-muted: var(--theme-palette-4-fg); }
+.block-theme-palette-5 { background-color: var(--theme-palette-5-bg); color: var(--theme-palette-5-fg); --fg: var(--theme-palette-5-fg); --fg-muted: var(--theme-palette-5-fg); }
+.block-theme-palette-6 { background-color: var(--theme-palette-6-bg); color: var(--theme-palette-6-fg); --fg: var(--theme-palette-6-fg); --fg-muted: var(--theme-palette-6-fg); }
+
+.block-palette-red :where(.text-fg, .text-fg-muted),
+.block-palette-brand :where(.text-fg, .text-fg-muted),
+.block-palette-yellow :where(.text-fg, .text-fg-muted),
+.block-palette-cream :where(.text-fg, .text-fg-muted),
+.block-palette-subtle :where(.text-fg, .text-fg-muted),
+.block-palette-white :where(.text-fg, .text-fg-muted) {
+  color: inherit;
+}
+
+.block-palette-red :where(.bg-surface, .bg-surface-raised, .bg-bg-cream, .bg-bg-muted, .bg-bg-subtle, .bg-brand-red\/10, .block-palette-brand, .block-palette-yellow, .block-palette-cream, .block-palette-subtle, .block-palette-white) :where(.text-fg, .text-fg-muted),
+.block-palette-brand :where(.bg-surface, .bg-surface-raised, .bg-bg-cream, .bg-bg-muted, .bg-bg-subtle, .bg-brand-red\/10, .block-palette-red, .block-palette-yellow, .block-palette-cream, .block-palette-subtle, .block-palette-white) :where(.text-fg, .text-fg-muted),
+.block-palette-yellow :where(.bg-surface, .bg-surface-raised, .bg-bg-cream, .bg-bg-muted, .bg-bg-subtle, .bg-brand-red\/10, .block-palette-red, .block-palette-brand, .block-palette-cream, .block-palette-subtle, .block-palette-white) :where(.text-fg, .text-fg-muted),
+.block-palette-cream :where(.bg-surface, .bg-surface-raised, .bg-bg-cream, .bg-bg-muted, .bg-bg-subtle, .bg-brand-red\/10, .block-palette-red, .block-palette-brand, .block-palette-yellow, .block-palette-subtle, .block-palette-white) :where(.text-fg, .text-fg-muted),
+.block-palette-subtle :where(.bg-surface, .bg-surface-raised, .bg-bg-cream, .bg-bg-muted, .bg-bg-subtle, .bg-brand-red\/10, .block-palette-red, .block-palette-brand, .block-palette-yellow, .block-palette-cream, .block-palette-white) :where(.text-fg, .text-fg-muted),
+.block-palette-white :where(.bg-surface, .bg-surface-raised, .bg-bg-cream, .bg-bg-muted, .bg-bg-subtle, .bg-brand-red\/10, .block-palette-red, .block-palette-brand, .block-palette-yellow, .block-palette-cream, .block-palette-subtle) :where(.text-fg, .text-fg-muted) {
+  color: var(--fg);
+}
+
+.site-theme-surface {
+  background-color: var(--block-theme-surface);
+  color: var(--block-theme-on-surface);
+  --fg: var(--block-theme-on-surface);
+  --fg-muted: var(--block-theme-on-surface);
+}
+
+.site-theme-cream {
+  background-color: var(--block-theme-raised);
+  color: var(--block-theme-on-raised);
+  --fg: var(--block-theme-on-raised);
+  --fg-muted: var(--block-theme-on-raised);
+}
+
+.site-theme-accent {
+  background-color: var(--block-theme-accent-surface);
+  color: var(--block-theme-on-accent);
+  --fg: var(--block-theme-on-accent);
+  --fg-muted: var(--block-theme-on-accent);
+}
+
+.site-theme-swatch-green { background-color: var(--christmas-green, #175c46); }
+.site-theme-swatch-green-light { background-color: var(--christmas-green-light, #78ac8c); }
+.site-theme-swatch-red { background-color: var(--christmas-red, #a91d2f); }
+.site-theme-swatch-red-light { background-color: var(--christmas-red-light, #e9b5b3); }
+.site-theme-swatch-cream { background-color: var(--christmas-cream, #fff4df); }
+.site-theme-swatch-white { background-color: var(--christmas-white, #ffffff); }
+.site-theme-swatch-forest { background-color: var(--forest-gold-green, #174b3a); }
+.site-theme-swatch-forest-deep { background-color: var(--forest-gold-green-deep, #0f3328); }
+.site-theme-swatch-gold { background-color: var(--forest-gold-gold, #c7a45a); }
+.site-theme-swatch-gold-light { background-color: var(--forest-gold-gold-light, #e8d7a6); }
+.site-theme-swatch-forest-cream { background-color: var(--forest-gold-cream, #f7f1e6); }
+.site-theme-swatch-forest-white { background-color: var(--forest-gold-white, #ffffff); }
+
+.theme-text-swatch-palette-1 { background-color: var(--theme-palette-1-fg); }
+.theme-text-swatch-palette-2 { background-color: var(--theme-palette-2-fg); }
+.theme-text-swatch-palette-3 { background-color: var(--theme-palette-3-fg); }
+.theme-text-swatch-palette-4 { background-color: var(--theme-palette-4-fg); }
+.theme-text-swatch-palette-5 { background-color: var(--theme-palette-5-fg); }
+.theme-text-swatch-palette-6 { background-color: var(--theme-palette-6-fg); }
 
 .dark {
   color-scheme: dark;
@@ -84,6 +488,74 @@
 
   /* โหมดมืดพื้นหลังมืดอยู่แล้ว จึงเข้มขึ้นเล็กน้อยเพื่อให้ภาพเด่น */
   --overlay: rgb(0 0 0 / 0.88);
+  --site-dim-veil-soft: rgb(255 246 224 / 0.05);
+  --site-dim-veil-medium: rgb(255 246 224 / 0.11);
+  --site-dim-veil-strong: rgb(255 246 224 / 0.18);
+}
+
+.dark html[data-site-theme="christmas"],
+html.dark[data-site-theme="christmas"] {
+  --block-theme-surface: var(--surface);
+  --block-theme-on-surface: var(--fg);
+  --block-theme-raised: var(--surface-raised);
+  --block-theme-on-raised: var(--fg);
+  --block-theme-card: var(--surface);
+  --block-theme-on-card: var(--fg);
+  --block-theme-product-media: var(--surface-raised);
+  --block-theme-product-section: var(--bg-subtle);
+  --block-theme-accent: var(--accent);
+  --block-theme-accent-surface: var(--christmas-red);
+  --block-theme-on-accent: var(--christmas-white);
+  --block-theme-muted-text: var(--fg-muted);
+  --block-theme-border: var(--line);
+}
+
+.dark html[data-site-theme="forest-gold"],
+html.dark[data-site-theme="forest-gold"] {
+  --block-theme-surface: var(--surface);
+  --block-theme-on-surface: var(--fg);
+  --block-theme-raised: var(--surface-raised);
+  --block-theme-on-raised: var(--fg);
+  --block-theme-card: var(--surface);
+  --block-theme-on-card: var(--fg);
+  --block-theme-product-media: var(--surface-raised);
+  --block-theme-product-section: var(--bg-subtle);
+  --block-theme-accent: var(--accent);
+  --block-theme-accent-surface: var(--forest-gold-gold);
+  --block-theme-on-accent: var(--forest-gold-green-deep);
+  --block-theme-muted-text: var(--fg-muted);
+  --block-theme-border: var(--line);
+}
+
+/*
+  ── ฟิลเตอร์ “สีจืดลง” ทั้งเว็บ (โหมดไว้อาลัย) ─────────────────────────────────
+  ตัวกลาง: html[data-site-dim="soft|medium|strong"] + overlay ที่ layout วางไว้
+  · ใช้ saturate ลดความสดของสี แต่ยังเห็นสีเดิม (ไม่ใช่ grayscale)
+  · ชั้น veil ครีมจางช่วยให้ดูซีด/นวลขึ้น โดยไม่กลายเป็นเทาทั้งหน้า
+  · pointer-events: none ⇒ ใช้งานเว็บได้ปกติ
+  · z-index 55 = เหนือหัวเว็บ/ท้ายเว็บ/คุกกี้ (40/50) แต่ใต้ป๊อปอัพไว้อาลัย (60)
+  · ถ้าเบราว์เซอร์ไม่รองรับ backdrop-filter ยังเห็น veil จาง ๆ เป็น fallback
+*/
+[data-site-dim-overlay] {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+  background: var(--site-dim-veil-medium);
+  -webkit-backdrop-filter: saturate(0.55) brightness(1.03) contrast(0.96);
+  backdrop-filter: saturate(0.55) brightness(1.03) contrast(0.96);
+}
+
+html[data-site-dim="soft"] [data-site-dim-overlay] {
+  background: var(--site-dim-veil-soft);
+  -webkit-backdrop-filter: saturate(0.78) brightness(1.02) contrast(0.98);
+  backdrop-filter: saturate(0.78) brightness(1.02) contrast(0.98);
+}
+
+html[data-site-dim="strong"] [data-site-dim-overlay] {
+  background: var(--site-dim-veil-strong);
+  -webkit-backdrop-filter: saturate(0.32) brightness(1.05) contrast(0.94);
+  backdrop-filter: saturate(0.32) brightness(1.05) contrast(0.94);
 }
 
 @theme inline {
@@ -104,6 +576,7 @@
   --color-fg: var(--fg);
   --color-fg-muted: var(--fg-muted);
   --color-on-brand: var(--on-brand);
+  --color-ink: var(--ink);
 
   --color-accent: var(--accent);
   --color-accent-on-yellow: var(--accent-on-yellow);
@@ -119,6 +592,110 @@
   --radius-card: 1.25rem;
   --radius-pill: 999px;
 }
+
+/*
+  ── คลาสกลางของ “สีตามธีม” ในบล็อก ───────────────────────────────────────────
+  ใช้โดยตัวเลือก `theme` ของพื้นบล็อก/CTA/การ์ดร้านค้า
+  ค่าเริ่มต้นข้างบน alias โทเคนเดิม ⇒ ยังไม่เพิ่มสี · ธีมในอนาคต override variable ได้
+  ⚠️ ชื่อคลาสต้องตรงกับ lib/blocks/theme-colors.ts
+*/
+.block-theme-surface {
+  background-color: var(--block-theme-surface);
+  color: var(--block-theme-on-surface);
+  --fg: var(--block-theme-on-surface);
+  --fg-muted: var(--block-theme-on-surface);
+}
+
+.block-theme-raised {
+  background-color: var(--block-theme-raised);
+  color: var(--block-theme-on-raised);
+  --fg: var(--block-theme-on-raised);
+  --fg-muted: var(--block-theme-muted-text);
+}
+
+.block-theme-card {
+  background-color: var(--block-theme-card);
+  color: var(--block-theme-on-card);
+  --fg: var(--block-theme-on-card);
+  --fg-muted: var(--block-theme-muted-text);
+}
+
+.block-theme-product-media {
+  background-color: var(--block-theme-product-media);
+}
+
+.block-theme-product-section {
+  background-color: var(--block-theme-product-section);
+}
+
+.block-theme-accent-surface {
+  background-color: var(--block-theme-accent-surface);
+  color: var(--block-theme-on-accent);
+  --fg: var(--block-theme-on-accent);
+  --fg-muted: var(--block-theme-on-accent);
+}
+
+.block-theme-accent-text {
+  color: var(--block-theme-accent);
+}
+
+.block-theme-muted-text {
+  color: var(--block-theme-muted-text);
+}
+
+.block-theme-border {
+  border-color: var(--block-theme-border);
+}
+
+.theme-text-palette-1,
+.theme-text-palette-2,
+.theme-text-palette-3,
+.theme-text-palette-4,
+.theme-text-palette-5,
+.theme-text-palette-6 {
+  color: var(--theme-text-color);
+  --fg: var(--theme-text-color);
+  --fg-muted: var(--theme-text-color);
+}
+
+.theme-text-palette-1 { --theme-text-color: var(--theme-palette-1-fg); }
+.theme-text-palette-2 { --theme-text-color: var(--theme-palette-2-fg); }
+.theme-text-palette-3 { --theme-text-color: var(--theme-palette-3-fg); }
+.theme-text-palette-4 { --theme-text-color: var(--theme-palette-4-fg); }
+.theme-text-palette-5 { --theme-text-color: var(--theme-palette-5-fg); }
+.theme-text-palette-6 { --theme-text-color: var(--theme-palette-6-fg); }
+
+.theme-text-size-sm { --theme-text-scale: 0.9; }
+.theme-text-size-md { --theme-text-scale: 1; }
+.theme-text-size-lg { --theme-text-scale: 1.1; }
+
+.theme-text-size-sm :where([class*="text-xs"]) { font-size: calc(0.75rem * var(--theme-text-scale)); line-height: calc(1rem * var(--theme-text-scale)); }
+.theme-text-size-sm :where([class*="text-sm"]) { font-size: calc(0.875rem * var(--theme-text-scale)); line-height: calc(1.25rem * var(--theme-text-scale)); }
+.theme-text-size-sm :where([class*="text-base"]) { font-size: calc(1rem * var(--theme-text-scale)); line-height: calc(1.5rem * var(--theme-text-scale)); }
+.theme-text-size-sm :where([class*="text-lg"]) { font-size: calc(1.125rem * var(--theme-text-scale)); line-height: calc(1.75rem * var(--theme-text-scale)); }
+.theme-text-size-sm :where([class*="text-xl"]) { font-size: calc(1.25rem * var(--theme-text-scale)); line-height: calc(1.75rem * var(--theme-text-scale)); }
+.theme-text-size-sm :where([class*="text-2xl"]) { font-size: calc(1.5rem * var(--theme-text-scale)); line-height: calc(2rem * var(--theme-text-scale)); }
+.theme-text-size-sm :where([class*="text-3xl"]) { font-size: calc(1.875rem * var(--theme-text-scale)); line-height: calc(2.25rem * var(--theme-text-scale)); }
+.theme-text-size-sm :where([class*="text-4xl"]) { font-size: calc(2.25rem * var(--theme-text-scale)); line-height: calc(2.5rem * var(--theme-text-scale)); }
+.theme-text-size-sm :where([class*="text-5xl"]) { font-size: calc(3rem * var(--theme-text-scale)); line-height: 1; }
+.theme-text-size-sm :where([class*="text-6xl"]) { font-size: calc(3.75rem * var(--theme-text-scale)); line-height: 1; }
+.theme-text-size-sm :where([class*="text-[11px]"]) { font-size: calc(0.6875rem * var(--theme-text-scale)); }
+.theme-text-size-sm :where([class*="text-[0.8125rem]"]) { font-size: calc(0.8125rem * var(--theme-text-scale)); }
+.theme-text-size-sm :where([class*="text-[3.75rem]"]) { font-size: calc(3.75rem * var(--theme-text-scale)); }
+
+.theme-text-size-lg :where([class*="text-xs"]) { font-size: calc(0.75rem * var(--theme-text-scale)); line-height: calc(1rem * var(--theme-text-scale)); }
+.theme-text-size-lg :where([class*="text-sm"]) { font-size: calc(0.875rem * var(--theme-text-scale)); line-height: calc(1.25rem * var(--theme-text-scale)); }
+.theme-text-size-lg :where([class*="text-base"]) { font-size: calc(1rem * var(--theme-text-scale)); line-height: calc(1.5rem * var(--theme-text-scale)); }
+.theme-text-size-lg :where([class*="text-lg"]) { font-size: calc(1.125rem * var(--theme-text-scale)); line-height: calc(1.75rem * var(--theme-text-scale)); }
+.theme-text-size-lg :where([class*="text-xl"]) { font-size: calc(1.25rem * var(--theme-text-scale)); line-height: calc(1.75rem * var(--theme-text-scale)); }
+.theme-text-size-lg :where([class*="text-2xl"]) { font-size: calc(1.5rem * var(--theme-text-scale)); line-height: calc(2rem * var(--theme-text-scale)); }
+.theme-text-size-lg :where([class*="text-3xl"]) { font-size: calc(1.875rem * var(--theme-text-scale)); line-height: calc(2.25rem * var(--theme-text-scale)); }
+.theme-text-size-lg :where([class*="text-4xl"]) { font-size: calc(2.25rem * var(--theme-text-scale)); line-height: calc(2.5rem * var(--theme-text-scale)); }
+.theme-text-size-lg :where([class*="text-5xl"]) { font-size: calc(3rem * var(--theme-text-scale)); line-height: 1; }
+.theme-text-size-lg :where([class*="text-6xl"]) { font-size: calc(3.75rem * var(--theme-text-scale)); line-height: 1; }
+.theme-text-size-lg :where([class*="text-[11px]"]) { font-size: calc(0.6875rem * var(--theme-text-scale)); }
+.theme-text-size-lg :where([class*="text-[0.8125rem]"]) { font-size: calc(0.8125rem * var(--theme-text-scale)); }
+.theme-text-size-lg :where([class*="text-[3.75rem]"]) { font-size: calc(3.75rem * var(--theme-text-scale)); }
 
 /*
   ── Pointer ของสิ่งที่กดได้ ─────────────────────────────────────────────────────
@@ -555,9 +1132,11 @@ html[data-hero-card="shown"] [data-hero-card-panel] {
 html[data-preview-parts="nav"] [data-mourning-notice],
 html[data-preview-parts="footer"] [data-mourning-notice],
 html[data-preview-parts="content"] [data-mourning-notice],
+html[data-preview-parts="theme"] [data-mourning-notice],
 html[data-preview-parts="nav"] html[data-mourning="shown"] [data-mourning-notice],
 html[data-preview-parts="footer"] html[data-mourning="shown"] [data-mourning-notice],
-html[data-preview-parts="content"] html[data-mourning="shown"] [data-mourning-notice] {
+html[data-preview-parts="content"] html[data-mourning="shown"] [data-mourning-notice],
+html[data-preview-parts="theme"] html[data-mourning="shown"] [data-mourning-notice] {
   display: none;
 }
 

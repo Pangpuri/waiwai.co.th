@@ -3,6 +3,18 @@ import { isSafeHref } from "@/lib/blocks/types";
 import { DEFAULT_LOGO_SIZE, isLogoSize, type LogoSize } from "@/lib/chrome/logo-size";
 import type { LocalizedValue } from "@/lib/content/types";
 import type { Messages } from "@/lib/i18n/messages/th";
+import {
+  THEME_PALETTE_SLOTS,
+  isThemePaletteSlot,
+  isThemeTextColor,
+  isThemeTextSize,
+  themePaletteOptions,
+  type SiteThemeId,
+  type ThemePaletteSlot,
+  type ThemeTextColor,
+  type ThemeTextSize,
+  type ThemeTextSurface,
+} from "@/lib/chrome/theme";
 
 /**
  * ตั้งค่า "แถบเมนู (navbar)" — ส่วนกลางของเว็บ แก้ได้จากหลังบ้าน (ผู้ใช้สั่ง รอบที่ 53)
@@ -11,7 +23,7 @@ import type { Messages } from "@/lib/i18n/messages/th";
  *             เพิ่มปุ่ม เลือกสี มีไอคอนพื้นฐานให้ใช้ในปุ่มได้ — อันนี้ส่วน navbar ก่อน"*
  *
  * ⚠️ ข้อจำกัดที่ยึดตามมติของโปรเจกต์
- * - **สีเลือกได้เฉพาะ "ชุดสีแบรนด์"** (ผู้ใช้ยืนยัน รอบที่ 53) — ไม่รับสีอิสระ/hex
+ * - **สีเลือกจากพาเลตต์ 6 ตำแหน่งของธีมที่เลือก** พร้อมตัวเลือกพิเศษ — ไม่รับสีอิสระ/hex
  *   ⇒ โหมดมืด/คอนทราสต์/ด่าน check:dark ยังคุมได้ และตัวเรนเดอร์เลือกสีตัวอักษรบนพื้นให้เอง
  * - **ไอคอน = ชุดที่เขียนเอง** (`features/shell/ui/nav-icon.tsx`) ไม่เพิ่มไลบรารี
  * - ค่าเริ่มต้น = เมนูปัจจุบันในโค้ด ⇒ ถ้าฐานข้อมูลว่าง/ข้อมูลเสีย หน้าเว็บเหมือนเดิมเป๊ะ
@@ -21,18 +33,92 @@ export const NAVBAR_PAGE_KEY = "chrome-navbar";
 export const MAX_NAV_ITEMS = 10;
 export const MAX_NAV_BUTTONS = 3;
 export const MAX_NAV_LABEL_LENGTH = 40;
+export const MAX_TOPBAR_MESSAGE_LENGTH = 200;
+export const MAX_TOPBAR_LINK_LABEL_LENGTH = 40;
+export const MAX_TOPBAR_HREF_LENGTH = 500;
 
-/* ── ชุดสีแบรนด์ (token เท่านั้น) ─────────────────────────────────────────── */
+/**
+ * พื้นของ "แถบประกาศบนสุด" — ค่าที่เก็บรองรับสีแบรนด์/พาเลตต์และ special options (ไม่รับ hex)
+ *
+ * `auto` = slot 3 ของธีมในโหมดสว่าง และดำ/ขาวในโหมดมืด
+ * `yellow` / `ink` / `brand` = ล็อกสีตามชื่อทั้งสองโหมด (เลือกดำ = ดำจริง)
+ * `cream` / `surface` = ปรับตามโหมดเหมือนพื้นเว็บ (ขาวในโหมดสว่าง · เข้มในโหมดมืด)
+ */
+export type TopbarBackground =
+  | "auto"
+  | "yellow"
+  | "cream"
+  | "surface"
+  | "ink"
+  | "brand"
+  | ThemePaletteSlot
+  | "theme";
 
-export type NavbarBackground = "transparent" | "surface" | "cream" | "brand" | "ink";
-
-export const NAVBAR_BACKGROUNDS: readonly { readonly value: NavbarBackground; readonly label: string }[] = [
-  { value: "surface", label: "ขาว" },
-  { value: "cream", label: "ครีม" },
-  { value: "brand", label: "แดงแบรนด์" },
-  { value: "ink", label: "ดำ" },
-  { value: "transparent", label: "โปร่งใส (เห็นภาพด้านหลัง)" },
+export const TOPBAR_BACKGROUNDS: readonly {
+  readonly value: TopbarBackground;
+  readonly label: string;
+  readonly swatchClass: string;
+}[] = [
+  { value: "auto", label: "อัตโนมัติ (ตามธีม · ดำในโหมดมืด)", swatchClass: "site-picked-yellow dark:site-color-ink" },
+  { value: "yellow", label: "เหลือง (ตัวอักษรแดง)", swatchClass: "site-color-swatch-yellow" },
+  { value: "cream", label: "ครีม", swatchClass: "site-color-swatch-cream" },
+  { value: "surface", label: "ขาว", swatchClass: "site-color-swatch-white" },
+  { value: "ink", label: "ดำ (ตัวอักษรขาว)", swatchClass: "site-color-swatch-ink" },
+  { value: "brand", label: "แดงแบรนด์ (ตัวอักษรขาว)", swatchClass: "site-color-swatch-brand" },
+  { value: "theme", label: "ตามธีมเว็บ", swatchClass: "site-theme-accent" },
 ];
+
+/* ── พื้นแถบเมนู: slot ของพาเลตต์ปัจจุบันหรือ special option ─────────────── */
+
+export type NavbarBackground =
+  | "transparent"
+  | "surface"
+  | "cream"
+  | "brand"
+  | "ink"
+  | ThemePaletteSlot
+  | "theme";
+
+export const NAVBAR_BACKGROUNDS: readonly {
+  readonly value: NavbarBackground;
+  readonly label: string;
+  readonly swatchClass: string;
+}[] = [
+  { value: "surface", label: "ขาว", swatchClass: "site-color-swatch-white" },
+  { value: "cream", label: "ครีม", swatchClass: "site-color-swatch-cream" },
+  { value: "brand", label: "แดงแบรนด์", swatchClass: "site-color-swatch-brand" },
+  { value: "ink", label: "ดำ", swatchClass: "site-color-swatch-ink" },
+  { value: "transparent", label: "โปร่งใส (เห็นภาพด้านหลัง)", swatchClass: "site-color-swatch-none" },
+  { value: "theme", label: "ตามธีมเว็บ", swatchClass: "site-theme-surface" },
+];
+
+export function navbarBackgroundChoices(siteTheme: SiteThemeId) {
+  return [
+    ...themePaletteOptions(siteTheme),
+    { value: "ink" as const, label: "ดำ", swatchClass: "site-color-swatch-ink" },
+    { value: "transparent" as const, label: "โปร่งใส (เห็นภาพด้านหลัง)", swatchClass: "site-color-swatch-none" },
+    { value: "theme" as const, label: "ตามธีมเว็บ", swatchClass: "site-theme-surface" },
+  ];
+}
+
+export function textSurfaceForNavbarBackground(background: NavbarBackground): ThemeTextSurface {
+  if (background === "transparent") return null;
+  if (background === "theme") return "theme";
+  if (background === "ink") return "ink";
+  if (isThemePaletteSlot(background)) return background;
+  if (background === "brand") return "palette-1";
+  if (background === "cream") return "palette-4";
+  return "palette-6";
+}
+
+export function topbarBackgroundChoices(siteTheme: SiteThemeId) {
+  return [
+    ...themePaletteOptions(siteTheme),
+    { value: "auto" as const, label: "อัตโนมัติ (ตามธีม · ดำในโหมดมืด)", swatchClass: "site-picked-yellow dark:site-color-ink" },
+    { value: "ink" as const, label: "ดำ", swatchClass: "site-color-swatch-ink" },
+    { value: "theme" as const, label: "ตามธีมเว็บ", swatchClass: "site-theme-accent" },
+  ];
+}
 
 export type NavbarHeight = "compact" | "normal" | "tall";
 
@@ -124,11 +210,24 @@ export type NavbarButton = {
   readonly position: NavbarButtonPosition;
 };
 
+/** แถบประกาศบนสุด — ข้อความ/ลิงก์/พื้น ปรับได้จากหน้าจอส่วนกลางของเว็บ */
+export type NavbarTopbar = {
+  readonly enabled: boolean;
+  readonly message: LocalizedValue;
+  readonly linkLabel: LocalizedValue;
+  /** พาธในเว็บ (`/news`) หรือ URL ภายนอก — เก็บเป็นข้อความสั้น */
+  readonly href: string;
+  readonly background: TopbarBackground;
+};
+
 export type NavbarConfig = {
+  readonly topbar: NavbarTopbar;
   readonly logo: NavbarLogo | null;
   /** ขนาดโลโก้ — แหล่งความจริงเดียวอยู่ที่ `lib/chrome/logo-size.ts` (รอบที่ 310) */
   readonly logoSize: LogoSize;
   readonly background: NavbarBackground;
+  readonly textColor?: ThemeTextColor;
+  readonly textSize?: ThemeTextSize;
   readonly height: NavbarHeight;
   readonly items: readonly NavbarItem[];
   readonly buttons: readonly NavbarButton[];
@@ -156,9 +255,18 @@ export function defaultNavbarConfig(messages: Messages): NavbarConfig {
   ];
 
   return {
+    topbar: {
+      enabled: true,
+      message: { th: messages.topbar.announcement, en: messages.topbar.announcement },
+      linkLabel: { th: messages.topbar.announcementLink, en: messages.topbar.announcementLink },
+      href: "/news",
+      background: "auto",
+    },
     logo: null,
     logoSize: DEFAULT_LOGO_SIZE,
     background: "surface",
+    textColor: "auto",
+    textSize: "md",
     height: "normal",
     items,
     buttons,
@@ -175,6 +283,14 @@ function toText(value: unknown, fallback: LocalizedValue): LocalizedValue {
   if (!isRecord(value)) return fallback;
   const th = typeof value["th"] === "string" ? value["th"].slice(0, MAX_NAV_LABEL_LENGTH) : fallback.th;
   const en = typeof value["en"] === "string" ? value["en"].slice(0, MAX_NAV_LABEL_LENGTH) : fallback.en;
+  return { th, en };
+}
+
+/** ข้อความแถบประกาศยาวกว่าป้ายเมนู — แยกเพดานแต่ยังตัดที่ชั้นอ่านข้อมูล */
+function toTopbarText(value: unknown, fallback: LocalizedValue, max: number): LocalizedValue {
+  if (!isRecord(value)) return fallback;
+  const th = typeof value["th"] === "string" ? value["th"].slice(0, max) : fallback.th;
+  const en = typeof value["en"] === "string" ? value["en"].slice(0, max) : fallback.en;
   return { th, en };
 }
 
@@ -282,14 +398,36 @@ export function parseNavbarConfig(raw: unknown, messages: Messages): NavbarParse
     });
   });
 
+  /* แถบประกาศบนสุด — ข้อมูลเก่าที่ไม่มีคีย์นี้ใช้ค่าเริ่มต้น (ข้อความจากพจนานุกรม) */
+  const rawTopbar = raw["topbar"];
+  if (rawTopbar !== undefined && rawTopbar !== null && !isRecord(rawTopbar)) problems.push("topbar: ต้องเป็นออบเจ็กต์");
+  const topbarRecord = isRecord(rawTopbar) ? rawTopbar : {};
+  const topbar: NavbarTopbar = {
+    enabled: typeof topbarRecord["enabled"] === "boolean" ? topbarRecord["enabled"] : fallback.topbar.enabled,
+    message: toTopbarText(topbarRecord["message"], fallback.topbar.message, MAX_TOPBAR_MESSAGE_LENGTH),
+    linkLabel: toTopbarText(topbarRecord["linkLabel"], fallback.topbar.linkLabel, MAX_TOPBAR_LINK_LABEL_LENGTH),
+    href:
+      typeof topbarRecord["href"] === "string"
+        ? topbarRecord["href"].trim().slice(0, MAX_TOPBAR_HREF_LENGTH)
+        : fallback.topbar.href,
+    background: toChoice(
+      topbarRecord["background"],
+      ["auto", "yellow", "cream", "surface", "ink", "brand", ...THEME_PALETTE_SLOTS, "theme"] as const,
+      fallback.topbar.background,
+    ),
+  };
+
   const config: NavbarConfig = {
+    topbar,
     logo,
     logoSize: isLogoSize(raw["logoSize"]) ? raw["logoSize"] : fallback.logoSize,
     background: toChoice(
       raw["background"],
-      ["transparent", "surface", "cream", "brand", "ink"] as const,
+      ["transparent", "surface", "cream", "brand", "ink", ...THEME_PALETTE_SLOTS, "theme"] as const,
       fallback.background,
     ),
+    textColor: isThemeTextColor(raw["textColor"]) ? raw["textColor"] : "auto",
+    textSize: isThemeTextSize(raw["textSize"]) ? raw["textSize"] : "md",
     height: toChoice(raw["height"], ["compact", "normal", "tall"] as const, fallback.height),
     items,
     buttons,
@@ -343,6 +481,21 @@ export function validateNavbarConfig(config: NavbarConfig): readonly NavbarIssue
       issues.push({ severity: "error", code: "bad-href", path: `${path}.href`, detail: null });
     }
   });
+
+  /* แถบประกาศ: เปิดอยู่ต้องมีข้อความไทย · ลิงก์ (ถ้ามี) ต้องปลอดภัยและมีป้าย */
+  if (config.topbar.enabled) {
+    if (config.topbar.message.th.trim() === "") {
+      issues.push({ severity: "error", code: "empty-th", path: "topbar.message.th", detail: null });
+    }
+    if (config.topbar.href !== "") {
+      if (!isSafeHref(config.topbar.href)) {
+        issues.push({ severity: "error", code: "bad-href", path: "topbar.href", detail: null });
+      }
+      if (config.topbar.linkLabel.th.trim() === "") {
+        issues.push({ severity: "error", code: "empty-th", path: "topbar.linkLabel.th", detail: null });
+      }
+    }
+  }
 
   if (config.logo !== null) {
     if (/^[a-z][a-z0-9+.-]*:\/\//i.test(config.logo.path) || config.logo.path.startsWith("//")) {

@@ -7,6 +7,7 @@ import type { ProductShowcaseData } from "@/lib/blocks/product-showcase-data";
 import type { RecipeShowcaseData } from "@/lib/blocks/recipe-showcase-data";
 import type { NewsShowcaseData } from "@/lib/blocks/news-showcase-data";
 import { parseBlockDocument } from "@/lib/blocks/parse";
+import { parseThemeConfig } from "@/lib/chrome/theme";
 import type { BlockDocument } from "@/lib/blocks/types";
 
 /**
@@ -52,6 +53,9 @@ export const MOURNING_LIVE_EVENT = "waiwai:mourning-live";
 
 /** ข้อความ "ค่าตั้งท้ายเว็บที่กำลังแก้" (W3) — หน้าจอแก้ → ตัวสร้าง → พรีวิว */
 export const FOOTER_MESSAGE = "waiwai:footer";
+
+/** ข้อความ "ธีมเว็บที่กำลังแก้" — ตัวแก้สีธีมส่งสดเข้า iframe พรีวิว */
+export const THEME_MESSAGE = "waiwai:theme";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -112,6 +116,40 @@ export function PreviewFrame({
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [initialDocument.page]);
+
+  /* รับธีมที่กำลังแก้สด — เปลี่ยน attribute บน <html> และ overlay ตามระดับ dim ใน iframe นี้ */
+  useEffect(() => {
+    function onThemeMessage(event: MessageEvent): void {
+      if (event.origin !== window.location.origin) return;
+      const data: unknown = event.data;
+      if (typeof data !== "object" || data === null) return;
+      if ((data as { type?: unknown }).type !== THEME_MESSAGE) return;
+
+      const parsed = parseThemeConfig((data as { config?: unknown }).config);
+      if (!parsed.ok) return;
+
+      const root = globalThis.document.documentElement;
+      root.setAttribute("data-site-theme", parsed.config.siteTheme);
+      if (parsed.config.dimLevel === "off") {
+        root.removeAttribute("data-site-dim");
+      } else {
+        root.setAttribute("data-site-dim", parsed.config.dimLevel);
+      }
+
+      const existing = root.ownerDocument.querySelector("[data-site-dim-overlay]");
+      if (parsed.config.dimLevel === "off") {
+        existing?.remove();
+      } else if (existing === null) {
+        const overlay = root.ownerDocument.createElement("div");
+        overlay.setAttribute("data-site-dim-overlay", "");
+        overlay.setAttribute("aria-hidden", "true");
+        root.ownerDocument.body.appendChild(overlay);
+      }
+    }
+
+    window.addEventListener("message", onThemeMessage);
+    return () => window.removeEventListener("message", onThemeMessage);
+  }, []);
 
   /*
     รอบที่ 230 (บั๊กจริงที่เจ้าของเจอ): คลิกบล็อกในรายการด้านซ้าย ⇒ พรีวิวต้อง **เลื่อนไปหาบล็อกนั้น**

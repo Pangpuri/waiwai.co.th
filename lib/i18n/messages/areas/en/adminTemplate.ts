@@ -10,6 +10,7 @@ export const adminTemplate = {
   previewPartsNav: "Header nav only",
   previewPartsFooter: "Footer only",
   previewPartsNotice: "Announcement notice only",
+  previewPartsTheme: "Full page with site theme (notice hidden)",
   startFromTemplateTitle: "Start the content from a template",
   startFromTemplate: "Use this template to start",
   startFromTemplateHint:

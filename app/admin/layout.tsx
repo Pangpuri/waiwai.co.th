@@ -8,8 +8,11 @@ import { roleLabelOf } from "@/features/admin/rbac-labels";
 import { AdminToastHost } from "@/features/admin/ui/admin-toast";
 import { AdminSidebar, type AdminNavGroup } from "@/features/admin/ui/admin-sidebar";
 import { MaintenanceBypassPing } from "@/features/admin/ui/maintenance-bypass-ping";
+import { SiteThemeProvider } from "@/features/admin/ui/site-theme-provider";
 import { getSessionUser } from "@/lib/auth/dal";
 import { can, type AdminPermission } from "@/lib/auth/roles";
+import { loadThemeConfigForEditing } from "@/lib/chrome/loader";
+import { defaultThemeConfig } from "@/lib/chrome/theme";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
 import { isMaintenanceEnabled } from "@/lib/maintenance/plan";
 
@@ -38,6 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const messages = await getMessagesFor("th");
   const user = await getSessionUser();
+  const themeConfig = user === null ? defaultThemeConfig() : await loadThemeConfigForEditing();
 
   /*
     เมนูด้านข้าง (รอบที่ 156 · คำสั่งเจ้าของ) — จัดกลุ่มตามลำดับ: เนื้อหาเว็บไซต์ → จัดการข้อมูล → ระบบ
@@ -112,21 +116,22 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     .filter((group) => group.items.length > 0);
 
   return (
-    <html lang="th">
+    <html lang="th" data-site-theme={themeConfig.siteTheme}>
       <body className="bg-bg-cream text-fg min-h-dvh antialiased">
         {/* ต่ออายุ "บัตรผ่านดูเว็บระหว่างปิดปรับปรุง" — ทำงานเฉพาะเมื่อเปิดโหมด (รอบที่ 96) */}
         <MaintenanceBypassPing
           enabled={user !== null && can(user.role, "content") && isMaintenanceEnabled(process.env)}
         />
-        {user === null ? (
-          children
-        ) : (
-          /* Sidebar ด้านซ้าย (รอบที่ 156) + เนื้อหาด้านขวา — หน้าล็อกอิน (user = null) ไม่มีเมนู */
-          <div className="flex flex-col lg:flex-row lg:items-start">
-            <AdminSidebar
-              groups={visibleGroups}
-              logoutAction={logoutAction}
-              strings={{
+        <SiteThemeProvider initialThemeConfig={themeConfig}>
+          {user === null ? (
+            children
+          ) : (
+            /* Sidebar ด้านซ้าย (รอบที่ 156) + เนื้อหาด้านขวา — หน้าล็อกอิน (user = null) ไม่มีเมนู */
+            <div className="flex flex-col lg:flex-row lg:items-start">
+              <AdminSidebar
+                groups={visibleGroups}
+                logoutAction={logoutAction}
+                strings={{
                 toggleOpen: messages.admin.navToggleOpen,
                 toggleClose: messages.admin.navToggleClose,
                 navLabel: messages.admin.navLabel,
@@ -162,13 +167,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                   "/admin/users": messages.admin.tipUsers,
                   "/admin/account": messages.admin.tipAccount,
                 },
-              }}
-            />
-            <div className="min-w-0 flex-1">{children}</div>
-            {/* ข้อความผลการบันทึก/ลบของทุกจอหลังบ้าน — ลอยมุมจอ ไม่ดันเนื้อหา (รอบ 337) */}
-            <AdminToastHost dismissLabel={messages.admin.toastDismiss} />
-          </div>
-        )}
+                }}
+              />
+              <div className="min-w-0 flex-1">{children}</div>
+              {/* ข้อความผลการบันทึก/ลบของทุกจอหลังบ้าน — ลอยมุมจอ ไม่ดันเนื้อหา (รอบ 337) */}
+              <AdminToastHost dismissLabel={messages.admin.toastDismiss} />
+            </div>
+          )}
+        </SiteThemeProvider>
       </body>
     </html>
   );

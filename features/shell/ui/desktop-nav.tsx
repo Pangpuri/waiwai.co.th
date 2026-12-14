@@ -12,6 +12,8 @@ type DesktopNavProps = {
   readonly ariaLabel: string;
   /** พื้นแถบเมนูเป็นสีเข้ม (แดงแบรนด์/ดํา) ⇒ เปลี่ยนสีตัวอักษรให้อ่านได้ */
   readonly onDark?: boolean;
+  readonly textColorClass?: string;
+  readonly textSizeClass?: string;
 };
 
 /**
@@ -21,13 +23,13 @@ type DesktopNavProps = {
  * แทนที่จะดันล้นจอแนวนอน (ตรวจด้วยการวัด `scrollWidth == clientWidth`)
  * และเลือก active ด้วย `activeNavId` ให้ได้เมนูเดียว ไม่ซ้ำกับเมนูแม่
  */
-export function DesktopNav({ links, labels, ariaLabel, onDark = false }: DesktopNavProps) {
+export function DesktopNav({ links, labels, ariaLabel, onDark = false, textColorClass = "theme-text-auto", textSizeClass = "theme-text-size-md" }: DesktopNavProps) {
   const pathname = usePathname();
   const activeId = activeNavId(pathname, links);
 
   return (
     <nav aria-label={ariaLabel} className="hidden lg:block">
-      <ul className="flex flex-wrap items-center gap-x-1 gap-y-1">
+      <ul className={`flex flex-wrap items-center gap-x-1 gap-y-1 ${textSizeClass}`}>
         {links.map((link) => {
           const active = link.id === activeId;
           return (
@@ -37,6 +39,7 @@ export function DesktopNav({ links, labels, ariaLabel, onDark = false }: Desktop
                 aria-current={active ? "page" : undefined}
                 className={[
                   "relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors",
+                  textColorClass,
                   active
                     ? onDark
                       ? "text-on-brand"

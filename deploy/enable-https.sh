@@ -56,6 +56,15 @@ CONF="$CONF_DIR/waiwai.conf"
 
 mkdir -p "$CONF_DIR" "$ACME_ROOT" "$SSL_ROOT"
 
+# 1Panel อาจสร้าง vhost แยกของ apex เอง (`<apex>.conf`) ซึ่งจะชนกับ vhost รวมของเรา
+# และทำให้ apex ได้ 502 / ACME webroot ผิด ⇒ ย้ายออกจาก conf.d ก่อนเริ่มทุกครั้ง
+ALT_CONF="$CONF_DIR/$ALT.conf"
+if [ -f "$ALT_CONF" ]; then
+  mkdir -p "$CONF_DIR/.disabled"
+  mv "$ALT_CONF" "$CONF_DIR/.disabled/$ALT.conf.$(date +%Y%m%d-%H%M%S)"
+  echo "ℹ️ ปิด vhost ซ้ำของ 1Panel: $ALT_CONF"
+fi
+
 render() {
   local template="$1"
   local out="$2"
@@ -106,7 +115,8 @@ reload_openresty
 # 6) แอป: คุกกี้ secure + ไม่เปิด 8080 สู่ภายนอก (OpenResty ต่อผ่าน 127.0.0.1)
 sed -i 's/^ADMIN_COOKIE_INSECURE=1/# ADMIN_COOKIE_INSECURE=1/' .env
 sed -i 's/^APP_BIND=.*/APP_BIND=127.0.0.1/' .env
-docker compose up -d app >/dev/null
+# --wait = รอ healthcheck ของ app ก่อน ไม่ให้ทดสอบ HTTPS ระหว่างที่ container ยังบูต
+docker compose up -d --wait app >/dev/null
 
 # 7) renewal hook — ต่ออายุแล้วคัดลอก cert + reload OpenResty
 HOOK="/etc/letsencrypt/renewal-hooks/deploy/waiwai-openresty.sh"
@@ -121,8 +131,17 @@ if [ -n "\$OR" ]; then docker exec "\$OR" /usr/local/openresty/bin/openresty -s 
 HOOKEOF
 chmod +x "$HOOK"
 
-# 8) ทดสอบ HTTPS ภายในเครื่อง (ไม่ต้องพึ่ง DNS)
-if curl -fsS --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/th" >/dev/null; then
+# 8) ทดสอบ HTTPS ภายในเครื่อง (ไม่ต้องพึ่ง DNS) — retry เผื่อ app เพิ่งเริ่ม
+ok=0
+for _attempt in $(seq 1 20); do
+  if curl -fsS --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/th" >/dev/null; then
+    ok=1
+    break
+  fi
+  sleep 3
+done
+
+if [ "$ok" -eq 1 ]; then
   echo "✓ HTTPS พร้อมใช้งาน: https://$DOMAIN"
 else
   echo "✗ vhost HTTPS ถูกติดตั้งแล้ว แต่ทดสอบ local ไม่ผ่าน — ตรวจ docker logs / nginx error log" >&2

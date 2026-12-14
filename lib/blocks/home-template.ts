@@ -111,6 +111,7 @@ export function buildHomeTemplate(): BlockDocument {
       heading: { th: th.whereToBuy.title, en: en.whereToBuy.title },
       body: { th: th.whereToBuy.body, en: en.whereToBuy.body },
       retailNote: { th: th.whereToBuy.retailNote, en: en.whereToBuy.retailNote },
+      cardTone: "yellow",
       items: defaultMarketplaceItems(),
     },
   ];

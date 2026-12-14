@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { PRIMARY_NAV } from "@/features/shell/nav";
+import { resolveTopbarView } from "@/lib/chrome/navbar-view";
 import { th } from "@/lib/i18n/messages/th";
 import {
   MAX_NAV_BUTTONS,
@@ -30,6 +32,11 @@ test("navbar: ค่าเริ่มต้น = เมนูปัจจุบ
   assert.equal(config.buttons[0]?.position, "right");
 
   assert.equal(config.logo, null, "ยังไม่มีไฟล์โลโก้ ⇒ ใช้ wordmark เดิม");
+  assert.equal(config.topbar.enabled, true);
+  assert.equal(config.topbar.message.th, th.topbar.announcement);
+  assert.equal(config.topbar.linkLabel.th, th.topbar.announcementLink);
+  assert.equal(config.topbar.href, "/news");
+  assert.equal(config.topbar.background, "auto", "ค่าเริ่มต้น = เหลือง/แดง + ดำ/ขาวในโหมดมืด");
   assert.equal(navbarErrorsOf(validateNavbarConfig(config)).length, 0, "ค่าเริ่มต้นต้องผ่านการตรวจ");
 });
 
@@ -44,6 +51,13 @@ test("navbar: อ่านค่าที่แก้จากหน้าจอ
       height: "tall",
       logoSize: "lg",
       logo: { path: "/media/logo1", altTh: "โลโก้ไวไว" },
+      topbar: {
+        enabled: true,
+        message: { th: "ประกาศใหม่", en: "New announcement" },
+        linkLabel: { th: "อ่านต่อ", en: "Read more" },
+        href: "/news",
+        background: "ink",
+      },
       items: [{ id: "home", label: { th: "หน้าแรก", en: "Home" }, href: "/", icon: "star" }],
       buttons: [{ id: "b1", label: { th: "สั่งซื้อ", en: "Shop" }, href: "https://shop.example", icon: "cart", tone: "contrast", position: "left" }],
     },
@@ -53,6 +67,8 @@ test("navbar: อ่านค่าที่แก้จากหน้าจอ
   assert.equal(outcome.ok, true);
   assert.ok(outcome.ok);
   assert.equal(outcome.config.background, "brand");
+  assert.equal(outcome.config.topbar.background, "ink");
+  assert.equal(outcome.config.topbar.message.th, "ประกาศใหม่");
   assert.equal(outcome.config.logo?.path, "/media/logo1");
   assert.equal(outcome.config.items[0]?.icon, "star");
   assert.equal(outcome.config.buttons[0]?.tone, "contrast");
@@ -60,11 +76,74 @@ test("navbar: อ่านค่าที่แก้จากหน้าจอ
 });
 
 test("navbar: ค่าที่ไม่รู้จักถูกแทนด้วยค่าเริ่มต้น (ไม่พังทั้งก้อน)", () => {
-  const outcome = parseNavbarConfig({ background: "ม่วงนีออน", height: "สูงมาก", icon: "x" }, th);
+  const outcome = parseNavbarConfig(
+    { background: "ม่วงนีออน", height: "สูงมาก", icon: "x", topbar: { background: "ม่วงนีออน", enabled: "yes" } },
+    th,
+  );
   assert.equal(outcome.ok, true);
   assert.ok(outcome.ok);
   assert.equal(outcome.config.background, "surface");
   assert.equal(outcome.config.height, "normal");
+  assert.equal(outcome.config.topbar.background, "auto", "พื้นแถบประกาศที่ไม่รู้จัก ⇒ อัตโนมัติ");
+  assert.equal(outcome.config.topbar.enabled, true, "ค่า enabled ที่ไม่ใช่ boolean ⇒ ค่าเริ่มต้น");
+
+  const nullTopbar = parseNavbarConfig({ topbar: null }, th);
+  assert.equal(nullTopbar.ok, true, "topbar = null ถือว่าไม่ได้ตั้งค่า (ไม่ทำให้ navbar พัง)");
+  if (nullTopbar.ok) assert.equal(nullTopbar.config.topbar.background, "auto");
+});
+
+test("★ topbar: ข้อความ/ลิงก์/พื้น เลือกได้ + auto รองรับโหมดมืด + ปิดแล้วไม่เรนเดอร์", () => {
+  const base = defaultNavbarConfig(th).topbar;
+
+  const auto = resolveTopbarView(base, "th", th);
+  assert.ok(auto !== null);
+  assert.equal(auto.message, th.topbar.announcement);
+  assert.equal(auto.linkLabel, th.topbar.announcementLink);
+  assert.equal(auto.href, "/th/news", "ลิงก์ในเว็บต้องเติม prefix ภาษา");
+  assert.match(auto.className, /site-picked-yellow dark:site-color-ink/, "สีอัตโนมัติต้องตามตัวแปรสีธีมและสลับเป็นดำในโหมดมืด");
+  assert.match(auto.linkClassName, /dark:text-on-brand/);
+
+  const ink = resolveTopbarView(
+    { ...base, background: "ink", message: { th: "ข้อความใหม่", en: "" }, href: "/contact" },
+    "th",
+    th,
+  );
+  assert.ok(ink !== null);
+  assert.equal(ink.message, "ข้อความใหม่");
+  assert.equal(ink.href, "/th/contact");
+  assert.match(ink.className, /site-color-ink/);
+  assert.doesNotMatch(ink.className, /bg-brand-yellow/);
+
+  assert.equal(resolveTopbarView({ ...base, enabled: false }, "th", th), null, "ปิดไว้ = ไม่มีแถบ");
+  assert.equal(
+    resolveTopbarView({ ...base, message: { th: "   ", en: "" } }, "th", th),
+    null,
+    "ข้อความว่าง = ไม่มีแถบ",
+  );
+
+  const noLink = resolveTopbarView({ ...base, href: "", linkLabel: { th: "", en: "" } }, "th", th);
+  assert.ok(noLink !== null);
+  assert.equal(noLink.href, "", "ไม่มีลิงก์ = ไม่แสดงลิงก์");
+  assert.equal(noLink.linkLabel, "");
+
+  const external = resolveTopbarView(
+    { ...base, href: "https://example.test/activity", linkLabel: { th: "กิจกรรม", en: "Activity" } },
+    "en",
+    th,
+  );
+  assert.equal(external?.href, "https://example.test/activity", "ลิงก์ภายนอกคงเดิม");
+  assert.equal(external?.linkLabel, "Activity");
+
+  /* สายไฟ UI: หน้าเว็บอ่านค่าจาก view และหน้าจอหลังบ้านมีช่องครบ */
+  const header = readFileSync("features/shell/ui/site-header.tsx", "utf8");
+  assert.ok(header.includes("view.topbar.message"), "หัวเว็บต้องใช้ข้อความจากค่าตั้ง");
+  assert.ok(header.includes("view.topbar.href"), "หัวเว็บต้องใช้ลิงก์จากค่าตั้ง");
+  assert.equal(header.includes("messages.topbar.announcement"), false, "ห้ามเหลือข้อความตายตัวในหัวเว็บ");
+
+  const editor = readFileSync("features/admin/ui/navbar-editor.tsx", "utf8");
+  assert.ok(editor.includes("topbarBackgroundChoices"), "หน้าจอต้องใช้พาเลตต์ตามธีมสำหรับแถบประกาศ");
+  assert.ok(editor.includes("navbarTopbarMessageTh"), "หน้าจอต้องมีช่องข้อความไทย");
+  assert.ok(editor.includes("setTopbar"), "หน้าจอต้องแก้ค่า topbar ได้");
 });
 
 test("navbar: เมนู/ปุ่ม ถูกตัดตามเพดาน", () => {
@@ -104,6 +183,22 @@ test("navbar: ตรวจความถูกต้อง — เมนูว�
 
   const urlLogo = { ...base, logo: { path: "https://example.test/logo.png", altTh: "โลโก้", altEn: "" } };
   assert.ok(navbarErrorsOf(validateNavbarConfig(urlLogo)).some((entry) => entry.code === "media-path-is-url"));
+
+  const emptyTopbar = { ...base, topbar: { ...base.topbar, message: { th: "  ", en: "" } } };
+  assert.ok(navbarErrorsOf(validateNavbarConfig(emptyTopbar)).some((entry) => entry.path === "topbar.message.th"));
+
+  const badTopbarHref = { ...base, topbar: { ...base.topbar, href: "javascript:alert(1)" } };
+  assert.ok(navbarErrorsOf(validateNavbarConfig(badTopbarHref)).some((entry) => entry.path === "topbar.href"));
+
+  const missingLinkLabel = { ...base, topbar: { ...base.topbar, linkLabel: { th: "", en: "Read" } } };
+  assert.ok(navbarErrorsOf(validateNavbarConfig(missingLinkLabel)).some((entry) => entry.path === "topbar.linkLabel.th"));
+
+  /* ปิดแถบไว้ = ไม่ต้องมีข้อความ/ลิงก์ (แต่ปุ่มบันทึกยังใช้ได้) */
+  const disabled = {
+    ...base,
+    topbar: { ...base.topbar, enabled: false, message: { th: "", en: "" }, linkLabel: { th: "", en: "" }, href: "javascript:alert(1)" },
+  };
+  assert.equal(navbarErrorsOf(validateNavbarConfig(disabled)).length, 0);
 });
 
 test("navbar: รายการไอคอนมีครบตามที่ประกาศ และมี 'ไม่มีไอคอน'", () => {

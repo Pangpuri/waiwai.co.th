@@ -456,7 +456,7 @@ test("preview: ป้ายประกาศต้องส่งค่าเ�
 
 test("preview: postLiveValues ต้องไม่เรียกตัวเอง (กัน recursion) และต้องส่งซ้ำตอน iframe โหลดเสร็จ", () => {
   const ws = readFileSync("features/admin/ui/chrome-workspace.tsx", "utf8");
-  const def = /const postLiveValues = useCallback\([\s\S]*?\}, \[liveNavbar, liveFooter, liveNotice\]\);/.exec(ws);
+  const def = /const postLiveValues = useCallback\([\s\S]*?\}, \[liveNavbar, liveFooter, liveNotice, liveTheme\]\);/.exec(ws);
   assert.ok(def !== null, "ต้องมีนิยาม postLiveValues");
   assert.ok(
     !def[0].includes("postLiveValues()"),

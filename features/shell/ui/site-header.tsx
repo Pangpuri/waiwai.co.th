@@ -7,6 +7,7 @@ import type { Messages } from "@/lib/i18n/messages/th";
 
 import type { NavbarConfig } from "@/lib/chrome/navbar";
 import { resolveNavbarView } from "@/lib/chrome/navbar-view";
+import type { SiteThemeId } from "@/lib/chrome/theme";
 import { buildHeaderCta, buildPrimaryNav } from "../nav";
 import { BrandMark } from "./brand-mark";
 import { DesktopNav } from "./desktop-nav";
@@ -24,6 +25,7 @@ type SiteHeaderProps = {
    * `null` = ยังไม่ตั้งค่า/อ่านไม่ได้ ⇒ ใช้เมนูเดิมในโค้ดเป๊ะ ๆ (ห้ามเปลี่ยนพฤติกรรมเดิม)
    */
   readonly navbar?: NavbarConfig | null;
+  readonly siteTheme?: SiteThemeId;
   /**
    * true = นี่คือหัวเว็บของ layout หลัก (ติดธง `data-layout-header`)
    * ใช้ให้พรีวิวซ่อนหัวเว็บนี้ได้ โดยไม่โดน "หัวเว็บสด" ที่พรีวิวเรนเดอร์เอง (รอบที่ 56)
@@ -35,7 +37,7 @@ type SiteHeaderProps = {
  * Header ของเว็บ — Server Component
  * ทำหน้าที่ประกอบข้อมูลแล้วส่ง "plain object" ลง Client Component (กฎข้อ 3)
  */
-export function SiteHeader({ locale, messages, navbar = null, layoutHeader = false }: SiteHeaderProps) {
+export function SiteHeader({ locale, messages, navbar = null, siteTheme = "brand", layoutHeader = false }: SiteHeaderProps) {
   const fallbackLinks = buildPrimaryNav(locale);
   const fallbackCta = buildHeaderCta(locale);
 
@@ -43,31 +45,35 @@ export function SiteHeader({ locale, messages, navbar = null, layoutHeader = fal
   const view = resolveNavbarView(navbar, locale, messages, fallbackLinks, {
     href: fallbackCta.href,
     label: messages.nav[fallbackCta.labelKey],
-  });
+  }, siteTheme);
 
   const links = view.links;
   const navLabels = view.labels;
 
   return (
     <header
-      className={view.headerClass}
+      className={`${view.headerClass} ${view.textSizeClass}`}
       data-navbar={view.onDark ? "dark" : "light"}
       data-layout-header={layoutHeader ? "" : undefined}
     >
-      <div className="relative bg-brand-yellow text-accent-on-yellow">
-        <div className="container-site flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 py-2 text-center text-xs font-medium sm:text-[0.8125rem]">
-          <span>{messages.topbar.announcement}</span>
-          <Link
-            href={localePath(locale, "/news")}
-            className="font-bold underline underline-offset-4 decoration-2 hover:opacity-75"
-          >
-            {messages.topbar.announcementLink}
-          </Link>
-        </div>
+      {view.topbar === null ? null : (
+        <div className={view.topbar.className}>
+          <div className="container-site flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 py-2 text-center text-xs font-medium sm:text-[0.8125rem]">
+            <span>{view.topbar.message}</span>
+            {view.topbar.href === "" ? null : (
+              <Link
+                href={view.topbar.href}
+                className={`font-bold underline underline-offset-4 decoration-2 hover:opacity-75 ${view.topbar.linkClassName}`}
+              >
+                {view.topbar.linkLabel}
+              </Link>
+            )}
+          </div>
 
-        {/* ขอบล่างของแถบประกาศเป็นโค้งนุ่ม — เนินสีของแถบเมนูที่อยู่ถัดลงมา (พื้นที่จำกัดจึงใช้เนินเล็ก) */}
-        <SectionCurve tone="surface" edge="bottom" size="sm" />
-      </div>
+          {/* ขอบล่างของแถบประกาศเป็นโค้งนุ่ม — เนินสีของแถบเมนูที่อยู่ถัดลงมา (พื้นที่จำกัดจึงใช้เนินเล็ก) */}
+          <SectionCurve tone={view.curveTone} edge="bottom" size="sm" />
+        </div>
+      )}
 
       {/* แถว 1: โลโก้ · เครื่องมือ · ปุ่ม CTA · ปุ่มเมนู (จอเล็ก) */}
       <div className="relative">
@@ -136,6 +142,8 @@ export function SiteHeader({ locale, messages, navbar = null, layoutHeader = fal
                 open: messages.a11y.openMenu,
                 close: messages.a11y.closeMenu,
               }}
+              textColorClass={view.textColorClass}
+              textSizeClass={view.textSizeClass}
             />
           </div>
         </div>
@@ -153,6 +161,8 @@ export function SiteHeader({ locale, messages, navbar = null, layoutHeader = fal
             labels={navLabels}
             ariaLabel={messages.a11y.mainNavigation}
             onDark={view.onDark}
+            textColorClass={view.textColorClass}
+            textSizeClass={view.textSizeClass}
           />
         </div>
       </div>

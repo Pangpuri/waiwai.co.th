@@ -37,6 +37,7 @@ export const adminBlockTypes = {
   blockNewsExcerpts: "แสดงคำโปรย",
   blockNewsHint: "บล็อกนี้ดึงข่าว/กิจกรรมล่าสุดจากระบบ (ภาพ · วันที่ · คำโปรย) — ไม่ต้องคีย์เอง · การ์ดพาไปหน้าข่าวชิ้นนั้น",
   blockMarketplaceEyebrow: "ข้อความเล็กเหนือหัวข้อ",
+  blockMarketplaceCardTone: "สีกรอบการ์ด",
   blockMarketplaceLinks: "ช่องทางจำหน่าย ({n}/{max})",
   blockAddMarketplaceLink: "เพิ่มช่องทาง",
   blockRemoveMarketplaceLink: "ลบช่องทางนี้",

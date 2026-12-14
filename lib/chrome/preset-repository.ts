@@ -2,6 +2,7 @@ import { connectionExhaustedHint, getPool, isConnectionExhausted } from "@/db/po
 import { recordAudit } from "@/lib/audit/log";
 import { loadDocumentRow, saveJsonDraftIfCurrent } from "@/lib/blocks/repository";
 import {
+  CHROME_PRESET_KINDS,
   MAX_CHROME_PRESETS_PER_KIND,
   chromePresetPageKey,
   defaultChromePresetPayload,
@@ -15,6 +16,8 @@ import {
   type ChromePresetKind,
   type ChromePresetPayload,
 } from "@/lib/chrome/presets";
+import { legacyDimLevelOf } from "@/lib/chrome/theme";
+import { MOURNING_PAGE_KEY } from "@/lib/mourning/config";
 import { isDatabaseConfigured } from "@/lib/content/repository";
 import type { Messages } from "@/lib/i18n/messages/th";
 
@@ -45,7 +48,7 @@ type ChromePresetRow = {
 };
 
 function toPreset(row: ChromePresetRow, messages: Messages): ChromePreset | null {
-  if (row.kind !== "navbar" && row.kind !== "footer" && row.kind !== "mourning") return null;
+  if (row.kind !== "navbar" && row.kind !== "footer" && row.kind !== "mourning" && row.kind !== "theme") return null;
 
   const payload = parseChromePresetPayload(row.kind, row.payload, messages);
   if (payload === null) return null;
@@ -127,9 +130,19 @@ export async function saveChromePresetFromRow(input: {
   const row = await loadDocumentRow(chromePresetPageKey(input.kind), input.source);
   const fromDefault = row === null;
 
-  const payload = fromDefault
-    ? defaultChromePresetPayload(input.kind, input.messages)
-    : payloadFromRaw(input.kind, row.raw, input.messages);
+  let payload: ChromePresetPayload | null;
+  if (fromDefault) {
+    if (input.kind === "theme") {
+      /* ยังไม่มีแถว theme: อ่านค่าระดับซีด legacy จากป้ายประกาศ (ถ้ามี) แล้วเก็บเป็นชุด */
+      const legacy = await loadDocumentRow(MOURNING_PAGE_KEY, input.source);
+      const level = legacy === null ? null : legacyDimLevelOf(legacy.raw);
+      payload = { kind: "theme", config: { dimLevel: level ?? "off", siteTheme: "brand" } };
+    } else {
+      payload = defaultChromePresetPayload(input.kind, input.messages);
+    }
+  } else {
+    payload = payloadFromRaw(input.kind, row.raw, input.messages);
+  }
   if (payload === null) return { ok: false, reason: "invalid" };
 
   const errors = validateChromePresetConfig(payload);
@@ -182,7 +195,7 @@ export async function importChromePresets(input: {
 
   const existing = await listChromePresets(input.messages);
   const activePerKind = new Map<ChromePresetKind, number>();
-  for (const kind of ["navbar", "footer", "mourning"] as const) {
+  for (const kind of CHROME_PRESET_KINDS) {
     activePerKind.set(kind, existing.filter((preset) => preset.kind === kind).length);
   }
 

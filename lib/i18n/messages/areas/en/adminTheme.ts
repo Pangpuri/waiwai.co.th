@@ -1,0 +1,20 @@
+/** Admin sub-area for the “Site theme” screen — kept out of the `admin` bag (32KB cap). */
+export const adminTheme = {
+  themeTitle: "Site theme",
+  themeIntro: "Adjust the site-wide palette and fade level — colour options update to match the selected theme.",
+  themePaletteTitle: "Original brand colour chart",
+  themePaletteHint: "The original brand colours, shown as a reference beside the selected theme palette.",
+  themePaletteShopNote: "Block, shop-card and chrome colour pickers share the same six palette positions for the selected theme.",
+  themePresetLabel: "Whole-site theme",
+  themePresetHint: "Changing the theme updates colour names and swatches in the pickers; existing selections keep their palette position.",
+  themeChristmasPaletteTitle: "Christmas palette — 6 colours",
+  themeForestGoldPaletteTitle: "Forest & Gold — 6 colours",
+  themeDimLabel: "Whole-site fade level",
+  themeDimHint: "Colours become muted but keep their hue (not black and white) — choose from 3 levels. Works independently of the popup.",
+  themeSaveDraft: "Save draft",
+  themePublish: "Publish",
+  themeSaved: "Draft saved",
+  themePublished: "Published — the live site will update shortly",
+  themeConflict: "The data was changed elsewhere — reload before saving",
+  themePublishedHint: "Published values apply to every public page",
+};

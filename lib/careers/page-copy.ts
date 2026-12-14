@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
 import { loadPageCopyForEditing, loadPublishedPageCopy, saveAndPublishPageCopy } from "@/lib/page-copy/store";
-import type { PageCopy } from "@/lib/page-copy/model";
+import { DEFAULT_PAGE_HEADER_BACKGROUND, type PageCopy } from "@/lib/page-copy/model";
 
 export const CAREERS_PAGE_COPY_KEY = "careers-page-copy";
 
@@ -10,6 +10,7 @@ function fallbackFor(messages: Awaited<ReturnType<typeof getMessagesFor>>): Page
     eyebrow: { th: messages.careersPage.eyebrow, en: messages.careersPage.eyebrow },
     title: { th: messages.careersPage.title, en: messages.careersPage.title },
     intro: { th: messages.careersPage.intro, en: messages.careersPage.intro },
+    background: DEFAULT_PAGE_HEADER_BACKGROUND,
   };
 }
 
@@ -26,6 +27,7 @@ async function editingFallback(): Promise<PageCopy> {
     eyebrow: { th: th.careersPage.eyebrow, en: en.careersPage.eyebrow },
     title: { th: th.careersPage.title, en: en.careersPage.title },
     intro: { th: th.careersPage.intro, en: en.careersPage.intro },
+    background: DEFAULT_PAGE_HEADER_BACKGROUND,
   };
 }
 

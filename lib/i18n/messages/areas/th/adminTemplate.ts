@@ -11,6 +11,7 @@ export const adminTemplate = {
   previewPartsNav: "พรีวิวเฉพาะแถบเมนูบน",
   previewPartsFooter: "พรีวิวเฉพาะท้ายเว็บ",
   previewPartsNotice: "พรีวิวเฉพาะป้ายประกาศ",
+  previewPartsTheme: "พรีวิวทั้งหน้าพร้อมสีธีมเว็บ (ไม่รวมป้ายประกาศ)",
   startFromTemplateTitle: "เริ่มต้นเนื้อหาจากเทมเพลต",
   startFromTemplate: "ใช้เทมเพลตนี้เริ่มต้น",
   startFromTemplateHint:

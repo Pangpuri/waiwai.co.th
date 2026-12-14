@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { parseExportProductPage } from "@/lib/products/export-parse";
 import { isProductMarket, validateProductInput } from "@/lib/products/model";
 import { productHasDetails } from "@/lib/products/display";
+import { PAGE_HEADER_BACKGROUNDS, pageHeaderStyle, parsePageCopy } from "@/lib/page-copy/model";
 import { parseProductsPageCopy, PRODUCTS_PAGE_COPY_KEY } from "@/lib/products/page-copy-model";
 import { parseYouTubeViewCount } from "@/lib/recipes/youtube-views";
 import { isHeroSlideLocale, selectHeroSlidesForLocale, type HeroPageSlide } from "@/lib/hero/model";
@@ -214,11 +215,50 @@ test("products page copy: อ่าน/ตัดช่องว่าง/จำ�
     eyebrow: { th: "หมวดผลิตภัณฑ์ของเรา", en: "Our products" },
     title: { th: "เลือกหมวดที่สนใจ", en: "Choose a category" },
     intro: { th: "รายละเอียดผลิตภัณฑ์", en: "Product details" },
+    background: "subtle",
+    textColor: "auto",
+    textSize: "md",
   });
 
   assert.equal(parseProductsPageCopy(null), null);
   assert.equal(parseProductsPageCopy([]), null);
   assert.deepEqual(parseProductsPageCopy({ eyebrow: { th: "x".repeat(200) } })?.eyebrow.th.length, 80);
+});
+
+test("★ page header background: เลือกได้ครบ + พื้นเข้มสลับตัวอักษร + ข้อมูลเก่าไม่พัง", () => {
+  assert.equal(parsePageCopy({ background: "ink" })?.background, "ink");
+  assert.equal(parsePageCopy({ background: "ม่วงนีออน" })?.background, "subtle", "ค่าไม่รู้จัก ⇒ ค่าเดิม");
+  assert.equal(parsePageCopy({})?.background, "subtle", "ข้อมูลเก่าไม่มีคีย์นี้ ⇒ ค่าเดิม");
+
+  const ink = pageHeaderStyle("ink");
+  assert.match(ink.sectionClass, /site-color-ink/);
+  assert.equal(ink.titleClass, "text-on-brand");
+  assert.match(ink.eyebrowClass, /text-brand-yellow/);
+  assert.equal(pageHeaderStyle("cream").sectionClass, "border-b border-line site-theme-palette-4 theme-text-auto theme-text-size-md");
+  assert.equal(pageHeaderStyle("subtle").sectionClass, "border-b border-line site-theme-palette-5 theme-text-auto theme-text-size-md");
+
+  const values = PAGE_HEADER_BACKGROUNDS.map((entry) => entry.value);
+  assert.deepEqual(values, ["subtle", "cream", "white", "ink", "brand", "theme", "none"]);
+  assert.equal(new Set(values).size, values.length, "ค่าพื้นหัวหน้าห้ามซ้ำ");
+
+  /* สายไฟ: ทั้ง 4 หน้าต้องอ่านพื้นจาก page copy ไม่ใช่คลาสตายตัว */
+  for (const file of [
+    "app/[lang]/products/page.tsx",
+    "app/[lang]/recipes/page.tsx",
+    "app/[lang]/careers/page.tsx",
+    "features/news/ui/news-list-page.tsx",
+  ]) {
+    const source = readFileSync(file, "utf8");
+    assert.ok(source.includes("pageHeaderStyle(pageCopy.background,"), `${file}: ต้องใช้ style จาก page copy`);
+    assert.ok(source.includes("pageCopy.textColor") && source.includes("pageCopy.textSize"), `${file}: ต้องใช้ typography จาก page copy`);
+    assert.ok(source.includes("header.sectionClass"), `${file}: ต้องใช้คลาสพื้นจริง`);
+  }
+
+  /* ฟอร์มหลังบ้านต้องมีช่องเลือกพื้น + ส่งค่ามาด้วย */
+  for (const file of ["features/admin/ui/page-copy-form.tsx", "features/admin/ui/products-page-copy-form.tsx"]) {
+    const source = readFileSync(file, "utf8");
+    assert.ok(source.includes('name="background"'), `${file}: ต้องมีช่องชื่อ background`);
+  }
 });
 
 test("recipes/news/careers page copy: แยกคีย์ต่อหน้า + ฟอร์มหลังบ้านผูกครบ", () => {

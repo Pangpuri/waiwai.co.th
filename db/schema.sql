@@ -171,6 +171,8 @@ create table if not exists hero_setting (
   interval_ms integer not null default 5000 check (interval_ms between 2000 and 15000),
   -- รอบที่ 208: กรอบภาพของการ์ด PR ('auto' = ยืดหดตามภาพ · หรือ '1:1' / '4:5' / '3:4' / '16:9')
   pr_card_frame text not null default 'auto',
+  -- รอบที่ 388: เปิด/ปิดป้าย PR บนหน้าแรก
+  show_pr_card boolean not null default true,
   updated_at timestamptz not null default now(),
   updated_by text not null default ''
 );
@@ -338,7 +340,7 @@ create index if not exists preview_link_page_idx on preview_link (page, created_
 -- deleted_at/deleted_by = ใช้ถังขยะกลาง (X2.4) · payload ต้องผ่าน parser ของส่วนนั้นเสมอ
 create table if not exists chrome_preset (
   id         text        primary key,
-  kind       text        not null check (kind in ('navbar', 'footer', 'mourning')),
+  kind       text        not null check (kind in ('navbar', 'footer', 'mourning', 'theme')),
   name       text        not null,
   payload    jsonb       not null,
   created_by text,

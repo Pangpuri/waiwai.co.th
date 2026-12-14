@@ -106,27 +106,28 @@ export function Hero({
 
         {/*
           การ์ดประกาศ — "สติกเกอร์บนภาพ" ตามที่ผู้ใช้เลือก (รอบที่ 21)
-          · จอใหญ่: มุมขวาล่างของแถบภาพ (ตรงกับขอบ container ในแนวตั้ง)
-          · จอเล็ก: ลอยมุมล่างของภาพ แต่ยกขึ้นให้พ้นจุดบอกตำแหน่งสไลด์ (bottom-24)
+          · ทุกขนาดจอ: มุมขวาบนของแถบภาพ
           ตัวครอบเป็น pointer-events-none เพื่อไม่ให้บังการกดสไลด์/ปุ่มของ slider
         */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-24 z-20 sm:bottom-20 lg:bottom-10">
-          <div className="container-site relative">
-            <HeroCard
-              href={localePath(locale, card.href)}
-              image={card.image}
-              ratio={card.imageRatio ?? 4 / 5}
-              labels={{
-                title: card.title,
-                body: card.body,
-                link: card.linkLabel,
-                close: m.card.close,
-                muteToday: m.card.muteToday,
-                alt: card.image.alt,
-              }}
-            />
+        {heroSetting.showPrCard ? (
+          <div className="pointer-events-none absolute inset-x-0 top-6 z-20 sm:top-8 lg:top-10">
+            <div className="container-site relative flex justify-end">
+              <HeroCard
+                href={localePath(locale, card.href)}
+                image={card.image}
+                ratio={card.imageRatio ?? 4 / 5}
+                labels={{
+                  title: card.title,
+                  body: card.body,
+                  link: card.linkLabel,
+                  close: m.card.close,
+                  muteToday: m.card.muteToday,
+                  alt: card.image.alt,
+                }}
+              />
+            </div>
           </div>
-        </div>
+        ) : null}
 
         {/* ขอบล่างโค้งนุ่ม — สีพื้นของส่วนถัดไป (พื้นหน้าเว็บ) */}
         <SectionCurve tone="bg" edge="bottom" />

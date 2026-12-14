@@ -18,6 +18,16 @@ import {
   validateFooterConfig,
   type FooterConfig,
 } from "@/lib/chrome/footer";
+import {
+  THEME_PAGE_KEY,
+  defaultThemeConfig,
+  legacyDimLevelOf,
+  parseThemeConfig,
+  themeErrorsOf,
+  validateThemeConfig,
+  type ThemeConfig,
+} from "@/lib/chrome/theme";
+import { MOURNING_PAGE_KEY } from "@/lib/mourning/config";
 import { isDatabaseConfigured } from "@/lib/content/repository";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
 import { defaultPages } from "@/lib/pages/model";
@@ -95,3 +105,52 @@ export const loadNavbarConfig = cache(async (locale: Locale): Promise<NavbarConf
     return null;
   }
 });
+
+/**
+ * โหลด “สีธีมเว็บ” ฉบับเผยแพร่ — ใช้กับ layout ทุกหน้า
+ *
+ * ถ้ายังไม่มีแถว `chrome-theme` → อ่านค่าซีดจาก `mourning` เดิมชั่วคราว
+ * (ข้อมูลรุ่นก่อนเคยเก็บ dimLevel/dimSite ไว้ในป้ายประกาศ) → ไม่ทำให้ค่าที่เคยตั้งหาย
+ * ไม่มี DB/อ่านพลาด = ค่าเริ่มต้น (ปิด) — ห้ามทำให้หน้าเว็บพัง
+ */
+export const loadThemeConfig = cache(async (): Promise<ThemeConfig> => {
+  if (!isDatabaseConfigured()) return defaultThemeConfig();
+
+  try {
+    const row = await loadDocumentRow(THEME_PAGE_KEY, "published");
+    if (row !== null) {
+      const parsed = parseThemeConfig(row.raw);
+      if (parsed.ok && themeErrorsOf(validateThemeConfig(parsed.config)).length === 0) return parsed.config;
+    }
+
+    const legacy = await loadDocumentRow(MOURNING_PAGE_KEY, "published");
+    const level = legacy === null ? null : legacyDimLevelOf(legacy.raw);
+    return level === null ? defaultThemeConfig() : { dimLevel: level, siteTheme: "brand" };
+  } catch {
+    return defaultThemeConfig();
+  }
+});
+
+/** ค่าที่หน้าจอหลังบ้านควรแสดง: ฉบับร่าง → ฉบับเผยแพร่ → ค่า legacy จากป้ายประกาศ → ค่าเริ่มต้น */
+export async function loadThemeConfigForEditing(): Promise<ThemeConfig> {
+  if (!isDatabaseConfigured()) return defaultThemeConfig();
+
+  try {
+    for (const source of ["draft", "published"] as const) {
+      const row = await loadDocumentRow(THEME_PAGE_KEY, source);
+      if (row === null) continue;
+      const parsed = parseThemeConfig(row.raw);
+      if (parsed.ok && themeErrorsOf(validateThemeConfig(parsed.config)).length === 0) return parsed.config;
+    }
+
+    for (const source of ["draft", "published"] as const) {
+      const legacy = await loadDocumentRow(MOURNING_PAGE_KEY, source);
+      const level = legacy === null ? null : legacyDimLevelOf(legacy.raw);
+      if (level !== null) return { dimLevel: level, siteTheme: "brand" };
+    }
+
+    return defaultThemeConfig();
+  } catch {
+    return defaultThemeConfig();
+  }
+}

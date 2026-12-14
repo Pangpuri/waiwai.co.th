@@ -15,6 +15,13 @@ export type PageCopyFormStrings = {
   readonly titleEn: string;
   readonly introTh: string;
   readonly introEn: string;
+  readonly background: string;
+  readonly textColor: string;
+  readonly textColorAuto: string;
+  readonly textSize: string;
+  readonly textSizeSm: string;
+  readonly textSizeMd: string;
+  readonly textSizeLg: string;
   readonly save: string;
   readonly saving: string;
   readonly saved: string;

@@ -5,7 +5,10 @@ import {
   BLOCK_SCHEMA_VERSION,
   BLOCK_SIZES,
   BLOCK_SPACINGS,
+  BLOCK_TEXT_COLORS,
+  BLOCK_TEXT_SIZES,
   BLOCK_WIDTHS,
+  CTA_TONES,
   DEFAULT_BLOCK_STYLE,
   DEFAULT_PAGE_LAYOUT,
   FORM_BLOCK_KINDS,
@@ -50,6 +53,7 @@ import {
   type RecipeCardItem,
   type RosterMember,
 } from "@/lib/blocks/types";
+import { MARKETPLACE_CARD_TONE_VALUES } from "@/lib/blocks/marketplace-links";
 import { showcaseOptionsFromUnknown } from "@/lib/blocks/product-showcase";
 import { recipeShowcaseOptionsFromUnknown } from "@/lib/blocks/recipe-showcase";
 import { newsShowcaseOptionsFromUnknown } from "@/lib/blocks/news-showcase";
@@ -181,6 +185,8 @@ function readStyle(block: Record<string, unknown>, path: string, problems: strin
     spacing: readChoice(style, "spacing", BLOCK_SPACINGS, DEFAULT_BLOCK_STYLE.spacing, `${path}.style.spacing`, problems),
     background: readChoice(style, "background", BLOCK_BACKGROUNDS, DEFAULT_BLOCK_STYLE.background, `${path}.style.background`, problems),
     size: readChoice(style, "size", BLOCK_SIZES, DEFAULT_BLOCK_STYLE.size, `${path}.style.size`, problems),
+    textColor: readChoice(style, "textColor", BLOCK_TEXT_COLORS, DEFAULT_BLOCK_STYLE.textColor ?? "auto", `${path}.style.textColor`, problems),
+    textSize: readChoice(style, "textSize", BLOCK_TEXT_SIZES, DEFAULT_BLOCK_STYLE.textSize ?? "md", `${path}.style.textSize`, problems),
   };
 }
 
@@ -731,7 +737,7 @@ function readBlock(entry: unknown, path: string, problems: string[], context: Pa
         body: readText(entry, "body", `${path}.body`, problems),
         label: readText(entry, "label", `${path}.label`, problems),
         href: readString(entry, "href", `${path}.href`, problems),
-        tone: readChoice(entry, "tone", ["brand", "neutral"] as const, "brand", `${path}.tone`, problems),
+        tone: readChoice(entry, "tone", CTA_TONES, "brand", `${path}.tone`, problems),
       };
     case "quote":
       return {
@@ -849,6 +855,7 @@ function readBlock(entry: unknown, path: string, problems: string[], context: Pa
         heading: readText(entry, "heading", `${path}.heading`, problems),
         body: readText(entry, "body", `${path}.body`, problems),
         retailNote: readText(entry, "retailNote", `${path}.retailNote`, problems),
+        cardTone: readChoice(entry, "cardTone", MARKETPLACE_CARD_TONE_VALUES, "yellow", `${path}.cardTone`, problems),
         items: readMarketplaceItems(entry, path, problems),
       };
     case "row":

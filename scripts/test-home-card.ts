@@ -139,6 +139,8 @@ test("★ home card: หน้าเว็บอ่านค่าจากห�
   assert.ok(hero.includes("const card = heroCard ?? heroCardDefaults(messages)"), "ไม่มีค่าจากหลังบ้าน = ค่าเริ่มต้น");
   assert.ok(hero.includes("title: card.title") && hero.includes("body: card.body"), "การ์ดใช้ค่าที่ส่งเข้ามา");
   assert.ok(hero.includes("href={localePath(locale, card.href)}"), "ลิงก์การ์ดมาจากค่าที่ตั้งไว้");
+  assert.ok(hero.includes("{heroSetting.showPrCard ? ("), "ตั้งค่าปิดแล้วต้องไม่ render การ์ด");
+  assert.ok(hero.includes("absolute inset-x-0 top-6") && hero.includes("relative flex justify-end"), "การ์ดต้องอยู่ชิดขวาบนทุกขนาดจอ");
   assert.ok(!hero.includes("title: m.card.title"), "ห้ามอ่านหัวข้อจากพจนานุกรมตรง ๆ อีก (นี่คือต้นเหตุ hardcode)");
 
   const loader = readFileSync("features/home/home-hero-view.ts", "utf8");
@@ -221,7 +223,7 @@ test("★ home card: ตรวจค่าฟอร์มการ์ด (ตร
 
 test("★ home card: จอแคมเปญมีตัวแก้ของการ์ดนี้เอง (ฟอร์มเดียว + อัปโหลดภาพ) — รอบที่ 203", () => {
   const page = readFileSync("app/admin/hero/page.tsx", "utf8");
-  assert.ok(page.includes("<HeroPrCardEditor card={prCardDraft} frame={setting.prCardFrame} strings={s} />"), "หน้าแคมเปญต้องมีตัวแก้การ์ด PR (พร้อมกรอบที่เลือก)")
+  assert.ok(page.includes("<HeroPrCardEditor card={prCardDraft} frame={setting.prCardFrame} showPrCard={setting.showPrCard} strings={s} />"), "หน้าแคมเปญต้องส่งสถานะการแสดงให้ตัวแก้")
   assert.ok(page.includes("heroCardDraftOf(homeContent)"), "ค่าตั้งต้นต้องมาจากค่าที่บันทึกจริง");
   assert.ok(!page.includes('href="/admin/content/home#item-hero-card"'), "ไม่ต้องพาไปหน้าเนื้อหารวมอีก");
   assert.ok(page.includes('"card-saved": s.feedbackCardSaved'), "ต้องมีข้อความยืนยันผลการบันทึก");
@@ -229,6 +231,7 @@ test("★ home card: จอแคมเปญมีตัวแก้ของ�
   const editor = readFileSync("features/admin/ui/hero-pr-card-editor.tsx", "utf8");
   assert.ok(editor.includes("saveHeroCardAction"), "ฟอร์มต้องเรียก action ที่บันทึกการ์ด");
   assert.ok(editor.includes("<ImageDrop"), "ต้องอัปโหลด/เลือกภาพได้จากที่นี่");
+  assert.ok(editor.includes('name="showPrCard"') && editor.includes('role="switch"'), "มีสวิตช์เปิด/ปิดป้ายแคมเปญ");
   for (const name of ["titleTh", "bodyTh", "linkLabelTh", "href", "imagePath", "imageAltTh"]) {
     assert.ok(editor.includes(`name="${name}"`), `ฟอร์มต้องมีช่อง ${name}`);
   }
@@ -251,6 +254,7 @@ test("★ home card: จอแคมเปญมีตัวแก้ของ�
   for (const code of ["hero-card-save", 'refreshPublicSite("page")', 'saved=card-saved']) {
     assert.ok(action.includes(code), `action ต้องมี: ${code}`);
   }
+  assert.ok(action.includes("saveHeroCardSettings(frame, showPrCard, user.email)"), "บันทึกสวิตช์ไปกับการตั้งค่าการ์ด");
 });
 
 
@@ -300,12 +304,12 @@ test("★ pr card frame: ต่อสายจริง — จอเลือ�
   assert.ok(drop.includes("aspectRatio"), "โหมดเลือกกรอบต้องใช้ aspect-ratio จริง");
 
   const action = readFileSync("app/admin/hero/pr-card-actions.ts", "utf8");
-  assert.ok(action.includes("saveHeroCardFrame(frame, user.email)"), "action ต้องบันทึกกรอบที่เลือก");
+  assert.ok(action.includes("saveHeroCardSettings(frame, showPrCard, user.email)"), "action ต้องบันทึกกรอบและสถานะการแสดง");
   assert.ok(action.includes('formData.get("imageFrame")'), "ต้องอ่านกรอบจากฟอร์ม");
   assert.ok(action.includes("hero-card-save:${frame}"), "audit ต้องบอกกรอบที่ใช้");
 
   const repo = readFileSync("lib/hero/repository.ts", "utf8");
-  assert.ok(repo.includes("pr_card_frame"), "ชั้นข้อมูลต้องอ่าน/เขียนคอลัมน์ pr_card_frame");
+  assert.ok(repo.includes("pr_card_frame") && repo.includes("show_pr_card"), "ชั้นข้อมูลต้องอ่าน/เขียนกรอบและสถานะการแสดง");
 
   const card = readFileSync("features/home/ui/hero-card.tsx", "utf8");
   assert.ok(card.includes("aspectRatio: `${ratio}`"), "กล่องการ์ดบนเว็บต้องยืดหดตามสัดส่วน");
@@ -316,10 +320,15 @@ test("★ pr card frame: ต่อสายจริง — จอเลือ�
 
   for (const locale of ["th", "en"]) {
     const area = readFileSync(`lib/i18n/messages/areas/${locale}/adminHero.ts`, "utf8");
-    for (const key of ["prCardFieldFrame", "prCardFrameLabels"]) {
+    for (const key of ["prCardFieldFrame", "prCardFrameLabels", "prCardVisibility"]) {
       assert.ok(area.includes(`${key}:`), `${locale} ต้องมีคีย์ ${key}`);
     }
   }
+
+  const migration = readFileSync("db/migrations/0058-hero-card-visibility.sql", "utf8");
+  const schema = readFileSync("db/schema.sql", "utf8");
+  assert.ok(migration.includes("add column if not exists show_pr_card boolean not null default true"));
+  assert.ok(schema.includes("show_pr_card boolean not null default true"));
 });
 
 /**

@@ -16,6 +16,8 @@ import { CareerFormFields, ContactFormFields } from "@/features/forms/ui/form-fi
 import { SubmitForm } from "@/features/forms/ui/submit-form";
 import { NewsletterForm } from "@/features/home/ui/newsletter-form";
 import { hiddenSizesOf, layoutOf, type Block, type BlockCard, type BlockDocument, type BlockMedia } from "@/lib/blocks/types";
+import { BLOCK_THEME_CLASSES } from "@/lib/blocks/theme-colors";
+import { themeTextColorClass, themeTextSizeClass } from "@/lib/chrome/theme";
 import { HERO_SLIDESHOW_CLASS, heroSlideVars, heroSlideshowClass } from "@/lib/blocks/hero-slides";
 import { localizedBlockHref } from "@/lib/blocks/href";
 import { pageOutline } from "@/lib/blocks/outline";
@@ -125,7 +127,7 @@ function CardView({
     <>
       {card.image === null ? null : (
         <span {...editAttrs(editable, "image", { cardIndex: index, media: true })}>
-          {image(card.image, language, "bg-bg-subtle aspect-[4/3] w-full rounded-xl object-cover")}
+          {image(card.image, language, "block-theme-raised aspect-[4/3] w-full rounded-xl object-cover")}
         </span>
       )}
       {hasText(card.title) ? (
@@ -141,7 +143,7 @@ function CardView({
     </>
   );
 
-  const shellClass = "border-line bg-surface rounded-2xl border p-4";
+  const shellClass = "block-theme-card block-theme-border rounded-2xl border p-4";
 
   if (card.href.trim() === "") {
     return (
@@ -191,7 +193,13 @@ function BlockView({
   /** ข้อมูลจริงของบล็อก "ข่าวล่าสุด" (รอบที่ 223) */
   readonly newsData?: NewsShowcaseData | null;
 }) {
-  const shell = shellClass(block.style);
+  const shell = [
+    shellClass(block.style),
+    themeTextColorClass(block.style.textColor),
+    themeTextSizeClass(block.style.textSize),
+  ]
+    .filter((value) => value !== "")
+    .join(" ");
   const container = containerClass(block.style, nested);
   const align = alignClass(block.style);
   const heading = headingClass(block.style);
@@ -385,7 +393,8 @@ function BlockView({
       }
 
       case "cta": {
-        const tone = block.tone === "brand" ? "bg-surface-raised" : "bg-surface";
+        const tone =
+          block.tone === "brand" ? "bg-surface-raised" : block.tone === "neutral" ? "bg-surface" : BLOCK_THEME_CLASSES.raised;
         return (
           <div className={container}>
             <div className={`border-line ${tone} flex flex-col items-center gap-4 rounded-2xl border p-6 text-center`}>
@@ -436,9 +445,9 @@ function BlockView({
               </h2>
             ) : null}
 
-            <div className="border-line bg-surface overflow-x-auto rounded-2xl border">
+            <div className="block-theme-card block-theme-border overflow-x-auto rounded-2xl border">
               <table className="w-full border-collapse text-left text-sm">
-                <thead className="bg-surface-raised">
+                <thead className="block-theme-raised">
                   <tr>
                     {block.columns.map((column, index) => (
                       <th
@@ -541,7 +550,7 @@ function BlockView({
                 className="mt-2 max-w-3xl"
                 strings={strings.form.contact.submit}
                 notice={
-                  <p className="border-line bg-surface text-fg-muted rounded-2xl border px-4 py-3 text-xs leading-relaxed">
+                  <p className="block-theme-card block-theme-border text-fg-muted rounded-2xl border px-4 py-3 text-xs leading-relaxed">
                     {strings.form.contact.notice}
                   </p>
                 }
@@ -610,10 +619,10 @@ function BlockView({
             {block.members.length === 0 ? null : (
               <ul className={`grid gap-4 ${cols}`}>
                 {block.members.map((member) => (
-                  <li key={member.id} className="border-line bg-surface flex flex-col gap-3 rounded-2xl border p-4">
+                  <li key={member.id} className="block-theme-card block-theme-border flex flex-col gap-3 rounded-2xl border p-4">
                     {member.image === null
                       ? null
-                      : image(member.image, language, "bg-bg-subtle aspect-[3/4] w-full rounded-xl object-cover")}
+                      : image(member.image, language, "block-theme-raised aspect-[3/4] w-full rounded-xl object-cover")}
                     <div>
                       <p className="text-fg text-base font-semibold">{text(member.name, language)}</p>
                       {hasText(member.role) ? (
@@ -666,10 +675,10 @@ function BlockView({
                   ⚠️ รอบที่ 247: ลิงก์ต้องผ่าน `localizedBlockHref()` เหมือนทุกบล็อก (บทเรียนรอบ 101)
                   ไม่งั้นหน้า `/en` กดการ์ดแล้วได้ 307 → หน้า **ไทย** (ผู้ชม EN หลุดภาษา)
                 */
-                <li key={category.id} className="border-line bg-surface flex overflow-hidden rounded-xl border">
+                <li key={category.id} className="block-theme-card block-theme-border flex overflow-hidden rounded-xl border">
                   <a href={localizedBlockHref(category.href, language)} className="group flex h-full w-full flex-col">
                     {category.image === null ? null : (
-                      <span className="bg-bg-subtle flex aspect-[4/3] w-full items-center justify-center p-3 sm:aspect-auto sm:h-40 sm:p-4">
+                      <span className="block-theme-raised flex aspect-[4/3] w-full items-center justify-center p-3 sm:aspect-auto sm:h-40 sm:p-4">
                         <Image
                           src={category.image}
                           alt={category.title}
@@ -701,7 +710,7 @@ function BlockView({
                       {/* ⚠️ รอบที่ 247: ลิงก์สินค้าเด่นต้องผ่าน localizedBlockHref() ด้วย (หน้า /en ต้องไม่เด้งไปไทย) */}
                       <a href={localizedBlockHref(product.href, language)} className="group block">
                         {product.image === null ? null : (
-                          <span className="bg-bg-subtle flex h-36 items-center justify-center rounded-xl p-3">
+                          <span className="block-theme-raised flex h-36 items-center justify-center rounded-xl p-3">
                             <Image src={product.image} alt={product.title} width={160} height={160} sizes="160px" className="h-auto max-h-32 w-auto object-contain" />
                           </span>
                         )}
@@ -734,8 +743,9 @@ function BlockView({
           รอบที่ 244 (🐞 เคสจริงจากเจ้าของ): ตอนหน้าแรกหันมาใช้บล็อก (รอบ 241) ของ 2 อย่างของดีไซน์เดิมหลุดไป
           · `id={WHERE_TO_BUY_ANCHOR}` = ปลายทางของปุ่ม "สั่งซื้อสินค้าออนไลน์" บนหัวเว็บ (`HEADER_CTA`)
             ⇒ ถ้าไม่มี ปุ่มบนหัวเว็บ "กดแล้วไม่ไปไหนเลย" (เจ้าของเจอจริง)
-          · **การ์ดกรอบเหลืองแบรนด์** (`bg-brand-yellow` + `text-accent-on-yellow`) ตามดีไซน์เดิม
-            ⇒ ถ้าไม่มี จะเหลือแค่ปุ่มลอยบนพื้นจาง ๆ (เจ้าของทักว่า "กรอบสีเหลืองหายไป")
+          · **การ์ดกรอบสี** — ค่าเริ่มต้น = เหลืองแบรนด์ (`bg-brand-yellow` + `text-accent-on-yellow`)
+            ตามดีไซน์เดิม · รอบ 376 เจ้าของขอให้เลือกสีกรอบได้จากแผงบล็อก (`cardTone`)
+            ⇒ สี/คู่สีข้อความมาจาก `marketplaceCardStyle()` ที่เดียว (token เท่านั้น)
         */
         const market = marketplaceLinksView(block, language);
         if (market.isEmpty) return null;
@@ -743,17 +753,17 @@ function BlockView({
           <div className={container}>
             <div
               id={WHERE_TO_BUY_ANCHOR}
-              className="bg-brand-yellow text-accent-on-yellow scroll-mt-40 rounded-3xl px-6 py-12 sm:px-10 lg:px-14 lg:py-16"
+              className={`${market.cardStyle.card} scroll-mt-40 rounded-3xl px-6 py-12 sm:px-10 lg:px-14 lg:py-16`}
             >
               <div className={`flex flex-col gap-2 ${align}`}>
                 {market.eyebrow === "" ? null : (
-                  <p className="text-accent-on-yellow/80 text-xs font-bold tracking-[0.18em] uppercase">{market.eyebrow}</p>
+                  <p className={`${market.cardStyle.eyebrow} text-xs font-bold tracking-[0.18em] uppercase`}>{market.eyebrow}</p>
                 )}
                 {block.heading[language].trim() === "" ? null : (
                   <h2 className={`font-bold ${headingSizeClass(block.style)}`}>{block.heading[language]}</h2>
                 )}
                 {block.body[language].trim() === "" ? null : (
-                  <p className="text-accent-on-yellow/90 text-sm sm:text-base">{block.body[language]}</p>
+                  <p className={`${market.cardStyle.body} text-sm sm:text-base`}>{block.body[language]}</p>
                 )}
               </div>
               <ul className="mt-9 flex flex-wrap justify-center gap-4">
@@ -768,7 +778,7 @@ function BlockView({
                           ? `${item.label} (${market.newTabLabel})`
                           : `${item.logo.alt} · ${item.label} (${market.newTabLabel})`
                       }
-                      className="group bg-surface text-fg border-line hover:border-line-strong focus-visible:ring-ring relative flex h-full min-h-36 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border px-4 py-5 text-center shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:ring-2 focus-visible:outline-none"
+                      className="group block-theme-card block-theme-border text-fg hover:border-line-strong focus-visible:ring-ring relative flex h-full min-h-36 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border px-4 py-5 text-center shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:ring-2 focus-visible:outline-none"
                     >
                       {item.logo === null ? null : (
                         <span className="bg-on-brand flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full shadow-sm sm:size-16">
@@ -798,7 +808,7 @@ function BlockView({
                   </li>
                 ))}
               </ul>
-              <p className="text-accent-on-yellow/80 mt-7 text-sm">{market.retailNote}</p>
+              <p className={`${market.cardStyle.note} mt-7 text-sm`}>{market.retailNote}</p>
             </div>
           </div>
         );
@@ -824,7 +834,7 @@ function BlockView({
             </div>
             <ul className={newsGrid}>
               {newsView.items.map((item) => (
-                <li key={item.id} className="border-line bg-surface rounded-xl border p-3">
+                <li key={item.id} className="block-theme-card block-theme-border rounded-xl border p-3">
                   <a href={localizedBlockHref(item.href, language)} className="flex flex-col gap-2">
                     {item.image === null ? null : (
                       <Image src={item.image} alt={item.title} width={640} height={360} sizes="(max-width: 640px) 100vw, 400px" className="h-auto w-full rounded-lg object-cover" />
@@ -866,7 +876,7 @@ function BlockView({
             </div>
             <ul className={recipeGrid}>
               {recipeView.items.map((recipe) => (
-                <li key={recipe.id} className="border-line bg-surface rounded-xl border p-3">
+                <li key={recipe.id} className="block-theme-card block-theme-border rounded-xl border p-3">
                   <a href={recipeHref} className="flex flex-col gap-2">
                     {recipe.image === null ? null : (
                       <Image src={recipe.image} alt={recipe.title} width={640} height={360} sizes="(max-width: 640px) 100vw, 400px" className="h-auto w-full rounded-lg object-cover" />
@@ -914,11 +924,11 @@ function BlockView({
                   key={item.id}
                   /* data-card-index ใช้ทั้งคลิกเลือกในพรีวิว และลากภาพมาวางทับ (เหมือนบล็อกการ์ด) */
                   data-card-index={editable ? index : undefined}
-                  className="border-line bg-surface flex flex-col rounded-2xl border p-4"
+                  className="block-theme-card block-theme-border flex flex-col rounded-2xl border p-4"
                 >
                   {item.image === null ? null : (
                     <span {...editAttrs(editable, "image", { cardIndex: index, media: true })}>
-                      {image(item.image, language, "bg-bg-subtle aspect-[4/3] w-full rounded-xl object-cover")}
+                      {image(item.image, language, "block-theme-raised aspect-[4/3] w-full rounded-xl object-cover")}
                     </span>
                   )}
 

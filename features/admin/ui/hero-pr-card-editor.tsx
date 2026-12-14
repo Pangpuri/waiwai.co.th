@@ -9,7 +9,7 @@ import { PR_CARD_FRAMES, frameOf, previewAspectOf, type PrCardFrame } from "@/li
 import type { Messages } from "@/lib/i18n/messages/th";
 
 /**
- * ตัวแก้ "การ์ด PR แคมเปญ" (การ์ดที่ขยับมุมขวาล่างของหน้าแรก) — รอบที่ 203 · ทบทวนผังรอบที่ 204
+ * ตัวแก้ "การ์ด PR แคมเปญ" (การ์ดที่ขยับมุมขวาบนของ hero) — รอบที่ 203 · ทบทวนผังรอบที่ 204
  *
  * ที่มา
  * - รอบ 200: การ์ดนี้เดิมแก้ได้ที่หน้าจอ "เนื้อหาแบบมีโครง" เท่านั้น (ต้องออกจากหน้าแคมเปญไปหาช่องนั้น)
@@ -26,10 +26,12 @@ import type { Messages } from "@/lib/i18n/messages/th";
 export function HeroPrCardEditor({
   card,
   frame: cardFrame,
+  showPrCard,
   strings,
 }: {
   readonly card: HeroCardInput;
   readonly frame: PrCardFrame;
+  readonly showPrCard: boolean;
   readonly strings: Messages["admin"];
 }) {
   /* ค่าภาพ = state ฝั่งจอ (อัปโหลด/เลือกจากคลังแล้วส่งค่าล่าสุดตอนกดบันทึก) */
@@ -78,6 +80,22 @@ export function HeroPrCardEditor({
 
         {/* ขวา: ข้อความ + ปุ่มบันทึก (ค่าภาพส่งไปกับฟอร์มนี้ด้วย input ซ่อน) */}
         <form action={saveHeroCardAction} className="flex flex-col gap-3">
+          <label className="text-fg inline-flex w-fit cursor-pointer items-center gap-2 text-xs">
+            <span className="relative inline-flex h-6 w-11">
+              <input
+                type="checkbox"
+                name="showPrCard"
+                value="on"
+                role="switch"
+                defaultChecked={showPrCard}
+                className="peer sr-only"
+              />
+              <span className="absolute inset-0 rounded-full bg-bg-subtle transition-colors peer-checked:bg-brand-red peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-red" />
+              <span className="pointer-events-none absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-surface transition-transform peer-checked:translate-x-5" />
+            </span>
+            {strings.prCardVisibility}
+          </label>
+
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-fg-muted flex flex-col gap-1 text-[11px]">
               {strings.prCardFieldTitleTh}

@@ -17,6 +17,7 @@ import {
 } from "@/lib/news/list-view";
 import { countNews, listNews, listNewsYears, NEWS_PER_PAGE } from "@/lib/news/repository";
 import { loadNewsPageCopy } from "@/lib/news/page-copy";
+import { pageHeaderStyle } from "@/lib/page-copy/model";
 import { loadPageSeo } from "@/lib/pages/repository";
 import { withPageSeo } from "@/lib/seo/page-seo";
 import { resolveNotice } from "@/lib/site-settings/model";
@@ -74,6 +75,7 @@ export async function NewsListViewPage({ lang, view }: { readonly lang: Locale; 
   const eyebrow = resolveNotice(pageCopy.eyebrow, lang, m.eyebrow);
   const title = resolveNotice(pageCopy.title, lang, m.title);
   const intro = resolveNotice(pageCopy.intro, lang, m.intro);
+  const header = pageHeaderStyle(pageCopy.background, pageCopy.textColor, pageCopy.textSize);
 
   const offset = (view.page - 1) * NEWS_PER_PAGE;
   /*
@@ -125,7 +127,7 @@ export async function NewsListViewPage({ lang, view }: { readonly lang: Locale; 
 
   return (
     <>
-      <section className="border-b border-line bg-bg-subtle">
+      <section className={header.sectionClass}>
         <div className="container-site py-12 lg:py-16">
           <Breadcrumb
             ariaLabel={messages.a11y.breadcrumb}
@@ -140,16 +142,16 @@ export async function NewsListViewPage({ lang, view }: { readonly lang: Locale; 
             ]}
           />
 
-          <p className="mt-8 inline-flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-accent uppercase">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-red" />
+          <p className={`mt-8 inline-flex items-center gap-2 text-xs font-bold tracking-[0.18em] uppercase ${header.eyebrowClass}`}>
+            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${header.dotClass}`} />
             {eyebrow}
           </p>
 
-          <h1 className="mt-4 max-w-3xl font-display text-4xl leading-[1.12] font-extrabold tracking-tight text-fg sm:text-5xl">
+          <h1 className={`mt-4 max-w-3xl font-display text-4xl leading-[1.12] font-extrabold tracking-tight sm:text-5xl ${header.titleClass}`}>
             {title}
           </h1>
 
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-fg-muted sm:text-lg">{intro}</p>
+          <p className={`mt-5 max-w-2xl text-base leading-relaxed sm:text-lg ${header.introClass}`}>{intro}</p>
 
         </div>
       </section>

@@ -95,7 +95,7 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
 
   return (
     <>
-      <section className="border-b border-line bg-bg-subtle">
+      <section className="site-theme-palette-5 border-b border-line">
         <div className="container-site py-12 lg:py-16">
           <Breadcrumb
             ariaLabel={messages.a11y.breadcrumb}

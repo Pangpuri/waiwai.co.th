@@ -126,12 +126,12 @@ export default async function AdminHeroPage({
 
       {/* แท็บ: สไลด์ | แคมเปญ (รอบที่ 190) */}
       {/*
-        ★ รอบที่ 200 → 203 — "การ์ด PR แคมเปญ" (การ์ดที่ขยับมุมขวาล่างของหน้าแรก)
+        ★ รอบที่ 200 → 203 — "การ์ด PR แคมเปญ" (การ์ดที่ขยับมุมขวาบนของภาพหน้าแรก)
         เดิมมีแผงบอกทางไปแก้ที่หน้าจอ "เนื้อหาแบบมีโครง" · เจ้าของสั่งย้ายมาเป็น **ส่วนของตัวเองในหน้าแคมเปญ**
         ⇒ แก้ข้อความสั้น + อัปโหลดภาพได้ที่นี่ ไม่ต้องออกจากหน้านี้ · รอบ 330 ถอดหน้าจอเดิมออกแล้ว
       */}
       <section id="hero-card" className="flex flex-col gap-2">
-        <HeroPrCardEditor card={prCardDraft} frame={setting.prCardFrame} strings={s} />
+        <HeroPrCardEditor card={prCardDraft} frame={setting.prCardFrame} showPrCard={setting.showPrCard} strings={s} />
         <p className="text-fg-muted text-[11px]">
           {s.wiggleCardHint} · {wiggleCard.title}
         </p>

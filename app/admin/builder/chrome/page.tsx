@@ -11,6 +11,7 @@ import {
 import { FooterEditor } from "@/features/admin/ui/footer-editor";
 import { MourningEditor } from "@/features/admin/ui/mourning-editor";
 import { NavbarEditor } from "@/features/admin/ui/navbar-editor";
+import { ThemeEditor } from "@/features/admin/ui/theme-editor";
 import { ImageLibraryProvider, type ImageLibraryItem } from "@/features/admin/ui/image-library";
 import { requireAdminUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/roles";
@@ -33,6 +34,8 @@ import { isDatabaseConfigured } from "@/lib/content/repository";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
 import { fillTemplate } from "@/lib/i18n/template";
 import { MOURNING_PAGE_KEY, defaultMourningConfig, parseMourningConfig } from "@/lib/mourning/config";
+import { THEME_PAGE_KEY } from "@/lib/chrome/theme";
+import { loadThemeConfigForEditing } from "@/lib/chrome/loader";
 
 /**
  * "ส่วนกลางของเว็บ" — แถบเมนู · ป้ายประกาศ · ท้ายเว็บ (ผู้ใช้สั่ง รอบที่ 55)
@@ -104,6 +107,11 @@ export default async function ChromePage({
   const parsedFooter = footerDraftRow === null ? null : parseFooterConfig(footerDraftRow.raw, messages);
   const footerConfig = parsedFooter !== null && parsedFooter.ok ? parsedFooter.config : defaultFooterConfig(messages);
 
+  /* ── สีธีมเว็บ (แยกจากป้ายประกาศ) — ฉบับร่าง + ฉบับเผยแพร่ ── */
+  const themeDraftRow = await loadDocumentRow(THEME_PAGE_KEY, "draft");
+  const themePublishedRow = await loadDocumentRow(THEME_PAGE_KEY, "published");
+  const themeConfig = await loadThemeConfigForEditing();
+
   const statusRow = (
     key: string,
     draft: { readonly updatedAt: string } | null,
@@ -137,6 +145,8 @@ export default async function ChromePage({
         return `${fillTemplate(strings.chromePresetCountMourning, { images: counts.primary })} · ${
           counts.enabled === true ? strings.chromePresetMourningOn : strings.chromePresetMourningOff
         }`;
+      case "theme":
+        return strings.chromePresetCountTheme;
     }
   }
 
@@ -151,7 +161,7 @@ export default async function ChromePage({
   }));
 
   /* ข้อมูลย้อนกลับของแต่ละส่วน (มี/ไม่มี + ย้อนจากชุดไหนเมื่อไร) — แสดงเป็นข้อความจากค่ากลาง */
-  const undoLabelFor = async (kind: "navbar" | "footer" | "mourning"): Promise<string | null> => {
+  const undoLabelFor = async (kind: "navbar" | "footer" | "mourning" | "theme"): Promise<string | null> => {
     const undo = await readChromeDraftUndo(kind);
     if (undo === null) return null;
     return fillTemplate(strings.chromePresetUndoAvailable, {
@@ -160,10 +170,11 @@ export default async function ChromePage({
     });
   };
 
-  const [undoNavbar, undoFooter, undoNotice] = await Promise.all([
+  const [undoNavbar, undoFooter, undoNotice, undoTheme] = await Promise.all([
     undoLabelFor("navbar"),
     undoLabelFor("footer"),
     undoLabelFor("mourning"),
+    undoLabelFor("theme"),
   ]);
 
   const presetStrings: ChromePresetStrings = {
@@ -248,6 +259,7 @@ export default async function ChromePage({
           partsLabel: strings.chromePartsLabel,
           partNavbar: strings.chromePartNavbar,
           partNotice: strings.chromePartNotice,
+          partTheme: strings.chromePartTheme,
           partFooter: strings.chromePartFooter,
           viewLabel: strings.chromeViewLabel,
           modeCurrent: strings.chromeModeCurrent,
@@ -271,6 +283,8 @@ export default async function ChromePage({
         footerPreviewSrcDraft="/th/preview/home?mode=draft&parts=footer"
         noticePreviewSrcCurrent="/th/preview/home?mode=published&parts=notice"
         noticePreviewSrcDraft="/th/preview/home?mode=draft&parts=notice"
+        themePreviewSrcCurrent="/th/preview/home?mode=published&parts=theme"
+        themePreviewSrcDraft="/th/preview/home?mode=draft&parts=theme"
         navbarEditor={
           <NavbarEditor
             key={navbarDraftRow?.updatedAt ?? "fresh-navbar"}
@@ -305,6 +319,16 @@ export default async function ChromePage({
             strings={strings}
           />
         }
+        themeEditor={
+          <ThemeEditor
+            key={themeDraftRow?.updatedAt ?? "fresh-theme"}
+            initial={themeConfig}
+            draftUpdatedAt={themeDraftRow?.updatedAt ?? null}
+            draftVersion={themeDraftRow?.version ?? null}
+            publishedAt={themePublishedRow?.publishedAt ?? null}
+            strings={messages.adminTheme}
+          />
+        }
         overview={
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-0.5">
@@ -317,6 +341,8 @@ export default async function ChromePage({
               {statusRow("navbar", navbarDraftRow, navbarPublishedRow)}
               <li className="text-fg mt-1 text-xs font-semibold">{strings.chromePartNotice}</li>
               {statusRow("notice", noticeDraftRow, noticePublishedRow)}
+              <li className="text-fg mt-1 text-xs font-semibold">{strings.chromePartTheme}</li>
+              {statusRow("theme", themeDraftRow, themePublishedRow)}
               <li className="text-fg mt-1 text-xs font-semibold">{strings.chromePartFooter}</li>
               {statusRow("footer", footerDraftRow, footerPublishedRow)}
             </ul>
@@ -348,7 +374,7 @@ export default async function ChromePage({
           <p className="text-fg-muted text-xs">{strings.chromePresetHint}</p>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
           <section className="flex flex-col gap-2">
             <p className="text-fg text-xs font-bold">{strings.chromePartNavbar}</p>
             <ChromePresetPanel
@@ -382,6 +408,18 @@ export default async function ChromePage({
               maxPerKind={MAX_CHROME_PRESETS_PER_KIND}
               undoLabel={undoNotice}
               draftVersion={noticeDraftRow?.version ?? null}
+            />
+          </section>
+
+          <section className="flex flex-col gap-2">
+            <p className="text-fg text-xs font-bold">{strings.chromePartTheme}</p>
+            <ChromePresetPanel
+              kind="theme"
+              rows={presetRows.filter((row) => row.kind === "theme")}
+              strings={presetStrings}
+              maxPerKind={MAX_CHROME_PRESETS_PER_KIND}
+              undoLabel={undoTheme}
+              draftVersion={themeDraftRow?.version ?? null}
             />
           </section>
         </div>

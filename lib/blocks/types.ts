@@ -1,5 +1,14 @@
 import type { LocalizedValue } from "@/lib/content/types";
+import { BASE_PALETTE_IDS, type BasePaletteId } from "@/lib/blocks/palette";
 import { FORM_KINDS, type FormKind } from "@/lib/forms/model";
+import {
+  THEME_PALETTE_SLOTS,
+  THEME_TEXT_COLORS,
+  THEME_TEXT_SIZES,
+  type ThemePaletteSlot,
+  type ThemeTextColor,
+  type ThemeTextSize,
+} from "@/lib/chrome/theme";
 
 /**
  * โมเดล "บล็อกอิสระ" (page builder) — แกนใหม่ของหลังบ้าน ตามมติผู้ใช้ 2026-10-02
@@ -63,13 +72,19 @@ export const LEGACY_BLOCK_SCHEMA_VERSION = 1;
 export type BlockAlign = "left" | "center";
 export type BlockWidth = "narrow" | "normal" | "wide" | "full";
 export type BlockSpacing = "none" | "sm" | "md" | "lg";
-export type BlockBackground = "none" | "cream" | "subtle" | "white" | "brand";
+/* `theme` = ตามสีธีมเว็บ; ที่เหลือ = ชาร์ทสีเริ่มต้นจาก lib/blocks/palette.ts */
+export type BlockBackground = "none" | BasePaletteId | ThemePaletteSlot | "theme";
 export type BlockSize = "sm" | "md" | "lg";
 
 export const BLOCK_ALIGNS: readonly BlockAlign[] = ["left", "center"];
 export const BLOCK_WIDTHS: readonly BlockWidth[] = ["narrow", "normal", "wide", "full"];
 export const BLOCK_SPACINGS: readonly BlockSpacing[] = ["none", "sm", "md", "lg"];
-export const BLOCK_BACKGROUNDS: readonly BlockBackground[] = ["none", "cream", "subtle", "white", "brand"];
+export const BLOCK_BACKGROUNDS: readonly BlockBackground[] = [
+  "none",
+  ...BASE_PALETTE_IDS,
+  ...THEME_PALETTE_SLOTS,
+  "theme",
+];
 export const BLOCK_SIZES: readonly BlockSize[] = ["sm", "md", "lg"];
 
 /**
@@ -97,7 +112,12 @@ export type BlockStyle = {
   readonly spacing: BlockSpacing;
   readonly background: BlockBackground;
   readonly size: BlockSize;
+  readonly textColor?: ThemeTextColor;
+  readonly textSize?: ThemeTextSize;
 };
+
+export const BLOCK_TEXT_COLORS = THEME_TEXT_COLORS;
+export const BLOCK_TEXT_SIZES = THEME_TEXT_SIZES;
 
 export type BlockMedia = {
   /** พาธไฟล์ในโปรเจกต์ (มติ D9 — ห้ามเก็บ URL เต็ม) */
@@ -251,13 +271,18 @@ export type CardsBlock = BlockBase & {
   readonly items: readonly BlockCard[];
 };
 
+/* `theme` = พื้น/ตัวอักษรตามสีธีมเว็บ (ยังไม่เพิ่มสีใหม่) */
+export type CtaTone = "brand" | "neutral" | "theme";
+
+export const CTA_TONES: readonly CtaTone[] = ["brand", "neutral", "theme"];
+
 export type CtaBlock = BlockBase & {
   readonly type: "cta";
   readonly heading: LocalizedValue;
   readonly body: LocalizedValue;
   readonly label: LocalizedValue;
   readonly href: string;
-  readonly tone: "brand" | "neutral";
+  readonly tone: CtaTone;
 };
 
 export type QuoteBlock = BlockBase & {
@@ -470,7 +495,18 @@ export type NewsShowcaseBlock = BlockBase & {
 /** แบรนด์ของรายการ (Shopee/Lazada มีร้านแยก 2 แบรนด์) */
 export type MarketplaceBrand = "waiwai" | "serda";
 
-/** บล็อก "ที่ซื้อสินค้า" (ไดนามิก) — รอบที่ 229 · 329 · 333 */
+/** สีกรอบการ์ด "ที่ซื้อสินค้า" — ชุดแบรนด์ + ตามธีมเว็บ (รอบ 376/378) */
+export type MarketplaceCardTone =
+  | "yellow"
+  | "cream"
+  | "white"
+  | "subtle"
+  | "ink"
+  | "brand"
+  | ThemePaletteSlot
+  | "theme";
+
+/** บล็อก "ที่ซื้อสินค้า" (ไดนามิก) — รอบที่ 229 · 329 · 333 · 376 */
 export type MarketplaceLinkItem = {
   readonly id: string;
   /** ข้อความใต้ปุ่ม เช่น Waiwai · Serda · TikTok Shop */
@@ -490,6 +526,8 @@ export type MarketplaceLinksBlock = BlockBase & {
   readonly body: LocalizedValue;
   /** หมายเหตุร้านค้าปลีก — ว่าง = ค่าเริ่มต้นจากพจนานุกรม */
   readonly retailNote: LocalizedValue;
+  /** สีกรอบการ์ด — ค่าเริ่มต้น = เหลืองแบรนด์ (ดีไซน์เดิม) */
+  readonly cardTone: MarketplaceCardTone;
   /** รายการช่องทางที่แก้ได้ — ว่าง = ค่าเริ่มต้นจาก `SITE.marketplaces` */
   readonly items: readonly MarketplaceLinkItem[];
 };
@@ -620,6 +658,8 @@ export const DEFAULT_BLOCK_STYLE: BlockStyle = {
   spacing: "md",
   background: "none",
   size: "md",
+  textColor: "auto",
+  textSize: "md",
 };
 
 /** จำนวนบล็อกสูงสุดต่อหน้า (นับรวมบล็อกที่ซ้อนอยู่ในคอลัมน์) — กันเอกสารบวมและกันหน้าจอหลังบ้านหน่วง */
@@ -729,6 +769,7 @@ export function createBlock(type: BlockType, id: string): Block {
         heading: emptyText(),
         body: emptyText(),
         retailNote: emptyText(),
+        cardTone: "yellow",
         items: [],
       };
     case "newsShowcase":

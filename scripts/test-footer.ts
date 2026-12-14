@@ -51,7 +51,8 @@ test("defaultFooterConfig: ตรงกับท้ายเว็บปัจ�
 test("★ ไม่ตั้งค่า = view เหมือนเดิม (ใช้ค่า fallback จากโค้ด)", () => {
   const view = resolveFooterView(null, "th", th, fallbackOf());
 
-  assert.equal(view.footerClass, "relative bg-bg-subtle");
+  assert.equal(view.footerClass, "relative site-color-cream");
+  assert.equal(view.curveTone, "site-cream", "เนินขอบบนต้องเป็นครีมเดียวกับพื้น footer เดิม");
   assert.equal(view.about, th.footer.about);
   assert.equal(view.rights, th.footer.rights);
   assert.equal(view.groups.length, fallbackOf().columns.length);
@@ -132,7 +133,9 @@ test("ตั้งค่าแล้ว: ข้อความ/ลิงก์/�
   assert.equal(view.groups[0]?.links[0]?.icon, "phone");
   assert.equal(view.socials[0]?.icon, "line");
   assert.equal(view.rights, "สงวนลิขสิทธิ์");
-  assert.match(view.footerClass, /bg-fg/);
+  assert.match(view.footerClass, /site-color-ink/);
+  assert.doesNotMatch(view.footerClass, /bg-fg/, "พื้นดำต้องไม่ใช้ --fg (โหมดมืดจะกลายเป็นขาว)");
+  assert.equal(view.curveTone, "site-ink", "เนินขอบบนต้องดำตาม footer (เดิมเป็นครีมตายตัว)");
 
   /* อังกฤษ: มีค่า = ใช้ค่า · ว่าง = ถอยไปใช้ไทย */
   const en = resolveFooterView(config, "en", th, fallbackOf());

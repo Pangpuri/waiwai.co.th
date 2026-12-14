@@ -6,9 +6,14 @@ import { SITE } from "@/lib/site";
 import type {
   BlockMedia,
   MarketplaceBrand,
+  MarketplaceCardTone,
   MarketplaceLinkItem,
   MarketplaceLinksBlock,
 } from "@/lib/blocks/types";
+import { BLOCK_THEME_CLASSES } from "@/lib/blocks/theme-colors";
+import { themePaletteOptions, type SiteThemeId } from "@/lib/chrome/theme";
+
+export type { MarketplaceCardTone } from "@/lib/blocks/types";
 import type { Language } from "@/lib/content/home-section";
 import type { LocalizedValue } from "@/lib/content/types";
 
@@ -34,6 +39,136 @@ import type { LocalizedValue } from "@/lib/content/types";
  */
 export const WHERE_TO_BUY_ANCHOR = "where-to-buy";
 
+/* ── สีกรอบ "ที่ซื้อสินค้า" (รอบ 376) ───────────────────────────────────────
+ * เดิมกรอบเหลืองถูกฝังในตัวเรนเดอร์ ⇒ เจ้าของขอให้เลือกสีได้จากบล็อก
+ * ทุกสีเป็น token ของแบรนด์/ธีม (ไม่รับ hex) และคู่สีข้อความถูกจับคู่ให้อ่านออก
+ */
+export const MARKETPLACE_CARD_TONE_VALUES: readonly MarketplaceCardTone[] = [
+  "yellow",
+  "cream",
+  "white",
+  "subtle",
+  "ink",
+  "brand",
+  "palette-1",
+  "palette-2",
+  "palette-3",
+  "palette-4",
+  "palette-5",
+  "palette-6",
+  "theme",
+];
+
+export const MARKETPLACE_CARD_TONES: readonly { readonly value: MarketplaceCardTone; readonly label: string }[] = [
+  { value: "yellow", label: "เหลืองแบรนด์ (ค่าเดิม)" },
+  { value: "cream", label: "ครีม" },
+  { value: "white", label: "ขาว" },
+  { value: "subtle", label: "เทาอ่อน" },
+  { value: "ink", label: "ดำ (ตัวอักษรขาว)" },
+  { value: "brand", label: "แดงแบรนด์ (ตัวอักษรขาว)" },
+  { value: "theme", label: "ตามธีมเว็บ" },
+];
+
+export function marketplaceCardToneChoices(siteTheme: SiteThemeId) {
+  return [
+    ...themePaletteOptions(siteTheme),
+    { value: "ink" as const, label: "ดำ (ตัวอักษรขาว)", swatchClass: "site-color-swatch-ink" },
+    { value: "theme" as const, label: "ตามธีมเว็บ", swatchClass: "site-theme-surface" },
+  ];
+}
+
+export type MarketplaceCardStyle = {
+  readonly card: string;
+  readonly eyebrow: string;
+  readonly body: string;
+  readonly note: string;
+};
+
+const MARKETPLACE_CARD_STYLES: Readonly<Record<MarketplaceCardTone, MarketplaceCardStyle>> = {
+  yellow: {
+    card: "site-theme-palette-3",
+    eyebrow: "text-accent-on-yellow/80",
+    body: "text-accent-on-yellow/90",
+    note: "text-accent-on-yellow/80",
+  },
+  cream: {
+    card: "site-theme-palette-4",
+    eyebrow: "text-accent",
+    body: "text-fg-muted",
+    note: "text-fg-muted",
+  },
+  white: {
+    card: "site-theme-palette-6",
+    eyebrow: "text-accent",
+    body: "text-fg-muted",
+    note: "text-fg-muted",
+  },
+  subtle: {
+    card: "site-theme-palette-5",
+    eyebrow: "text-accent",
+    body: "text-fg-muted",
+    note: "text-fg-muted",
+  },
+  ink: {
+    card: "bg-ink text-on-brand",
+    eyebrow: "text-brand-yellow",
+    body: "text-on-brand/85",
+    note: "text-on-brand/80",
+  },
+  brand: {
+    card: "site-theme-palette-1",
+    eyebrow: "text-on-brand/80",
+    body: "text-on-brand/90",
+    note: "text-on-brand/80",
+  },
+  "palette-1": {
+    card: "site-theme-palette-1",
+    eyebrow: "text-fg-muted",
+    body: "text-fg",
+    note: "text-fg-muted",
+  },
+  "palette-2": {
+    card: "site-theme-palette-2",
+    eyebrow: "text-fg-muted",
+    body: "text-fg",
+    note: "text-fg-muted",
+  },
+  "palette-3": {
+    card: "site-theme-palette-3",
+    eyebrow: "text-fg-muted",
+    body: "text-fg",
+    note: "text-fg-muted",
+  },
+  "palette-4": {
+    card: "site-theme-palette-4",
+    eyebrow: "text-fg-muted",
+    body: "text-fg",
+    note: "text-fg-muted",
+  },
+  "palette-5": {
+    card: "site-theme-palette-5",
+    eyebrow: "text-fg-muted",
+    body: "text-fg",
+    note: "text-fg-muted",
+  },
+  "palette-6": {
+    card: "site-theme-palette-6",
+    eyebrow: "text-fg-muted",
+    body: "text-fg",
+    note: "text-fg-muted",
+  },
+  theme: {
+    card: BLOCK_THEME_CLASSES.card,
+    eyebrow: BLOCK_THEME_CLASSES.accentText,
+    body: BLOCK_THEME_CLASSES.mutedText,
+    note: BLOCK_THEME_CLASSES.mutedText,
+  },
+};
+
+export function marketplaceCardStyle(tone: MarketplaceCardTone): MarketplaceCardStyle {
+  return MARKETPLACE_CARD_STYLES[tone];
+}
+
 /** ภาพหนึ่งใบในปุ่มร้าน — `path` เป็นพาธในโปรเจกต์/`/media/<id>` (มติ D9) */
 export type MarketplaceMediaView = {
   readonly path: string;
@@ -58,6 +193,8 @@ export type MarketplaceLinksView = {
   readonly retailNote: string;
   /** ข้อความสำหรับ screen reader ของลิงก์ที่เปิดแท็บใหม่ */
   readonly newTabLabel: string;
+  /** คลาสของกรอบ/ข้อความตามสีที่เลือกในบล็อก */
+  readonly cardStyle: MarketplaceCardStyle;
   readonly isEmpty: boolean;
 };
 
@@ -141,6 +278,7 @@ export function marketplaceLinksView(block: MarketplaceLinksBlock, language: Lan
     items,
     retailNote: retailNote === "" ? (language === "en" ? whereToBuyEn.retailNote : whereToBuyTh.retailNote) : retailNote,
     newTabLabel: language === "en" ? blocksEn.marketplaceOpenInNewTab : blocksTh.marketplaceOpenInNewTab,
+    cardStyle: marketplaceCardStyle(block.cardTone),
     isEmpty: items.length === 0,
   };
 }

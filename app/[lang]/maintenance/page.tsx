@@ -64,7 +64,7 @@ export default async function MaintenancePage({ params }: PageProps<"/[lang]/mai
   const otherLocale = lang === "th" ? "en" : "th";
 
   return (
-    <section className="border-b border-line bg-bg-subtle">
+    <section className="site-theme-palette-5 border-b border-line">
       <div className="container-site flex min-h-[70vh] max-w-3xl flex-col justify-center py-16 lg:py-24">
         <p className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-accent uppercase">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-red" />

@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { buildHeaderCta } from "@/features/shell/nav";
-import { WHERE_TO_BUY_ANCHOR, defaultMarketplaceItems, marketplaceLinksView } from "@/lib/blocks/marketplace-links";
+import {
+  MARKETPLACE_CARD_TONE_VALUES,
+  WHERE_TO_BUY_ANCHOR,
+  defaultMarketplaceItems,
+  marketplaceCardStyle,
+  marketplaceLinksView,
+} from "@/lib/blocks/marketplace-links";
 import { createBlock, type MarketplaceLinksBlock } from "@/lib/blocks/types";
 import { SITE } from "@/lib/site";
 import { th } from "@/lib/i18n/messages/th";
@@ -53,28 +59,68 @@ test("where-to-buy: ปุ่มบนหัวเว็บชี้มาที
   assert.equal(nav.includes('anchor: "where-to-buy"'), false, "ห้ามพิมพ์ชื่อ anchor ซ้ำเองใน nav");
 });
 
-test("where-to-buy: บล็อกต้องมีกรอบเหลืองของแบรนด์ + สีข้อความที่อ่านออกบนพื้นเหลือง", () => {
+test("where-to-buy: กรอบสีเลือกได้ · ค่าเริ่มต้นเหลืองแบรนด์ · สีข้อความอ่านออกทุกโทน", () => {
   const renderer = codeOf("features/blocks/block-renderer.tsx");
   const start = renderer.indexOf('case "marketplaceLinks"');
   const end = renderer.indexOf('case "newsShowcase"');
   assert.ok(start > 0 && end > start, "ต้องพบเคส marketplaceLinks ในตัวเรนเดอร์");
   const block = renderer.slice(start, end);
 
-  /* กรอบเหลือง (โทเคนเท่านั้น — ห้ามสีดิบ/hex) */
-  assert.ok(block.includes("bg-brand-yellow"), "ต้องมีพื้นเหลืองของแบรนด์ (bg-brand-yellow)");
-  assert.ok(block.includes("text-accent-on-yellow"), "ข้อความบนพื้นเหลืองต้องใช้ text-accent-on-yellow (คอนทราสต์ผ่าน)");
-  /* ⚠️ บนพื้นเหลืองห้ามใช้ text-fg — **ยกเว้น** ในปุ่มร้านที่เป็นพื้นขาว (bg-surface) */
+  /* ค่าเริ่มต้น (yellow) ต้องคงดีไซน์เดิม — สี/คู่สีข้อความอยู่ในชั้นข้อมูล ไม่ใช่ในตัวเรนเดอร์ */
+  const styles = codeOf("lib/blocks/marketplace-links.ts");
+  assert.ok(styles.includes("site-theme-palette-3"), "โทน yellow ต้องตรงกับ slot 3 ของธีมที่เลือก");
+  assert.ok(styles.includes("text-accent-on-yellow"), "ข้อความบนพื้นเหลืองต้องใช้ text-accent-on-yellow");
+  const yellow = marketplaceCardStyle("yellow");
+  assert.equal(yellow.card, "site-theme-palette-3");
+  assert.equal(yellow.eyebrow, "text-accent-on-yellow/80");
+  assert.equal(yellow.body, "text-accent-on-yellow/90");
+  assert.equal(yellow.note, "text-accent-on-yellow/80");
+
+  /* ตัวเรนเดอร์ต้องอ่านคลาสจากวิว */
+  assert.ok(block.includes("market.cardStyle.card"), "กรอบการ์ดต้องใช้สีจาก market.cardStyle");
+  assert.ok(block.includes("market.cardStyle.eyebrow"), "eyebrow ต้องใช้สีจาก market.cardStyle");
+  assert.ok(block.includes("market.cardStyle.body"), "body ต้องใช้สีจาก market.cardStyle");
+  assert.ok(block.includes("market.cardStyle.note"), "retailNote ต้องใช้สีจาก market.cardStyle");
+
+  /* โทนเข้มต้องกลับด้านข้อความเป็น on-brand */
+  const ink = marketplaceCardStyle("ink");
+  assert.ok(ink.card.includes("bg-ink") && ink.card.includes("text-on-brand"));
+  assert.ok(ink.eyebrow.includes("text-brand-yellow"));
+  const theme = marketplaceCardStyle("theme");
+  assert.equal(marketplaceCardStyle("brand").card, "site-theme-palette-1");
+  assert.equal(marketplaceCardStyle("cream").card, "site-theme-palette-4");
+  assert.ok(theme.card.includes("block-theme-card"), "โทนตามธีมต้องใช้คลาสกลาง");
+  assert.ok(theme.eyebrow.includes("block-theme-accent-text"));
+  assert.ok(theme.body.includes("block-theme-muted-text"));
+  assert.equal(new Set(MARKETPLACE_CARD_TONE_VALUES).size, MARKETPLACE_CARD_TONE_VALUES.length, "โทนห้ามซ้ำ");
+  assert.deepEqual([...MARKETPLACE_CARD_TONE_VALUES], [
+    "yellow",
+    "cream",
+    "white",
+    "subtle",
+    "ink",
+    "brand",
+    "palette-1",
+    "palette-2",
+    "palette-3",
+    "palette-4",
+    "palette-5",
+    "palette-6",
+    "theme",
+  ]);
+
+  /* ⚠️ การ์ดตามธีมเป็นผู้กำหนด foreground; ปุ่มร้านยังใช้พื้นขาวของตัวเอง */
   const fgOnYellow = block
     .split("\n")
     .filter((line) => line.includes("text-fg"))
-    .filter((line) => !line.includes("bg-surface"));
-  assert.deepEqual(fgOnYellow, [], "ข้อความบนกรอบเหลืองต้องใช้ text-accent-on-yellow (ยกเว้นปุ่มพื้นขาว bg-surface)");
-  /* ปุ่มร้าน: พื้นขาว + ตัวอักษรปกติ */
-  assert.ok(block.includes("bg-surface text-fg"), "ปุ่มร้านต้องเป็นพื้นขาว (bg-surface) + text-fg");
-  /* anchor ต้องอยู่ในกรอบเหลือง (ไม่ลอยนอกการ์ด) */
+    .filter((line) => !line.includes("block-theme-card") && !line.includes("bg-surface"));
+  assert.deepEqual(fgOnYellow, [], "การ์ดตามธีมและปุ่มพื้นขาวต้องกำหนด foreground ผ่านคลาสพื้น");
+  /* ปุ่มร้าน: ใช้พื้น raised ตามธีม และ foreground ที่จับคู่ไว้ */
+  assert.ok(block.includes("block-theme-card block-theme-border text-fg"), "ปุ่มร้านต้องใช้ surface/foreground ตามธีม");
+  /* anchor ต้องอยู่ในกรอบ (ไม่ลอยนอกการ์ด) */
   assert.ok(
-    block.indexOf("id={WHERE_TO_BUY_ANCHOR}") < block.indexOf("bg-brand-yellow"),
-    "anchor ต้องอยู่บนกรอบเหลือง (คลิกแล้วเลื่อนมาที่การ์ด ไม่ใช่ที่ว่างเหนือการ์ด)",
+    block.indexOf("id={WHERE_TO_BUY_ANCHOR}") < block.indexOf("market.cardStyle.card"),
+    "anchor ต้องอยู่บนกรอบการ์ด (คลิกแล้วเลื่อนมาที่การ์ด ไม่ใช่ที่ว่างเหนือการ์ด)",
   );
   /* เลื่อนมาแล้วต้องไม่ถูกหัวเว็บบัง */
   assert.ok(block.includes("scroll-mt-40"), "ต้องมี scroll-mt กันหัวเว็บทับ (เหมือนดีไซน์เดิม)");
@@ -170,8 +216,10 @@ test("where-to-buy: ชื่อร้าน/ลิงก์มาจากแ�
     "setMarketplaceLinkHref",
     "setMarketplaceLinkLogo",
     "setMarketplaceLinkBrand",
+    "setMarketplaceCardTone",
     "seedMarketplaceItems",
     "blockMarketplaceLinks",
+    "blockMarketplaceCardTone",
     "blockMarketplaceLogoLabel",
     "blockMarketplaceBrandLabel",
     "blockMarketplaceBrandWaiwai",

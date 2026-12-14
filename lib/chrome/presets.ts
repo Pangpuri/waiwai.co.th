@@ -6,7 +6,7 @@
  * >  มีของใหม่เตรียมฐานข้อมูลรับ มีพรีเซ็ตที่ต้องเตรียมฐานข้อมูลรับ"
  *
  * แปลเป็นของจริงในโปรเจกต์นี้
- * - **ของเก่า** = แถว `published` ของส่วนนั้น (`chrome-navbar` · `chrome-footer` · `mourning`) — ไม่ถูกแตะ
+ * - **ของเก่า** = แถว `published` ของส่วนนั้น (`chrome-navbar` · `chrome-footer` · `mourning` · `chrome-theme`) — ไม่ถูกแตะ
  * - **ของใหม่** = แถว `draft` ของส่วนนั้น — "ใช้ชุดนี้" จะเขียนทับเฉพาะแถวนี้
  * - **พรีเซ็ต** = ตาราง `chrome_preset` (ไฟล์นี้คือกติกา · ตัวเขียน/อ่านอยู่ที่ `preset-repository.ts`)
  *
@@ -40,9 +40,18 @@ import {
   validateMourningConfig,
 } from "@/lib/mourning/config";
 import type { MourningConfig } from "@/lib/mourning/config";
+import {
+  THEME_DIM_LEVELS,
+  THEME_PAGE_KEY,
+  defaultThemeConfig,
+  parseThemeConfig,
+  themeErrorsOf,
+  validateThemeConfig,
+} from "@/lib/chrome/theme";
+import type { ThemeConfig } from "@/lib/chrome/theme";
 
-/** ส่วนกลางสามส่วนที่ทำพรีเซ็ตได้ — ตรงกับคอลัมน์ `kind` ในตาราง `chrome_preset` */
-export const CHROME_PRESET_KINDS = ["navbar", "footer", "mourning"] as const;
+/** ส่วนกลางที่ทำพรีเซ็ตได้ — ตรงกับคอลัมน์ `kind` ในตาราง `chrome_preset` */
+export const CHROME_PRESET_KINDS = ["navbar", "footer", "mourning", "theme"] as const;
 
 export type ChromePresetKind = (typeof CHROME_PRESET_KINDS)[number];
 
@@ -65,6 +74,8 @@ export function chromePresetPageKey(kind: ChromePresetKind): string {
       return FOOTER_PAGE_KEY;
     case "mourning":
       return MOURNING_PAGE_KEY;
+    case "theme":
+      return THEME_PAGE_KEY;
   }
 }
 
@@ -72,7 +83,8 @@ export function chromePresetPageKey(kind: ChromePresetKind): string {
 export type ChromePresetPayload =
   | { readonly kind: "navbar"; readonly config: NavbarConfig }
   | { readonly kind: "footer"; readonly config: FooterConfig }
-  | { readonly kind: "mourning"; readonly config: MourningConfig };
+  | { readonly kind: "mourning"; readonly config: MourningConfig }
+  | { readonly kind: "theme"; readonly config: ThemeConfig };
 
 /** ชื่อพรีเซ็ต: ตัดช่องว่างซ้ำ · ว่าง = ใช้ไม่ได้ (กติกาเดียวกับพรีเซ็ตบล็อก) */
 export function normalizeChromePresetName(raw: string): string | null {
@@ -114,6 +126,12 @@ export function parseChromePresetPayload(
       if (mourningErrorsOf(validateMourningConfig(parsed.config)).length > 0) return null;
       return { kind: "mourning", config: parsed.config };
     }
+    case "theme": {
+      const parsed = parseThemeConfig(raw);
+      if (!parsed.ok) return null;
+      if (themeErrorsOf(validateThemeConfig(parsed.config)).length > 0) return null;
+      return { kind: "theme", config: parsed.config };
+    }
   }
 }
 
@@ -130,6 +148,8 @@ export function defaultChromePresetPayload(kind: ChromePresetKind, messages: Mes
       return { kind: "footer", config: defaultFooterConfig(messages) };
     case "mourning":
       return { kind: "mourning", config: defaultMourningConfig(messages) };
+    case "theme":
+      return { kind: "theme", config: defaultThemeConfig() };
   }
 }
 
@@ -142,6 +162,8 @@ export function validateChromePresetConfig(payload: ChromePresetPayload): readon
       return footerErrorsOf(validateFooterConfig(payload.config)).map((issue) => issue.code);
     case "mourning":
       return mourningErrorsOf(validateMourningConfig(payload.config)).map((issue) => issue.code);
+    case "theme":
+      return themeErrorsOf(validateThemeConfig(payload.config)).map((issue) => issue.code);
   }
 }
 
@@ -161,6 +183,8 @@ export function chromePresetCounts(payload: ChromePresetPayload): {
       return { primary: payload.config.groups.length, secondary: payload.config.socials.length, enabled: null };
     case "mourning":
       return { primary: payload.config.images.length, secondary: 0, enabled: payload.config.enabled };
+    case "theme":
+      return { primary: 0, secondary: 0, enabled: null };
   }
 }
 
@@ -226,6 +250,20 @@ export function chromePresetPreview(payload: ChromePresetPayload): readonly Chro
         label: previewText({ th: image.altTh, en: image.altEn }),
         value: image.path,
       }));
+    case "theme": {
+      const label =
+        THEME_DIM_LEVELS.find((entry) => entry.value === payload.config.dimLevel)?.label ?? payload.config.dimLevel;
+      const themeLabel =
+        payload.config.siteTheme === "christmas"
+          ? "คริสต์มาส"
+          : payload.config.siteTheme === "forest-gold"
+            ? "Forest & Gold"
+            : "แบรนด์ปกติ";
+      return [
+        { group: null, label: themeLabel, value: payload.config.siteTheme },
+        { group: null, label, value: payload.config.dimLevel },
+      ];
+    }
   }
 }
 

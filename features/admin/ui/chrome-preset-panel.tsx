@@ -86,7 +86,7 @@ export type ChromePresetStrings = {
 
 export type ChromePresetRow = {
   readonly id: string;
-  /** ชนิดของส่วน (navbar/footer/mourning) — ใช้กรองเป็นสามคอลัมน์บนหน้าจอ */
+  /** ชนิดของส่วน (navbar/footer/mourning/theme) — ใช้กรองเป็นคอลัมน์บนหน้าจอ */
   readonly kind: string;
   readonly name: string;
   readonly detail: string;

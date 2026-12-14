@@ -28,6 +28,7 @@ export const adminChromePreset = {
   chromePresetCountNavbar: "{items} เมนู · {buttons} ปุ่ม",
   chromePresetCountFooter: "{groups} กลุ่ม · {socials} โซเชียล",
   chromePresetCountMourning: "{images} ภาพ",
+  chromePresetCountTheme: "สีธีมเว็บ",
   chromePresetMourningOn: "ป้ายเปิดอยู่",
   chromePresetMourningOff: "ป้ายปิดอยู่",
   chromePresetTooMany: "ครบเพดาน {max} ชุดของส่วนนี้แล้ว — ลบชุดที่ไม่ใช้ก่อน",

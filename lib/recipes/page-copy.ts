@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
 import { loadPageCopyForEditing, loadPublishedPageCopy, saveAndPublishPageCopy } from "@/lib/page-copy/store";
-import type { PageCopy } from "@/lib/page-copy/model";
+import { DEFAULT_PAGE_HEADER_BACKGROUND, type PageCopy } from "@/lib/page-copy/model";
 
 export const RECIPES_PAGE_COPY_KEY = "recipes-page-copy";
 
@@ -10,6 +10,7 @@ function fallbackFor(messages: Awaited<ReturnType<typeof getMessagesFor>>): Page
     eyebrow: { th: messages.recipesPage.eyebrow, en: messages.recipesPage.eyebrow },
     title: { th: messages.recipesPage.title, en: messages.recipesPage.title },
     intro: { th: messages.recipesPage.intro, en: messages.recipesPage.intro },
+    background: DEFAULT_PAGE_HEADER_BACKGROUND,
   };
 }
 
@@ -26,6 +27,7 @@ async function editingFallback(): Promise<PageCopy> {
     eyebrow: { th: th.recipesPage.eyebrow, en: en.recipesPage.eyebrow },
     title: { th: th.recipesPage.title, en: en.recipesPage.title },
     intro: { th: th.recipesPage.intro, en: en.recipesPage.intro },
+    background: DEFAULT_PAGE_HEADER_BACKGROUND,
   };
 }
 

@@ -13,6 +13,7 @@ import {
 } from "@/lib/chrome/presets";
 import { defaultMourningConfig } from "@/lib/mourning/config";
 import { defaultNavbarConfig } from "@/lib/chrome/navbar";
+import { defaultThemeConfig } from "@/lib/chrome/theme";
 import { th } from "@/lib/i18n/messages/th";
 
 /**
@@ -25,13 +26,15 @@ import { th } from "@/lib/i18n/messages/th";
  *    · ชุดที่เสียปนมากับชุดที่ดี = ข้ามเฉพาะชุดนั้น (ไม่ทิ้งทั้งไฟล์)
  */
 
-function preset(kind: "navbar" | "footer" | "mourning", name: string): ChromePreset {
+function preset(kind: "navbar" | "footer" | "mourning" | "theme", name: string): ChromePreset {
   const payload =
     kind === "navbar"
       ? ({ kind: "navbar", config: defaultNavbarConfig(th) } as const)
       : kind === "footer"
         ? ({ kind: "footer", config: defaultFooterConfig(th) } as const)
-        : ({ kind: "mourning", config: defaultMourningConfig(th) } as const);
+        : kind === "mourning"
+          ? ({ kind: "mourning", config: defaultMourningConfig(th) } as const)
+          : ({ kind: "theme", config: defaultThemeConfig() } as const);
 
   return {
     id: `preset_${kind}_${name}`,
@@ -89,13 +92,18 @@ test("chrome preset: ตัวอย่างของป้ายประก�
 /* ── 2) ส่งออก → นำเข้า (ไปกลับได้) ─────────────────────────────────────────── */
 
 test("chrome preset: ไฟล์ส่งออกนำเข้ากลับได้เท่าเดิม", () => {
-  const presets = [preset("navbar", "เมนูหลัก"), preset("footer", "ท้ายเว็บเดิม"), preset("mourning", "ป้ายเดิม")];
+  const presets = [
+    preset("navbar", "เมนูหลัก"),
+    preset("footer", "ท้ายเว็บเดิม"),
+    preset("mourning", "ป้ายเดิม"),
+    preset("theme", "ธีมสงกรานต์"),
+  ];
   const file = serializeChromePresetExport(presets, "2026-10-03T07:00:00.000Z");
 
   const parsed = JSON.parse(file) as Record<string, unknown>;
   assert.equal(parsed["format"], CHROME_PRESET_EXPORT_FORMAT);
   assert.equal(parsed["version"], CHROME_PRESET_EXPORT_VERSION);
-  assert.equal(parsed["count"], 3);
+  assert.equal(parsed["count"], 4);
 
   const back = parseChromePresetExport(file, th);
   assert.ok(back.ok);
@@ -106,6 +114,7 @@ test("chrome preset: ไฟล์ส่งออกนำเข้ากลั�
       ["navbar", "เมนูหลัก"],
       ["footer", "ท้ายเว็บเดิม"],
       ["mourning", "ป้ายเดิม"],
+      ["theme", "ธีมสงกรานต์"],
     ],
   );
 });

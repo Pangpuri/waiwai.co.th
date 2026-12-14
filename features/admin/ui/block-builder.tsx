@@ -19,6 +19,8 @@ import { INITIAL_BUILDER_STATE, type BuilderConflict, type BuilderState } from "
 import { INITIAL_SCHEDULE_STATE, type ScheduleProblem } from "@/features/admin/schedule-state";
 import { INITIAL_UPLOAD_STATE } from "@/features/admin/upload-state";
 import { AdminToast } from "@/features/admin/ui/admin-toast";
+import { ColorSwatchSelect } from "@/features/admin/ui/color-swatch-select";
+import { useAdminSiteTheme } from "@/features/admin/ui/site-theme-provider";
 import { DocumentDiffView, diffSummaryLine } from "@/features/admin/ui/document-diff-view";
 import { ImageDrop } from "@/features/admin/ui/image-drop";
 import { FeaturedProductPicker } from "@/features/admin/ui/featured-product-picker";
@@ -32,6 +34,7 @@ import {
   PREVIEW_MESSAGE,
   PREVIEW_SCROLL_MESSAGE,
   SELECT_MESSAGE,
+  THEME_MESSAGE,
 } from "@/features/blocks/ui/preview-frame";
 import { scrollTargetFor, scrollableAncestorOf } from "@/features/admin/ui/preview-scroll";
 import { AUTOSAVE_DELAY_MS, decideAutosave, needsLeaveWarning, shortTimeOf } from "@/lib/blocks/autosave";
@@ -101,6 +104,7 @@ import {
   setColumnWidth,
   setGalleryItemCaption,
   setGalleryItemImage,
+  setMarketplaceCardTone,
   setMarketplaceLinkBrand,
   setMarketplaceLinkHref,
   setMarketplaceLinkLabel,
@@ -120,7 +124,19 @@ import {
   setTableFirstColumnHeader,
 } from "@/lib/blocks/edit";
 import { isUnresolvedConflict, latestVersionOf } from "@/lib/blocks/version";
-import { LAYOUT_CHOICES, STYLE_CHOICES } from "@/lib/blocks/style";
+import {
+  marketplaceCardToneChoices,
+  type MarketplaceCardTone,
+} from "@/lib/blocks/marketplace-links";
+import { blockBackgroundChoices, LAYOUT_CHOICES, STYLE_CHOICES, textSurfaceForBlockBackground } from "@/lib/blocks/style";
+import {
+  isThemeTextColor,
+  isThemeTextSize,
+  paletteValueForSelection,
+  safeThemeTextColor,
+  themeTextColorOptions,
+  THEME_TEXT_SIZES,
+} from "@/lib/chrome/theme";
 import type { BlockPreset } from "@/lib/blocks/presets";
 import type { StoredVersionSummary } from "@/lib/blocks/migrate";
 import {
@@ -140,6 +156,7 @@ import {
   layoutOf,
   walkBlocks,
   type Block,
+  type BlockBackground,
   type BlockColumnWidth,
   type BlockDocument,
   type BlockLocation,
@@ -573,6 +590,10 @@ export function BlockBuilder({
   productShowcaseChoices,
   strings,
 }: Props) {
+  const { themeConfig } = useAdminSiteTheme();
+  const siteTheme = themeConfig.siteTheme;
+  const backgroundChoices = useMemo(() => blockBackgroundChoices(siteTheme), [siteTheme]);
+  const marketplaceToneChoices = useMemo(() => marketplaceCardToneChoices(siteTheme), [siteTheme]);
   const [document, setDocument] = useState<BlockDocument>(initialDraft);
   /*
     รอบที่ 233 (บั๊กที่เจ้าของเจอ): เดิม "เลือกบล็อกแรกอัตโนมัติ" ตอนเปิดหน้า
@@ -730,10 +751,22 @@ export function BlockBuilder({
    *    ⇒ ติดตัวดักจากหน้าต่างแม่ทุกครั้งที่ `load` (เอกสารใหม่ = listener เก่าหายไปพร้อมเอกสาร)
    *    หน้าเว็บสาธารณะไม่ถูกแตะ — ตัวดักมีอยู่เฉพาะใน iframe ของหน้าจอหลังบ้าน
    */
+  const applyThemeToFrame = useCallback(() => {
+    frameRef.current?.contentWindow?.postMessage(
+      { type: THEME_MESSAGE, config: themeConfig },
+      window.location.origin,
+    );
+  }, [themeConfig]);
+
   const onFrameLoad = useCallback(() => {
     installPreviewNavigationGuard(frameRef.current);
     postToFrame();
-  }, [postToFrame]);
+    applyThemeToFrame();
+  }, [applyThemeToFrame, postToFrame]);
+
+  useEffect(() => {
+    applyThemeToFrame();
+  }, [applyThemeToFrame, frameKey, previewMode]);
 
   /*
     ⚠️ `onLoad` อย่างเดียวไม่พอ: iframe อาจโหลดเสร็จ **ก่อน** React hydrate หน้าจอแม่
@@ -1208,12 +1241,30 @@ export function BlockBuilder({
           options={STYLE_CHOICES.spacing}
           onChange={(next) => update(setBlockStyle(document, block.id, { spacing: next as "none" | "sm" | "md" | "lg" }))}
         />
-        <SelectField
-          idBase={`${base}-background`}
+        <ColorSwatchSelect
+          id={`${base}-background`}
           label={strings.styleLabels.background}
-          value={block.style.background}
-          options={STYLE_CHOICES.background}
-          onChange={(next) => update(setBlockStyle(document, block.id, { background: next as "none" | "cream" | "subtle" | "white" | "brand" }))}
+          value={paletteValueForSelection(block.style.background, {
+            red: "palette-1",
+            brand: "palette-2",
+            yellow: "palette-3",
+            cream: "palette-4",
+            subtle: "palette-5",
+            white: "palette-6",
+          })}
+          options={backgroundChoices}
+          onChange={(next) =>
+            update(
+              setBlockStyle(document, block.id, {
+                background: next as BlockBackground,
+                textColor: safeThemeTextColor(
+                  siteTheme,
+                  textSurfaceForBlockBackground(next as BlockBackground),
+                  block.style.textColor,
+                ),
+              }),
+            )
+          }
         />
         <SelectField
           idBase={`${base}-size`}
@@ -1221,6 +1272,32 @@ export function BlockBuilder({
           value={block.style.size}
           options={STYLE_CHOICES.size}
           onChange={(next) => update(setBlockStyle(document, block.id, { size: next as "sm" | "md" | "lg" }))}
+        />
+        <ColorSwatchSelect
+          id={`${base}-text-color`}
+          label={strings.styleLabels.textColor}
+          value={block.style.textColor ?? "auto"}
+          options={themeTextColorOptions(siteTheme, textSurfaceForBlockBackground(block.style.background), strings.styleLabels.textColorAuto)}
+          onChange={(next) => {
+            if (isThemeTextColor(next)) update(setBlockStyle(document, block.id, { textColor: next }));
+          }}
+        />
+        <SelectField
+          idBase={`${base}-text-size`}
+          label={strings.styleLabels.textSize}
+          value={block.style.textSize ?? "md"}
+          options={THEME_TEXT_SIZES.map((value) => ({
+            value,
+            label:
+              value === "sm"
+                ? strings.styleLabels.textSizeSm
+                : value === "lg"
+                  ? strings.styleLabels.textSizeLg
+                  : strings.styleLabels.textSizeMd,
+          }))}
+          onChange={(next) => {
+            if (isThemeTextSize(next)) update(setBlockStyle(document, block.id, { textSize: next }));
+          }}
         />
       </div>
     );
@@ -1520,6 +1597,19 @@ export function BlockBuilder({
                 label={`${strings.blockMarketplaceEyebrow} (${strings.optionalHint})`}
                 value={block.eyebrow}
                 onChange={(language, next) => update(setBlockText(document, block.id, "eyebrow", language, next))}
+              />
+              <ColorSwatchSelect
+                id={`${base}-market-card-tone`}
+                label={strings.blockMarketplaceCardTone}
+                value={paletteValueForSelection(block.cardTone, {
+                  brand: "palette-1",
+                  yellow: "palette-3",
+                  cream: "palette-4",
+                  subtle: "palette-5",
+                  white: "palette-6",
+                })}
+                options={marketplaceToneChoices}
+                onChange={(next) => update(setMarketplaceCardTone(document, block.id, next as MarketplaceCardTone))}
               />
               <TextPair
                 idBase={`${base}-heading`}
@@ -2003,6 +2093,7 @@ export function BlockBuilder({
                 options={[
                   { value: "brand", label: "brand" },
                   { value: "neutral", label: "neutral" },
+                  { value: "theme", label: "site theme" },
                 ]}
                 onChange={(next) => update(setBlockChoice(document, block.id, "tone", next))}
               />

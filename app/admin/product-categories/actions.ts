@@ -153,6 +153,9 @@ export async function saveProductsPageCopyAction(
     eyebrow: { th: field(formData, "eyebrowTh"), en: field(formData, "eyebrowEn") },
     title: { th: field(formData, "titleTh"), en: field(formData, "titleEn") },
     intro: { th: field(formData, "introTh"), en: field(formData, "introEn") },
+    background: field(formData, "background"),
+    textColor: field(formData, "textColor"),
+    textSize: field(formData, "textSize"),
   });
   if (copy === null) return { status: "error", reason: "invalid" };
 

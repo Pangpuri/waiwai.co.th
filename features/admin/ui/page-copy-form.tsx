@@ -1,10 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { INITIAL_PAGE_COPY_STATE, type PageCopyFormStrings, type PageCopyState } from "@/features/admin/page-copy-state";
 import { AdminToast } from "@/features/admin/ui/admin-toast";
-import type { PageCopy } from "@/lib/page-copy/model";
+import { ColorSwatchSelect } from "@/features/admin/ui/color-swatch-select";
+import { useAdminSiteTheme } from "@/features/admin/ui/site-theme-provider";
+import { pageHeaderBackgroundChoices, textSurfaceForPageHeader, type PageCopy, type PageHeaderBackground } from "@/lib/page-copy/model";
+import {
+  isThemeTextColor,
+  paletteValueForSelection,
+  safeThemeTextColor,
+  themeTextColorOptions,
+} from "@/lib/chrome/theme";
 
 const FIELD_CLASS =
   "border-line bg-surface text-fg focus-visible:ring-ring rounded-lg border px-2.5 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none";
@@ -25,7 +33,16 @@ export function PageCopyForm({
   readonly strings: PageCopyFormStrings;
   readonly action: (previous: PageCopyState, formData: FormData) => Promise<PageCopyState>;
 }) {
+  const { themeConfig } = useAdminSiteTheme();
   const [state, formAction, pending] = useActionState(action, INITIAL_PAGE_COPY_STATE);
+  const [background, setBackground] = useState<PageHeaderBackground>(initial.background);
+  const [textColor, setTextColor] = useState(initial.textColor ?? "auto");
+  const backgroundOptions = pageHeaderBackgroundChoices(themeConfig.siteTheme);
+  const textColorOptions = themeTextColorOptions(
+    themeConfig.siteTheme,
+    textSurfaceForPageHeader(background),
+    strings.textColorAuto,
+  );
 
   const statusText =
     state.status === "idle"
@@ -68,6 +85,51 @@ export function PageCopyForm({
           <label className="flex flex-col gap-1 md:col-span-2">
             <span className="text-fg-muted text-xs font-semibold">{strings.introEn}</span>
             <textarea name="introEn" defaultValue={initial.intro.en} rows={3} maxLength={600} className={FIELD_CLASS} />
+          </label>
+          <div className="md:col-span-2">
+            <ColorSwatchSelect
+              id="page-header-background"
+              label={strings.background}
+              options={backgroundOptions}
+              value={paletteValueForSelection(background, {
+                brand: "palette-1",
+                subtle: "palette-5",
+                cream: "palette-4",
+                white: "palette-6",
+              })}
+              name="background"
+              onChange={(value) => {
+                const next = value as PageHeaderBackground;
+                setBackground(next);
+                setTextColor((current) =>
+                  safeThemeTextColor(themeConfig.siteTheme, textSurfaceForPageHeader(next), current),
+                );
+              }}
+            />
+          </div>
+          <div>
+            <ColorSwatchSelect
+              id="page-header-text-color"
+              label={strings.textColor}
+              options={textColorOptions}
+              value={isThemeTextColor(textColor) ? textColor : "auto"}
+              name="textColor"
+              onChange={(value) => {
+                if (isThemeTextColor(value)) setTextColor(value);
+              }}
+            />
+          </div>
+          <label className="flex flex-col gap-1">
+            <span className="text-fg-muted text-xs font-semibold">{strings.textSize}</span>
+            <select
+              name="textSize"
+              defaultValue={initial.textSize ?? "md"}
+              className={FIELD_CLASS}
+            >
+              <option value="sm">{strings.textSizeSm}</option>
+              <option value="md">{strings.textSizeMd}</option>
+              <option value="lg">{strings.textSizeLg}</option>
+            </select>
           </label>
         </div>
 

@@ -72,10 +72,10 @@ export function ProductsShowcase({ locale, messages, categories, highlights, cou
           <li key={category.id}>
             <Link
               href={category.href}
-              className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-all hover:-translate-y-1 hover:border-line-strong hover:shadow-lg"
+              className="block-theme-card block-theme-border group flex h-full flex-col overflow-hidden rounded-2xl border transition-all hover:-translate-y-1 hover:border-line-strong hover:shadow-lg"
             >
               {/* ภาพจริงของหมวด (จากคลัง) — ถอยไปใช้ภาพในโค้ดถ้ายังไม่มีข้อมูล */}
-              <span className="relative flex aspect-[4/3] w-full items-center justify-center bg-bg-subtle p-3 sm:aspect-auto sm:h-40 sm:p-4">
+              <span className="block-theme-product-media relative flex aspect-[4/3] w-full items-center justify-center p-3 sm:aspect-auto sm:h-40 sm:p-4">
                 <Image
                   src={category.image.src}
                   alt={category.imageAlt}
@@ -90,7 +90,7 @@ export function ProductsShowcase({ locale, messages, categories, highlights, cou
                 <span className="flex items-center gap-2">
                   <span
                     aria-hidden="true"
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-yellow text-accent-on-yellow"
+                    className="block-theme-accent-surface grid h-9 w-9 shrink-0 place-items-center rounded-lg"
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -140,7 +140,7 @@ export function ProductsShowcase({ locale, messages, categories, highlights, cou
             {highlights.map((product) => (
               <li key={product.id}>
                 <Link href={product.href} className="group block focus-visible:outline-offset-4">
-                  <span className="flex h-36 items-center justify-center rounded-xl bg-bg-subtle p-3">
+                  <span className="block-theme-product-media flex h-36 items-center justify-center rounded-xl p-3">
                     <Image
                       src={product.image.src}
                       alt={product.name}

@@ -32,6 +32,7 @@ export const adminChromePreset: Pick<Messages["admin"], keyof typeof thAdminChro
   chromePresetCountNavbar: "{items} items · {buttons} buttons",
   chromePresetCountFooter: "{groups} groups · {socials} socials",
   chromePresetCountMourning: "{images} images",
+  chromePresetCountTheme: "Site theme",
   chromePresetMourningOn: "notice on",
   chromePresetMourningOff: "notice off",
   chromePresetTooMany: "This part already has {max} sets — delete an unused one first",

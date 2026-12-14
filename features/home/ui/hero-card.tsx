@@ -14,7 +14,7 @@ import {
 import { HERO_CARD_CLOSE_MS, HERO_CARD_IMAGE } from "../hero-card";
 
 /**
- * การ์ดประกาศเล็ก ๆ แปะมุมขวาล่างของ hero หน้าแรก (ผู้ใช้ขอในรอบที่ 21)
+ * การ์ดประกาศเล็ก ๆ แปะมุมขวาบนของ hero หน้าแรก
  *
  * กติกาเดียวกับประกาศไว้อาลัย — ทำงานร่วมกับ `lib/hero-card.ts` + `lib/day-mute.ts`:
  *  - **CSS เป็นคนตัดสินว่าแสดงหรือไม่** (attribute บน <html> ที่สคริปต์ก่อน paint ตั้ง)
@@ -23,9 +23,7 @@ import { HERO_CARD_CLOSE_MS, HERO_CARD_IMAGE } from "../hero-card";
  *    (พรุ่งนี้กลับมาเอง) · ไม่ติ๊ก = ปิดเฉพาะรอบนี้
  *  - กดปิด: จดตัวเลือกทันที แล้วจางออก (HERO_CARD_CLOSE_MS) ค่อยซ่อน
  *
- * ผัง: จอเล็ก = การ์ดอยู่ในเนื้อเรื่องของ hero (ใต้ข้อความ/ปุ่ม) แนวอนุมานเป็นแถว
- *       จอใหญ่ (lg) = ลอยมุมขวาล่างของ hero เอียงเล็กน้อยเหมือนสติกเกอร์แปะบนภาพ
- *       ทำแบบนี้เพราะบนมือถือไม่มีที่ว่างพอจะวางการ์ดทับข้อความโดยไม่บังปุ่ม CTA
+ * ผัง: ทุกขนาดจอ = ลอยชิดขวาบนของภาพ hero เพื่อไม่บังใบหน้าหรือข้อความในภาพ
  *
  * ⚠️ **ห้าม return null ตามสถานะที่อ่านจาก DOM** — ตอนนี้ markup ถูก render ฝั่งเซิร์ฟเวอร์เสมอ
  * (ตัวที่ตัดสินคือ CSS) ถ้าเอา useSyncExternalStore มาใช้ตัดสินการ render จะเกิด 2 ปัญหา:
@@ -52,7 +50,7 @@ type HeroCardProps = {
   readonly href: string;
   readonly labels: HeroCardLabels;
   /**
-   * ภาพการ์ด (รอบที่ 200) — หลังบ้านตั้งได้ที่ `/admin/hero` → "การ์ดประกาศมุมขวาล่าง"
+   * ภาพการ์ด (รอบที่ 200) — หลังบ้านตั้งได้ที่ `/admin/hero` → "การ์ดประกาศมุมขวาบน"
    * ไม่ส่งมา = ใช้ค่าคงที่ในโค้ด (`HERO_CARD_IMAGE`) เหมือนเดิมเป๊ะ
    */
   readonly image?: { readonly src: string; readonly alt: string };
@@ -103,12 +101,7 @@ export function HeroCard({
   }, [isClosing]);
 
   return (
-    /*
-      ตำแหน่งมาจาก "ตัวครอบ" ใน hero.tsx (แปะบนภาพ มุมขวาล่าง) — ที่นี่ทำแค่
-      pointer-events ให้กดได้ (ตัวครอบปิดไว้เพื่อไม่บังการกดสไลด์) และยกการ์ดขึ้นชั้นบนสุด
-      ⚠️ การ์ดต้องเป็นตัวที่ CSS เปิด/ปิด (attribute อยู่ที่ aside ด้านใน) ไม่ใช่ตัวครอบ
-    */
-    <div className="pointer-events-auto relative z-20 max-w-sm lg:absolute lg:right-0 lg:bottom-0 lg:max-w-none">
+    <div className="pointer-events-auto relative z-20 max-w-sm lg:absolute lg:top-0 lg:right-0 lg:w-56 lg:max-w-none">
       <aside
         data-hero-card-panel=""
         data-closing={isClosing ? "" : undefined}

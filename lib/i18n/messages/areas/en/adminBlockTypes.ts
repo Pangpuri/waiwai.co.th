@@ -36,6 +36,7 @@ export const adminBlockTypes = {
   blockNewsExcerpts: "Show excerpt",
   blockNewsHint: "This block pulls the latest news from the system (image, date, excerpt) — nothing to type in. Cards link to that news item",
   blockMarketplaceEyebrow: "Eyebrow text",
+  blockMarketplaceCardTone: "Card frame colour",
   blockMarketplaceLinks: "Sales channels ({n}/{max})",
   blockAddMarketplaceLink: "Add channel",
   blockRemoveMarketplaceLink: "Remove this channel",

@@ -262,9 +262,16 @@ export type HeroSetting = {
   readonly intervalMs: number;
   /** กรอบภาพของการ์ด PR (รอบที่ 208) — 'auto' = ยืดหดตามสเกลภาพ */
   readonly prCardFrame: PrCardFrame;
+  /** เปิดแสดงป้าย PR บนหน้าแรก */
+  readonly showPrCard: boolean;
 };
 
-export const DEFAULT_HERO_SETTING: HeroSetting = { effect: "fade", intervalMs: 5000, prCardFrame: DEFAULT_PR_CARD_FRAME };
+export const DEFAULT_HERO_SETTING: HeroSetting = {
+  effect: "fade",
+  intervalMs: 5000,
+  prCardFrame: DEFAULT_PR_CARD_FRAME,
+  showPrCard: true,
+};
 
 export function isHeroEffect(value: string): value is HeroEffect {
   return (HERO_EFFECTS as readonly string[]).includes(value);
@@ -282,9 +289,11 @@ export function parseHeroSetting(raw: unknown): HeroSetting {
   const effect = typeof record["effect"] === "string" ? record["effect"] : "";
   const interval = record["intervalMs"] ?? record["interval_ms"];
   const frame = record["prCardFrame"] ?? record["pr_card_frame"] ?? record["imageFrame"];
+  const showPrCard = record["showPrCard"] ?? record["show_pr_card"];
   return {
     effect: isHeroEffect(effect) ? effect : DEFAULT_HERO_SETTING.effect,
     intervalMs: clampIntervalMs(typeof interval === "string" ? Number(interval) : interval),
     prCardFrame: frameOf(typeof frame === "string" ? frame : ""),
+    showPrCard: showPrCard !== false && showPrCard !== "false",
   };
 }

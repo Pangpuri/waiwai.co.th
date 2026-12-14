@@ -93,6 +93,7 @@ export default async function PreviewPage({
     nav: messages.admin.previewPartsNav,
     footer: messages.admin.previewPartsFooter,
     notice: messages.admin.previewPartsNotice,
+    theme: messages.admin.previewPartsTheme,
   };
   /* หัวเว็บฉบับเผยแพร่ = ค่าเริ่มต้นในพรีวิว (จากนั้นอัปเดตสด ๆ ด้วย postMessage) */
   const navbarConfig = await loadNavbarConfig(lang);
@@ -135,10 +136,11 @@ export default async function PreviewPage({
         }
       />
       {/*
-        แถบเมนูสดใช้เฉพาะเมื่อพรีวิว "ทั้งหน้า" (ไม่มี parts) หรือโหมดเฉพาะแถบเมนู
+        แถบเมนูสดใช้เฉพาะเมื่อพรีวิว "ทั้งหน้า" (ไม่มี parts) หรือโหมดเฉพาะแถบเมนู/ธีม
         ⚠️ โหมด content = ไม่ต้องเห็นส่วนกลางเลย (รอบที่ 182) · โหมด footer/notice ก็ไม่ต้องเห็น
+        ⚠️ โหมด theme = เห็นทั้งหน้า (หัวเว็บสด + เนื้อหา + ท้ายเว็บของ layout) แต่ซ่อนป้ายประกาศ
       */}
-      {requestedParts === null || requestedParts === "nav" ? (
+      {requestedParts === null || requestedParts === "nav" || requestedParts === "theme" ? (
         <SiteHeaderLive locale={lang} messages={messages} initial={navbarConfig} />
       ) : null}
       {requestedParts === "footer" ? <SiteFooterLive locale={lang} messages={messages} initial={footerConfig} /> : null}

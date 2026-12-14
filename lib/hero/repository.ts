@@ -196,8 +196,8 @@ export async function trashHeroPageSlide(id: string, actor: string): Promise<boo
 export async function loadHeroSetting(): Promise<HeroSetting> {
   if (!isDatabaseConfigured()) return DEFAULT_HERO_SETTING;
   try {
-    const result = await readQuery<{ effect: string; interval_ms: number; pr_card_frame: string }>(
-      "select effect, interval_ms, pr_card_frame from hero_setting where id = 'default'",
+    const result = await readQuery<{ effect: string; interval_ms: number; pr_card_frame: string; show_pr_card: boolean }>(
+      "select effect, interval_ms, pr_card_frame, show_pr_card from hero_setting where id = 'default'",
     );
     const row = result.rows[0];
     /* กรอบการ์ด PR (รอบที่ 208) — เก็บที่ตารางเดียวกับเอฟเฟคสไลด์ */
@@ -214,12 +214,12 @@ export async function loadHeroSetting(): Promise<HeroSetting> {
  * บันทึก **เฉพาะ "กรอบภาพการ์ด PR"** (รอบที่ 208) — ไม่แตะเอฟเฟค/ความเร็วของสไลด์
  * ประตูอยู่ที่ SQL: `update … where id = 'default'` (แถวเดียวของฮีโร่)
  */
-export async function saveHeroCardFrame(frame: PrCardFrame, actor: string): Promise<boolean> {
+export async function saveHeroCardSettings(frame: PrCardFrame, showPrCard: boolean, actor: string): Promise<boolean> {
   if (!isDatabaseConfigured()) return false;
   try {
     const result = await getPool().query(
-      `update hero_setting set pr_card_frame = $1, updated_at = now(), updated_by = $2 where id = 'default'`,
-      [frame, actor],
+      `update hero_setting set pr_card_frame = $1, show_pr_card = $2, updated_at = now(), updated_by = $3 where id = 'default'`,
+      [frame, showPrCard, actor],
     );
     return (result.rowCount ?? 0) > 0;
   } catch {

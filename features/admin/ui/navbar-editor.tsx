@@ -5,22 +5,36 @@ import { useActionState, useEffect, useState } from "react";
 import { publishNavbarAction, saveNavbarDraftAction } from "@/app/admin/builder/navbar/actions";
 import { INITIAL_BUILDER_STATE, type BuilderState } from "@/features/admin/builder-state";
 import { AdminToast } from "@/features/admin/ui/admin-toast";
+import { ColorSwatchSelect } from "@/features/admin/ui/color-swatch-select";
+import { useAdminSiteTheme } from "@/features/admin/ui/site-theme-provider";
 import { ImageDrop } from "@/features/admin/ui/image-drop";
 import { latestVersionOf } from "@/lib/blocks/version";
 import { toggleOpenId } from "@/lib/chrome/accordion";
 import {
   MAX_NAV_BUTTONS,
   MAX_NAV_ITEMS,
-  NAVBAR_BACKGROUNDS,
+  MAX_TOPBAR_LINK_LABEL_LENGTH,
+  MAX_TOPBAR_MESSAGE_LENGTH,
+  navbarBackgroundChoices,
+  textSurfaceForNavbarBackground,
   NAVBAR_BUTTON_POSITIONS,
   NAVBAR_BUTTON_TONES,
   NAVBAR_HEIGHTS,
   NAV_ICON_KEYS,
+  topbarBackgroundChoices,
   navbarErrorsOf,
   validateNavbarConfig,
   type NavbarConfig,
   type NavbarItem,
 } from "@/lib/chrome/navbar";
+import {
+  isThemeTextColor,
+  paletteValueForSelection,
+  safeThemeTextColor,
+  themeTextColorOptions,
+  THEME_TEXT_SIZES,
+  isThemeTextSize,
+} from "@/lib/chrome/theme";
 import { NavIcon } from "@/features/shell/ui/nav-icon";
 
 /**
@@ -47,10 +61,22 @@ type Props = {
 type NavbarStrings = {
   readonly navbarTitle: string;
   readonly navbarHint: string;
+  readonly navbarTopbarTitle: string;
+  readonly navbarTopbarHint: string;
+  readonly navbarTopbarEnabled: string;
+  readonly navbarTopbarMessageTh: string;
+  readonly navbarTopbarMessageEn: string;
+  readonly navbarTopbarLinkLabelTh: string;
+  readonly navbarTopbarLinkLabelEn: string;
+  readonly navbarTopbarHref: string;
+  readonly navbarTopbarBackground: string;
   readonly navbarLogo: string;
   readonly navbarLogoSize: string;
   readonly navbarNoLogo: string;
   readonly navbarBackground: string;
+  readonly navbarTextColor: string;
+  readonly navbarTextColorAuto: string;
+  readonly navbarTextSize: string;
   readonly navbarHeight: string;
   readonly navbarItems: string;
   readonly navbarAddItem: string;
@@ -82,10 +108,22 @@ function asStrings(raw: Props["strings"]): NavbarStrings {
   return {
     navbarTitle: str(raw["navbarTitle"]),
     navbarHint: str(raw["navbarHint"]),
+    navbarTopbarTitle: str(raw["navbarTopbarTitle"]),
+    navbarTopbarHint: str(raw["navbarTopbarHint"]),
+    navbarTopbarEnabled: str(raw["navbarTopbarEnabled"]),
+    navbarTopbarMessageTh: str(raw["navbarTopbarMessageTh"]),
+    navbarTopbarMessageEn: str(raw["navbarTopbarMessageEn"]),
+    navbarTopbarLinkLabelTh: str(raw["navbarTopbarLinkLabelTh"]),
+    navbarTopbarLinkLabelEn: str(raw["navbarTopbarLinkLabelEn"]),
+    navbarTopbarHref: str(raw["navbarTopbarHref"]),
+    navbarTopbarBackground: str(raw["navbarTopbarBackground"]),
     navbarLogo: str(raw["navbarLogo"]),
     navbarLogoSize: str(raw["navbarLogoSize"]),
     navbarNoLogo: str(raw["navbarNoLogo"]),
     navbarBackground: str(raw["navbarBackground"]),
+    navbarTextColor: str(raw["navbarTextColor"]),
+    navbarTextColorAuto: str(raw["navbarTextColorAuto"]),
+    navbarTextSize: str(raw["navbarTextSize"]),
     navbarHeight: str(raw["navbarHeight"]),
     navbarItems: str(raw["navbarItems"]),
     navbarAddItem: str(raw["navbarAddItem"]),
@@ -123,7 +161,15 @@ export function NavbarEditor({
   strings: rawStrings,
 }: Props) {
   const strings = asStrings(rawStrings);
+  const { themeConfig } = useAdminSiteTheme();
+  const navbarBackgroundOptions = navbarBackgroundChoices(themeConfig.siteTheme);
+  const topbarBackgroundOptions = topbarBackgroundChoices(themeConfig.siteTheme);
   const [config, setConfig] = useState<NavbarConfig>(initial);
+  const textColorOptions = themeTextColorOptions(
+    themeConfig.siteTheme,
+    textSurfaceForNavbarBackground(config.background),
+    strings.navbarTextColorAuto,
+  );
   /*
     Accordion (รอบที่ 319) — เปิดได้ทีละรายการทั้งลิสต์เมนูและลิสต์ปุ่ม
     ค่าเริ่มต้น = เปิดรายการแรก (ถ้ามี) เพื่อให้เห็นฟิลด์ทันทีโดยไม่ต้องเดาว่าต้องกดตรงไหน
@@ -140,6 +186,8 @@ export function NavbarEditor({
   const errors = navbarErrorsOf(issues);
 
   const update = (next: NavbarConfig) => setConfig(next);
+  const setTopbar = (patch: Partial<NavbarConfig["topbar"]>) =>
+    update({ ...config, topbar: { ...config.topbar, ...patch } });
   const payload = JSON.stringify(config);
 
   /*
@@ -227,6 +275,90 @@ export function NavbarEditor({
     <div className="flex min-w-0 flex-col gap-3">
       <p className="text-fg-muted text-xs">{strings.navbarHint}</p>
 
+      {/* ── แถบประกาศบนสุด ── */}
+      <div className="border-line bg-surface-raised flex flex-col gap-2 rounded-lg border p-2">
+        <div>
+          <p className="text-fg text-xs font-semibold">{strings.navbarTopbarTitle}</p>
+          <p className="text-fg-muted mt-0.5 text-[11px]">{strings.navbarTopbarHint}</p>
+        </div>
+
+        <label className="text-fg flex items-center gap-2 text-xs">
+          <input
+            type="checkbox"
+            checked={config.topbar.enabled}
+            onChange={(event) => setTopbar({ enabled: event.target.checked })}
+            className="accent-brand-red h-4 w-4"
+          />
+          <span>{strings.navbarTopbarEnabled}</span>
+        </label>
+
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="flex flex-col gap-1">
+            <span className={LABEL_CLASS}>{strings.navbarTopbarMessageTh}</span>
+            <input
+              type="text"
+              value={config.topbar.message.th}
+              maxLength={MAX_TOPBAR_MESSAGE_LENGTH}
+              onChange={(event) => setTopbar({ message: { ...config.topbar.message, th: event.target.value } })}
+              className={FIELD_CLASS}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className={LABEL_CLASS}>{strings.navbarTopbarMessageEn}</span>
+            <input
+              type="text"
+              value={config.topbar.message.en}
+              maxLength={MAX_TOPBAR_MESSAGE_LENGTH}
+              onChange={(event) => setTopbar({ message: { ...config.topbar.message, en: event.target.value } })}
+              className={FIELD_CLASS}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className={LABEL_CLASS}>{strings.navbarTopbarLinkLabelTh}</span>
+            <input
+              type="text"
+              value={config.topbar.linkLabel.th}
+              maxLength={MAX_TOPBAR_LINK_LABEL_LENGTH}
+              onChange={(event) => setTopbar({ linkLabel: { ...config.topbar.linkLabel, th: event.target.value } })}
+              className={FIELD_CLASS}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className={LABEL_CLASS}>{strings.navbarTopbarLinkLabelEn}</span>
+            <input
+              type="text"
+              value={config.topbar.linkLabel.en}
+              maxLength={MAX_TOPBAR_LINK_LABEL_LENGTH}
+              onChange={(event) => setTopbar({ linkLabel: { ...config.topbar.linkLabel, en: event.target.value } })}
+              className={FIELD_CLASS}
+            />
+          </label>
+          <label className="flex flex-col gap-1 sm:col-span-2">
+            <span className={LABEL_CLASS}>{strings.navbarTopbarHref}</span>
+            <input
+              type="text"
+              value={config.topbar.href}
+              onChange={(event) => setTopbar({ href: event.target.value })}
+              className={FIELD_CLASS}
+            />
+          </label>
+          <div className="sm:col-span-2">
+            <ColorSwatchSelect
+              id="navbar-topbar-background"
+              label={strings.navbarTopbarBackground}
+              options={topbarBackgroundOptions}
+              value={paletteValueForSelection(config.topbar.background, {
+                brand: "palette-1",
+                yellow: "palette-3",
+                cream: "palette-4",
+                surface: "palette-6",
+              })}
+              onChange={(value) => setTopbar({ background: value as NavbarConfig["topbar"]["background"] })}
+            />
+          </div>
+        </div>
+      </div>
+
       {/* ── โลโก้ ── */}
       <div className="flex flex-col gap-1">
         <p className="text-fg text-xs font-semibold">{strings.navbarLogo}</p>
@@ -256,16 +388,57 @@ export function NavbarEditor({
 
       {/* ── สไตล์ ── */}
       <div className="grid gap-2 sm:grid-cols-2">
+        <div>
+          <ColorSwatchSelect
+            id="navbar-background"
+            label={strings.navbarBackground}
+            options={navbarBackgroundOptions}
+            value={paletteValueForSelection(config.background, {
+              brand: "palette-1",
+              cream: "palette-4",
+              surface: "palette-6",
+            })}
+            onChange={(value) => {
+              const background = value as NavbarConfig["background"];
+              update({
+                ...config,
+                background,
+                textColor: safeThemeTextColor(
+                  themeConfig.siteTheme,
+                  textSurfaceForNavbarBackground(background),
+                  config.textColor,
+                ),
+              });
+            }}
+          />
+        </div>
+
+        <ColorSwatchSelect
+          id="navbar-text-color"
+          label={strings.navbarTextColor}
+          options={textColorOptions}
+          value={safeThemeTextColor(
+            themeConfig.siteTheme,
+            textSurfaceForNavbarBackground(config.background),
+            config.textColor,
+          )}
+          onChange={(value) => {
+            if (isThemeTextColor(value)) update({ ...config, textColor: value });
+          }}
+        />
+
         <label className="flex flex-col gap-1">
-          <span className={LABEL_CLASS}>{strings.navbarBackground}</span>
+          <span className={LABEL_CLASS}>{strings.navbarTextSize}</span>
           <select
-            value={config.background}
-            onChange={(event) => update({ ...config, background: event.target.value as NavbarConfig["background"] })}
+            value={config.textSize ?? "md"}
+            onChange={(event) => {
+              if (isThemeTextSize(event.target.value)) update({ ...config, textSize: event.target.value });
+            }}
             className={FIELD_CLASS}
           >
-            {NAVBAR_BACKGROUNDS.map((entry) => (
-              <option key={entry.value} value={entry.value}>
-                {entry.label}
+            {THEME_TEXT_SIZES.map((size) => (
+              <option key={size} value={size}>
+                {size === "sm" ? strings.sizeSm : size === "lg" ? strings.sizeLg : strings.sizeMd}
               </option>
             ))}
           </select>

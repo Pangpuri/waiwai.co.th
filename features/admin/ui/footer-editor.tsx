@@ -5,11 +5,14 @@ import { useActionState, useEffect, useState } from "react";
 import { publishFooterAction, saveFooterDraftAction } from "@/app/admin/builder/footer/actions";
 import { INITIAL_BUILDER_STATE } from "@/features/admin/builder-state";
 import { AdminToast } from "@/features/admin/ui/admin-toast";
+import { ColorSwatchSelect } from "@/features/admin/ui/color-swatch-select";
+import { useAdminSiteTheme } from "@/features/admin/ui/site-theme-provider";
 import { ImageDrop } from "@/features/admin/ui/image-drop";
 import { NavIcon } from "@/features/shell/ui/nav-icon";
 import { latestVersionOf } from "@/lib/blocks/version";
 import {
-  FOOTER_BACKGROUNDS,
+  footerBackgroundChoices,
+  textSurfaceForFooterBackground,
   MAX_FOOTER_GROUPS,
   MAX_FOOTER_LABEL_LENGTH,
   MAX_FOOTER_LINKS,
@@ -20,6 +23,14 @@ import {
   type FooterConfig,
   type FooterGroup,
 } from "@/lib/chrome/footer";
+import {
+  isThemeTextColor,
+  isThemeTextSize,
+  paletteValueForSelection,
+  safeThemeTextColor,
+  themeTextColorOptions,
+  THEME_TEXT_SIZES,
+} from "@/lib/chrome/theme";
 import { NAV_ICON_KEYS } from "@/lib/chrome/navbar";
 
 /**
@@ -48,6 +59,9 @@ type Strings = {
   readonly footerSocialLabel: string;
   readonly footerRights: string;
   readonly footerBackground: string;
+  readonly footerTextColor: string;
+  readonly footerTextColorAuto: string;
+  readonly footerTextSize: string;
   /* รอบที่ 311 — ช่องภาษาอังกฤษ */
   readonly footerLangTh: string;
   readonly footerLangEn: string;
@@ -91,7 +105,14 @@ export function FooterEditor({
   readonly publishedAt: string | null;
   readonly strings: Strings;
 }) {
+  const { themeConfig } = useAdminSiteTheme();
+  const backgroundOptions = footerBackgroundChoices(themeConfig.siteTheme);
   const [config, setConfig] = useState<FooterConfig>(initial);
+  const textColorOptions = themeTextColorOptions(
+    themeConfig.siteTheme,
+    textSurfaceForFooterBackground(config.background),
+    strings.footerTextColorAuto,
+  );
   const [draftState, draftAction, draftPending] = useActionState(saveFooterDraftAction, INITIAL_BUILDER_STATE);
   const [publishState, publishAction, publishPending] = useActionState(publishFooterAction, INITIAL_BUILDER_STATE);
   const effectiveVersion = latestVersionOf([draftVersion, draftState.draftVersion, publishState.draftVersion]);
@@ -240,16 +261,55 @@ export function FooterEditor({
           </label>
         </div>
 
+        <ColorSwatchSelect
+          id="footer-background"
+          label={strings.footerBackground}
+          options={backgroundOptions}
+          value={paletteValueForSelection(config.background, {
+            brand: "palette-1",
+            cream: "palette-4",
+            surface: "palette-6",
+          })}
+          onChange={(value) => {
+            const background = value as FooterConfig["background"];
+            setConfig({
+              ...config,
+              background,
+              textColor: safeThemeTextColor(
+                themeConfig.siteTheme,
+                textSurfaceForFooterBackground(background),
+                config.textColor,
+              ),
+            });
+          }}
+        />
+
+        <ColorSwatchSelect
+          id="footer-text-color"
+          label={strings.footerTextColor}
+          options={textColorOptions}
+          value={safeThemeTextColor(
+            themeConfig.siteTheme,
+            textSurfaceForFooterBackground(config.background),
+            config.textColor,
+          )}
+          onChange={(value) => {
+            if (isThemeTextColor(value)) setConfig({ ...config, textColor: value });
+          }}
+        />
+
         <label className="flex flex-col gap-1">
-          <span className={LABEL_CLASS}>{strings.footerBackground}</span>
+          <span className={LABEL_CLASS}>{strings.footerTextSize}</span>
           <select
-            value={config.background}
-            onChange={(event) => setConfig({ ...config, background: event.target.value as FooterConfig["background"] })}
+            value={config.textSize ?? "md"}
+            onChange={(event) => {
+              if (isThemeTextSize(event.target.value)) setConfig({ ...config, textSize: event.target.value });
+            }}
             className={FIELD_CLASS}
           >
-            {FOOTER_BACKGROUNDS.map((entry) => (
-              <option key={entry.value} value={entry.value}>
-                {entry.label}
+            {THEME_TEXT_SIZES.map((size) => (
+              <option key={size} value={size}>
+                {size === "sm" ? strings.sizeSm : size === "lg" ? strings.sizeLg : strings.sizeMd}
               </option>
             ))}
           </select>

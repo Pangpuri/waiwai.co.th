@@ -9,6 +9,7 @@ import { ProductCategoryCard } from "@/features/products/ui/category-card";
 import { Breadcrumb } from "@/features/shell/ui/breadcrumb";
 import { buildAlternates, isLocale, localePath } from "@/lib/i18n/config";
 import { getMessages, getMessagesFor } from "@/lib/i18n/dictionaries";
+import { pageHeaderStyle } from "@/lib/page-copy/model";
 import { loadPageSeo } from "@/lib/pages/repository";
 import { mergeSiteCategories, siteCategoryName } from "@/lib/products/categories";
 import { loadProductsPageCopy } from "@/lib/products/page-copy";
@@ -71,6 +72,7 @@ export default async function ProductsPage({ params }: PageProps<"/[lang]/produc
   const eyebrow = resolveNotice(pageCopy.eyebrow, lang, m.eyebrow);
   const title = resolveNotice(pageCopy.title, lang, m.title);
   const intro = resolveNotice(pageCopy.intro, lang, m.intro);
+  const header = pageHeaderStyle(pageCopy.background, pageCopy.textColor, pageCopy.textSize);
 
   /*
     ── หมวดที่แสดงบนหน้านี้มาจากไหน (รอบที่ 264 · มติ D25) ──────────────────────────
@@ -90,7 +92,7 @@ export default async function ProductsPage({ params }: PageProps<"/[lang]/produc
 
   return (
     <>
-      <section className="border-b border-line bg-bg-subtle">
+      <section className={header.sectionClass}>
         <div className="container-site py-12 lg:py-16">
           <Breadcrumb
             ariaLabel={messages.a11y.breadcrumb}
@@ -100,16 +102,16 @@ export default async function ProductsPage({ params }: PageProps<"/[lang]/produc
             ]}
           />
 
-          <p className="mt-8 inline-flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-accent uppercase">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-red" />
+          <p className={`mt-8 inline-flex items-center gap-2 text-xs font-bold tracking-[0.18em] uppercase ${header.eyebrowClass}`}>
+            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${header.dotClass}`} />
             {eyebrow}
           </p>
 
-          <h1 className="mt-4 max-w-3xl font-display text-4xl leading-[1.12] font-extrabold tracking-tight text-fg sm:text-5xl">
+          <h1 className={`mt-4 max-w-3xl font-display text-4xl leading-[1.12] font-extrabold tracking-tight sm:text-5xl ${header.titleClass}`}>
             {title}
           </h1>
 
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-fg-muted sm:text-lg">
+          <p className={`mt-5 max-w-2xl text-base leading-relaxed sm:text-lg ${header.introClass}`}>
             {intro}
           </p>
 

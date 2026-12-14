@@ -44,6 +44,7 @@ import { adminInbox } from "./areas/en/adminInbox.ts";
 import { adminAnalytics } from "./areas/en/adminAnalytics.ts";
 import { adminAccount } from "./areas/en/adminAccount.ts";
 import { adminManual } from "./areas/en/adminManual.ts";
+import { adminTheme } from "./areas/en/adminTheme.ts";
 
 /**
  * English dictionary.
@@ -90,6 +91,7 @@ export const en: Messages = {
   adminCareers: enAdminCareers,
   adminCategories: enAdminCategories,
   adminManual,
+  adminTheme,
   admin: {
     ...admin,
     ...adminMedia,

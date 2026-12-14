@@ -8,6 +8,15 @@ import type {
   BlockWidth,
   PageLayout,
 } from "@/lib/blocks/types";
+import { BASE_PALETTE } from "@/lib/blocks/palette";
+import { BLOCK_THEME_CLASSES } from "@/lib/blocks/theme-colors";
+import {
+  isThemePaletteSlot,
+  themePaletteOptions,
+  type SiteThemeId,
+  type ThemePaletteSlot,
+  type ThemeTextSurface,
+} from "@/lib/chrome/theme";
 
 /**
  * แปลง "พรีเซ็ตของแบรนด์" → คลาสของธีม (token เท่านั้น)
@@ -27,11 +36,36 @@ import type {
  */
 const BACKGROUND: Record<BlockBackground, string> = {
   none: "",
-  cream: "bg-bg-cream",
-  subtle: "bg-bg-muted",
-  white: "bg-surface",
-  brand: "bg-brand-red/10",
+  red: "block-palette-red",
+  brand: "block-palette-brand",
+  yellow: "block-palette-yellow",
+  cream: "block-palette-cream",
+  subtle: "block-palette-subtle",
+  white: "block-palette-white",
+  "palette-1": "block-theme-palette-1",
+  "palette-2": "block-theme-palette-2",
+  "palette-3": "block-theme-palette-3",
+  "palette-4": "block-theme-palette-4",
+  "palette-5": "block-theme-palette-5",
+  "palette-6": "block-theme-palette-6",
+  theme: BLOCK_THEME_CLASSES.surface,
 };
+
+const LEGACY_BACKGROUND_SLOTS: Readonly<Record<string, ThemePaletteSlot>> = {
+  red: "palette-1",
+  brand: "palette-2",
+  yellow: "palette-3",
+  cream: "palette-4",
+  subtle: "palette-5",
+  white: "palette-6",
+};
+
+export function textSurfaceForBlockBackground(background: BlockBackground): ThemeTextSurface {
+  if (background === "none") return null;
+  if (background === "theme") return "theme";
+  if (isThemePaletteSlot(background)) return background;
+  return LEGACY_BACKGROUND_SLOTS[background] ?? null;
+}
 
 const SPACING: Record<BlockSpacing, string> = {
   none: "",
@@ -145,11 +179,9 @@ export const STYLE_CHOICES = {
     { value: "lg", label: "มาก" },
   ],
   background: [
-    { value: "none", label: "โปร่ง (ไม่มีพื้น)" },
-    { value: "cream", label: "ครีม" },
-    { value: "subtle", label: "เทาอ่อน" },
-    { value: "white", label: "ขาว" },
-    { value: "brand", label: "แดงอ่อน" },
+    { value: "none", label: "โปร่ง (ไม่มีพื้น)", swatchClass: "site-color-swatch-none" },
+    ...BASE_PALETTE.map((entry) => ({ value: entry.id, label: entry.label, swatchClass: entry.swatchClass })),
+    { value: "theme", label: "ตามธีมเว็บ", swatchClass: "site-theme-surface" },
   ],
   size: [
     { value: "sm", label: "เล็ก" },
@@ -166,6 +198,14 @@ export const STYLE_CHOICES = {
     { value: "full", label: "เต็มความกว้าง (12/12)" },
   ],
 } as const;
+
+export function blockBackgroundChoices(siteTheme: SiteThemeId) {
+  return [
+    { value: "none" as const, label: "โปร่ง (ไม่มีพื้น)", swatchClass: "site-color-swatch-none" },
+    ...themePaletteOptions(siteTheme),
+    { value: "theme" as const, label: "ตามธีมเว็บ", swatchClass: "site-theme-surface" },
+  ];
+}
 
 /* ── เลย์เอาต์ของทั้งหน้า (X1.8) ─────────────────────────────────────────────
  * เหตุผลที่รวมไว้ที่นี่: คลาสทั้งหมดต้องเป็น "พรีเซ็ตของแบรนด์" ⇒ ตรวจสอบได้ (ด่าน check:dark)

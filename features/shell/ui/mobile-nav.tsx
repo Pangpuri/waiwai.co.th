@@ -21,9 +21,20 @@ type MobileNavProps = {
   readonly buttons?: readonly NavbarButtonView[];
   /** true = หัวเว็บอยู่บนพื้นเข้ม/พื้นแดง (ปุ่มเปิดเมนูต้องเป็น on-brand) — รอบที่ 313 */
   readonly onDark?: boolean;
+  readonly textColorClass?: string;
+  readonly textSizeClass?: string;
 };
 
-export function MobileNav({ links, cta, labels, toggleLabel, buttons, onDark = false }: MobileNavProps) {
+export function MobileNav({
+  links,
+  cta,
+  labels,
+  toggleLabel,
+  buttons,
+  onDark = false,
+  textColorClass = "theme-text-auto",
+  textSizeClass = "theme-text-size-md",
+}: MobileNavProps) {
   const actionButtons: readonly { readonly id: string; readonly href: string; readonly label: string; readonly className: string; readonly icon: NavbarButtonView["icon"] }[] =
     buttons === undefined || buttons.length === 0
       ? [{ id: cta.id, href: cta.href, label: labels[cta.id] ?? cta.id, className: "bg-brand-red text-on-brand", icon: "none" }]
@@ -130,7 +141,7 @@ export function MobileNav({ links, cta, labels, toggleLabel, buttons, onDark = f
           open ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0",
         ].join(" ")}
       >
-        <ul className="container-site flex flex-col gap-1 py-4">
+        <ul className={`container-site flex flex-col gap-1 py-4 ${textSizeClass}`}>
           {links.map((link) => {
             const active = link.id === activeId;
             return (
@@ -143,6 +154,7 @@ export function MobileNav({ links, cta, labels, toggleLabel, buttons, onDark = f
                   className={[
                     "block rounded-xl px-4 py-3 text-base font-medium transition-colors",
                     active ? "bg-bg-subtle text-accent" : "text-fg hover:bg-bg-subtle",
+                    textColorClass,
                   ].join(" ")}
                 >
                   <span className="flex items-center gap-2">

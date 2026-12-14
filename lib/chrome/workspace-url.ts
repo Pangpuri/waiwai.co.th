@@ -18,7 +18,7 @@ import { searchParamText } from "@/lib/search/params";
 
 export const CHROME_WORKSPACE_PATH = "/admin/builder/chrome";
 
-export const CHROME_PARTS = ["navbar", "notice", "footer"] as const;
+export const CHROME_PARTS = ["navbar", "notice", "theme", "footer"] as const;
 export type ChromePart = (typeof CHROME_PARTS)[number];
 export const DEFAULT_CHROME_PART: ChromePart = "navbar";
 
@@ -49,6 +49,7 @@ export function isChromeMode(value: string): value is ChromeMode {
 export const PREVIEW_PART_OF: Readonly<Record<ChromePart, string>> = {
   navbar: "nav",
   notice: "notice",
+  theme: "theme",
   footer: "footer",
 };
 

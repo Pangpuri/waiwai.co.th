@@ -306,7 +306,7 @@ export default async function ProductCategoryPage({
 
   return (
     <>
-      <section className="border-b border-line bg-bg-subtle">
+      <section className="site-theme-palette-5 border-b border-line">
         <div className="container-site py-12 lg:py-16">
           <Breadcrumb
             ariaLabel={messages.a11y.breadcrumb}
@@ -339,7 +339,7 @@ export default async function ProductCategoryPage({
               width={heroImage.width}
               height={heroImage.height}
               sizes="300px"
-              className="h-auto w-60 max-w-full"
+              className="block-theme-product-media h-auto w-60 max-w-full rounded-2xl p-4"
             />
           )}
 

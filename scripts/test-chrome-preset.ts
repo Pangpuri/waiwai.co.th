@@ -20,6 +20,7 @@ import {
   parseChromePresetPayload,
   validateChromePresetConfig,
 } from "@/lib/chrome/presets";
+import { THEME_PAGE_KEY } from "@/lib/chrome/theme";
 import { MOURNING_PAGE_KEY, defaultMourningConfig } from "@/lib/mourning/config";
 import {
   CHROME_WORKSPACE_PATH,
@@ -59,12 +60,17 @@ function sourceOf(relativePath: string): string {
 
 /* ── 1) ชนิดของส่วน ─────────────────────────────────────────────────────────── */
 
-test("chrome-preset: มีสามส่วนตามที่ผู้ใช้สั่ง และค่าขยะไม่ผ่าน", () => {
-  assert.deepEqual([...CHROME_PRESET_KINDS], ["navbar", "footer", "mourning"], "สามส่วน: แถบเมนู · ท้ายเว็บ · ป้ายประกาศ");
+test("chrome-preset: มีสี่ส่วน (แถบเมนู · ท้ายเว็บ · ป้ายประกาศ · สีธีมเว็บ) และค่าขยะไม่ผ่าน", () => {
+  assert.deepEqual(
+    [...CHROME_PRESET_KINDS],
+    ["navbar", "footer", "mourning", "theme"],
+    "สี่ส่วน: แถบเมนู · ท้ายเว็บ · ป้ายประกาศ · สีธีมเว็บ",
+  );
 
   assert.equal(isChromePresetKind("navbar"), true);
   assert.equal(isChromePresetKind("footer"), true);
   assert.equal(isChromePresetKind("mourning"), true);
+  assert.equal(isChromePresetKind("theme"), true);
 
   for (const bad of ["", "page", "navbar; drop table chrome_preset", "NAVBAR", "home"]) {
     assert.equal(isChromePresetKind(bad), false, `"${bad}" ต้องไม่ผ่าน`);
@@ -75,6 +81,7 @@ test("chrome-preset: คีย์ของแถวในฐานข้อม�
   assert.equal(chromePresetPageKey("navbar"), NAVBAR_PAGE_KEY);
   assert.equal(chromePresetPageKey("footer"), FOOTER_PAGE_KEY);
   assert.equal(chromePresetPageKey("mourning"), MOURNING_PAGE_KEY);
+  assert.equal(chromePresetPageKey("theme"), THEME_PAGE_KEY);
 
   const keys = CHROME_PRESET_KINDS.map((kind) => chromePresetPageKey(kind));
   assert.equal(new Set(keys).size, keys.length, "แต่ละส่วนต้องคนละคีย์ (ไม่ทับกัน)");
@@ -231,11 +238,17 @@ test("chrome-preset: แผงที่เรนเดอร์ฝั่งเ�
   assert.ok(panel.includes("preset-actions"), "ต้องเรียกผ่าน Server Action เท่านั้น");
 });
 
-test("chrome-preset: หน้าจอแสดงครบทั้งสามส่วน (ของเก่า/ของใหม่/พรีเซ็ต)", () => {
+test("chrome-preset: หน้าจอแสดงครบทั้งสี่ส่วน (ของเก่า/ของใหม่/พรีเซ็ต)", () => {
   const page = sourceOf("app/admin/builder/chrome/page.tsx");
 
   assert.ok(page.includes("listChromePresets("), "หน้าจอต้องอ่านคลังชุด");
-  assert.ok(page.includes('kind="navbar"') && page.includes('kind="footer"') && page.includes('kind="mourning"'), "ต้องมีสามช่อง");
+  assert.ok(
+    page.includes('kind="navbar"') &&
+      page.includes('kind="footer"') &&
+      page.includes('kind="mourning"') &&
+      page.includes('kind="theme"'),
+    "ต้องมีสี่ช่อง",
+  );
   assert.ok(page.includes("chromePresetSourcePublished"), "ต้องเลือกเก็บจากของเก่า (ฉบับเผยแพร่) ได้");
   assert.ok(page.includes("chromePresetSourceDraft"), "ต้องเลือกเก็บจากของใหม่ (ฉบับร่าง) ได้");
   assert.ok(page.includes("MAX_CHROME_PRESETS_PER_KIND"), "เพดานต้องมาจากค่ากลาง");
@@ -259,6 +272,11 @@ test("chrome-preset: migration ใหม่ idempotent และมี guard ค
   assert.ok(migration.includes("unique index if not exists chrome_preset_kind_name_key"), "ชื่อซ้ำในชนิดเดียวกันต้องชนกันได้");
   assert.ok(migration.includes("(kind, lower(name))"), "ต้องไม่สนตัวพิมพ์");
   assert.ok(migration.includes("deleted_at"), "ต้องเข้ากับถังขยะกลาง");
+
+  /* migration 0057: ขยาย kind ให้ “สีธีมเว็บ” แบบ idempotent */
+  const themeMigration = sourceOf("db/migrations/0057-chrome-preset-theme.sql");
+  assert.ok(themeMigration.includes("drop constraint if exists chrome_preset_kind_check"));
+  assert.ok(themeMigration.includes("check (kind in ('navbar', 'footer', 'mourning', 'theme'))"));
 });
 
 /* ── 6) ปิดหนี้รอบที่ 81: "ภาพถูกใช้ที่ไหน" ต้องเห็นพรีเซ็ตของส่วนกลางด้วย ──────── */

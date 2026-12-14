@@ -22,7 +22,7 @@ import {
 import { COOKIE_CONSENT_INIT_SCRIPT } from "@/lib/cookie-consent";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
 import { HERO_CARD_INIT_SCRIPT } from "@/lib/hero-card";
-import { loadFooterConfig, loadNavbarConfig } from "@/lib/chrome/loader";
+import { loadFooterConfig, loadNavbarConfig, loadThemeConfig } from "@/lib/chrome/loader";
 import { loadSiteSettings } from "@/lib/site-settings/loader";
 import { siteNameFor } from "@/lib/site-settings/model";
 import { loadMourningNotice } from "@/lib/mourning/loader";
@@ -131,11 +131,16 @@ export default async function LocaleLayout({
   const navbarConfig = await loadNavbarConfig(chromeLocale);
   /* ท้ายเว็บจากหลังบ้าน — null = ใช้ของเดิมในโค้ด (W3) */
   const footerConfig = await loadFooterConfig(chromeLocale);
+  /* สีธีมเว็บ (แยกจากป้ายประกาศ) — ระดับความซีดของทุกหน้า */
+  const themeConfig = await loadThemeConfig();
 
   return (
     <html
       lang={LOCALE_HTML_LANG[chromeLocale]}
       className={`${headingFont.variable} ${bodyFont.variable}`}
+      /* สีธีมเว็บ: ระดับความซีด 3 ระดับจากเมนู “สีธีมเว็บ” (CSS อยู่ที่ app/globals.css) */
+      data-site-dim={themeConfig.dimLevel === "off" ? undefined : themeConfig.dimLevel}
+      data-site-theme={themeConfig.siteTheme}
       // สคริปต์ด้านล่างแก้คลาสบน <html> ก่อน hydrate จึงต้องปิดคำเตือนนี้
       suppressHydrationWarning
     >
@@ -167,13 +172,25 @@ export default async function LocaleLayout({
           ⚠️ รอบที่ 56: ติดธง `data-layout-header` ที่ตัว <header> เอง (ไม่ห่อ div)
           เพราะการห่อ div ทำให้ `position: sticky` ของหัวเว็บหลุด (มันจะติดอยู่แค่ในกรอบ div นั้น)
         */}
-        <SiteHeader locale={chromeLocale} messages={messages} navbar={navbarConfig} layoutHeader />
+        <SiteHeader
+          locale={chromeLocale}
+          messages={messages}
+          navbar={navbarConfig}
+          siteTheme={themeConfig.siteTheme}
+          layoutHeader
+        />
 
         <main id="main" className="flex-1">
           {children}
         </main>
 
-        <SiteFooter locale={chromeLocale} messages={messages} footer={footerConfig} layoutFooter />
+        <SiteFooter
+          locale={chromeLocale}
+          messages={messages}
+          footer={footerConfig}
+          siteTheme={themeConfig.siteTheme}
+          layoutFooter
+        />
 
         <CookieBanner
           policyHref={localePath(chromeLocale, "/cookie-policy")}
@@ -186,6 +203,10 @@ export default async function LocaleLayout({
             policyLink: messages.cookie.policyLink,
           }}
         />
+
+        {/* ฟิลเตอร์สีจืดทั้งเว็บ — ระดับจาก “สีธีมเว็บ” ในส่วนกลางของเว็บ · pointer-events ปิดไว้
+            ⇒ กดใช้งานเว็บได้ปกติ และป๊อปอัพไว้อาลัย (z-60) ยังอยู่เหนือฟิลเตอร์ (z-55) */}
+        {themeConfig.dimLevel === "off" ? null : <div data-site-dim-overlay="" aria-hidden="true" />}
 
         {/* ประกาศไว้อาลัย — ค่ามาจากหลังบ้าน (แก้ได้เอง) โดยมีค่าเริ่มต้นในโค้ด/พจนานุกรมเป็น fallback
             ⇒ ถ้าฐานข้อมูลว่างหรือยังไม่ตั้งค่า หน้าเว็บทำงานเหมือนเดิมเป๊ะ (ดู lib/mourning/loader.ts) */}

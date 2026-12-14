@@ -18,6 +18,7 @@ import {
   seedMarketplaceItems,
   setBlockVisibility,
   setCardText,
+  setMarketplaceCardTone,
   setMarketplaceLinkHref,
   setMarketplaceLinkLabel,
 } from "@/lib/blocks/edit";
@@ -145,7 +146,7 @@ test("style: ทุกคลาสที่สร้างมาจาก token 
 
 test("style: พรีเซ็ตเดียวกันให้คลาสเดิมเสมอ (ผลซ้ำได้) และค่าเริ่มต้นคือชุดว่าง", () => {
   assert.equal(shellClass(style()), "py-10", "ค่าเริ่มต้น = ระยะปกติ ไม่มีพื้นหลัง");
-  assert.equal(shellClass(style({ background: "cream", spacing: "lg" })), "bg-bg-cream py-16");
+  assert.equal(shellClass(style({ background: "cream", spacing: "lg" })), "block-palette-cream py-16");
   assert.equal(containerClass(style({ width: "narrow" })), "mx-auto w-full px-4 max-w-2xl");
   assert.equal(alignClass(style({ align: "center" })), "text-center");
   assert.ok(heroHeightClass(style({ size: "lg" })).startsWith("min-h-"));
@@ -338,21 +339,26 @@ test("blocks: marketplaceLinks — เอกสารเก่าไม่มี
       assert.deepEqual(block.items, [], "ไม่มี items = ใช้ค่าเริ่มต้นจาก SITE");
       assert.deepEqual(block.eyebrow, { th: "", en: "" });
       assert.deepEqual(block.retailNote, { th: "", en: "" });
+      assert.equal(block.cardTone, "yellow", "ข้อมูลเก่าไม่มี cardTone ⇒ เหลืองแบรนด์เดิม");
     }
   }
 
   let doc = docOf([createBlock("marketplaceLinks", "m1")]);
+  const created = doc.blocks[0];
+  assert.ok(created?.type === "marketplaceLinks" && created.cardTone === "yellow");
   assert.equal(canAddMarketplaceLink(doc, "m1"), true);
   doc = addMarketplaceLink(doc, "m1");
   doc = setMarketplaceLinkLabel(doc, "m1", 0, "th", "ร้านทดสอบ");
   doc = setMarketplaceLinkLabel(doc, "m1", 0, "en", "Test shop");
   doc = setMarketplaceLinkHref(doc, "m1", 0, "https://example.test/shop");
+  doc = setMarketplaceCardTone(doc, "m1", "ink");
 
   const parsed = parseBlockDocument("home", JSON.parse(JSON.stringify(doc)));
   assert.equal(parsed.ok, true);
   if (parsed.ok) {
     const block = parsed.document.blocks[0];
     if (block?.type === "marketplaceLinks") {
+      assert.equal(block.cardTone, "ink", "สีกรอบที่เลือกต้องถูกเก็บ/อ่านกลับได้");
       assert.deepEqual(block.items, [
         {
           id: "shop-1",

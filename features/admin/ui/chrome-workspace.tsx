@@ -2,7 +2,7 @@
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
-import { FOOTER_MESSAGE, MOURNING_LIVE_EVENT, MOURNING_MESSAGE, NAVBAR_MESSAGE } from "@/features/blocks/ui/preview-frame";
+import { FOOTER_MESSAGE, MOURNING_LIVE_EVENT, MOURNING_MESSAGE, NAVBAR_MESSAGE, THEME_MESSAGE } from "@/features/blocks/ui/preview-frame";
 import { installPreviewNavigationGuard } from "@/features/admin/ui/preview-navigation";
 import {
   DEFAULT_CHROME_MODE,
@@ -41,6 +41,7 @@ type Strings = {
   readonly partsLabel: string;
   readonly partNavbar: string;
   readonly partNotice: string;
+  readonly partTheme: string;
   readonly partFooter: string;
   readonly viewLabel: string;
   readonly modeCurrent: string;
@@ -70,8 +71,11 @@ export function ChromeWorkspace({
   footerPreviewSrcDraft,
   noticePreviewSrcCurrent,
   noticePreviewSrcDraft,
+  themePreviewSrcCurrent,
+  themePreviewSrcDraft,
   navbarEditor,
   noticeEditor,
+  themeEditor,
   footerEditor,
   overview,
 }: {
@@ -84,8 +88,12 @@ export function ChromeWorkspace({
   /* ป้ายประกาศมีพรีวิวของตัวเอง (รอบที่ 159 · ฟีดแบ็กเจ้าของ: คลิกแท็บป้ายประกาศแล้วยังเห็น navbar) */
   readonly noticePreviewSrcCurrent: string;
   readonly noticePreviewSrcDraft: string;
+  /* สีธีมเว็บมีพรีวิวของตัวเอง (ทั้งหน้า ซ่อนเฉพาะป้ายประกาศ) */
+  readonly themePreviewSrcCurrent: string;
+  readonly themePreviewSrcDraft: string;
   readonly navbarEditor: ReactNode;
   readonly noticeEditor: ReactNode;
+  readonly themeEditor: ReactNode;
   readonly footerEditor: ReactNode;
   readonly footerPreviewSrcCurrent: string;
   readonly footerPreviewSrcDraft: string;
@@ -102,6 +110,8 @@ export function ChromeWorkspace({
   const [liveFooter, setLiveFooter] = useState<{ readonly sent: boolean; readonly value: unknown }>({ sent: false, value: null });
   /* ค่าล่าสุดของป้ายประกาศที่กำลังแก้ (ยังไม่บันทึก) — รอบที่ 161 */
   const [liveNotice, setLiveNotice] = useState<{ readonly sent: boolean; readonly value: unknown }>({ sent: false, value: null });
+  /* ค่าธีมทั้งเว็บที่กำลังแก้ — ส่งเข้า iframe เพื่อให้คริสต์มาส/ความซีดเปลี่ยนทันที */
+  const [liveTheme, setLiveTheme] = useState<{ readonly sent: boolean; readonly value: unknown }>({ sent: false, value: null });
   const frameRef = useRef<HTMLIFrameElement | null>(null);
 
   /*
@@ -133,7 +143,10 @@ export function ChromeWorkspace({
     if (liveNotice.sent) {
       target.postMessage({ type: MOURNING_MESSAGE, config: liveNotice.value }, window.location.origin);
     }
-  }, [liveNavbar, liveFooter, liveNotice]);
+    if (liveTheme.sent) {
+      target.postMessage({ type: THEME_MESSAGE, config: liveTheme.value }, window.location.origin);
+    }
+  }, [liveNavbar, liveFooter, liveNotice, liveTheme]);
 
   /* รับค่าที่กำลังแก้จากตัวแก้แถบเมนู → ส่งต่อเข้า iframe (พรีวิวเปลี่ยนทันที) */
   useEffect(() => {
@@ -148,6 +161,9 @@ export function ChromeWorkspace({
       }
       if (type === FOOTER_MESSAGE) {
         setLiveFooter({ sent: true, value: (data as { config?: unknown }).config ?? null });
+      }
+      if (type === THEME_MESSAGE) {
+        setLiveTheme({ sent: true, value: (data as { config?: unknown }).config ?? null });
       }
     };
 
@@ -183,7 +199,7 @@ export function ChromeWorkspace({
     installPreviewNavigationGuard(frameRef.current);
   }, [mode, reloadKey, part, previewHidden]);
 
-  /* ท้ายเว็บใช้พรีวิวคนละโหมด (โชว์ท้ายเว็บอย่างเดียว) — แถบเมนู/ป้ายประกาศใช้โหมด nav */
+  /* แต่ละส่วนมีโหมดพรีวิวของตัวเอง — แถบเมนูใช้ nav · ป้ายประกาศ/ธีม/ท้ายเว็บแยกกัน */
   const src =
     part === "footer"
       ? mode === "current"
@@ -193,14 +209,19 @@ export function ChromeWorkspace({
         ? mode === "current"
           ? noticePreviewSrcCurrent
           : noticePreviewSrcDraft
-        : mode === "current"
-          ? previewSrcCurrent
-          : previewSrcDraft;
+        : part === "theme"
+          ? mode === "current"
+            ? themePreviewSrcCurrent
+            : themePreviewSrcDraft
+          : mode === "current"
+            ? previewSrcCurrent
+            : previewSrcDraft;
   const modeHint = mode === "current" ? strings.modeHintCurrent : mode === "draft" ? strings.modeHintDraft : strings.modeHintOverview;
 
   const partTabs: readonly { readonly key: ChromePart; readonly label: string }[] = [
     { key: "navbar", label: strings.partNavbar },
     { key: "notice", label: strings.partNotice },
+    { key: "theme", label: strings.partTheme },
     { key: "footer", label: strings.partFooter },
   ];
 
@@ -426,6 +447,7 @@ export function ChromeWorkspace({
         <div className="border-line min-w-0 border-t pt-2">
           {part === "navbar" ? navbarEditor : null}
           {part === "notice" ? noticeEditor : null}
+          {part === "theme" ? themeEditor : null}
           {part === "footer" ? footerEditor : null}
         </div>
       </section>

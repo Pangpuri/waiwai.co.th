@@ -1,8 +1,18 @@
 import { localePath, type Locale } from "@/lib/i18n/config";
 import type { Messages } from "@/lib/i18n/messages/th";
-import type { FooterBackground, FooterConfig } from "@/lib/chrome/footer";
+import { textSurfaceForFooterBackground, type FooterBackground, type FooterConfig } from "@/lib/chrome/footer";
 import { DEFAULT_LOGO_SIZE, FOOTER_LOGO_HEIGHTS, logoHeightClass } from "@/lib/chrome/logo-size";
+import {
+  isDarkThemePaletteSlot,
+  isThemePaletteSlot,
+  safeThemeTextColor,
+  themeTextColorClass,
+  themeTextSizeClass,
+  type SiteThemeId,
+  type ThemePaletteSlot,
+} from "@/lib/chrome/theme";
 import type { NavIconKey } from "@/lib/chrome/navbar";
+import type { SectionCurveTone } from "@/features/shell/ui/section-curve";
 
 /**
  * แปลงค่าตั้ง "ท้ายเว็บ" → สิ่งที่ตัวเรนเดอร์ใช้จริง (pure — ทดสอบได้)
@@ -35,6 +45,10 @@ export type FooterViewSocial = {
 export type FooterView = {
   readonly footerClass: string;
   readonly onDark: boolean;
+  readonly textColorClass: string;
+  readonly textSizeClass: string;
+  /** โทนของเนินขอบบนท้ายเว็บ — ต้องตรงกับพื้น footer (ไม่ใช่ครีมตายตัว) */
+  readonly curveTone: SectionCurveTone;
   readonly logo: FooterConfig["logo"];
   /** คลาสความสูงของโลโก้ — มาจากค่าตั้ง "ขนาดโลโก้" (รอบที่ 310) */
   readonly logoHeightClass: string;
@@ -57,11 +71,27 @@ export type FooterView = {
   readonly cookiesHref: string;
 };
 
-const BACKGROUNDS: Readonly<Record<FooterBackground, { readonly className: string; readonly onDark: boolean }>> = {
-  cream: { className: "relative bg-bg-subtle", onDark: false },
-  surface: { className: "relative bg-surface", onDark: false },
-  ink: { className: "relative bg-fg text-bg", onDark: true },
-  brand: { className: "relative bg-brand-red text-on-brand", onDark: true },
+const BACKGROUNDS: Readonly<
+  Record<FooterBackground, { readonly className: string; readonly onDark: boolean; readonly curveTone: SectionCurveTone }>
+> = {
+  cream: { className: "relative site-color-cream", onDark: false, curveTone: "site-cream" },
+  surface: { className: "relative site-picked-white", onDark: false, curveTone: "site-white" },
+  /* พื้น "ดำ" ต้องคงเป็นดำทั้ง light/dark — `bg-fg` กลายเป็นขาวในโหมดมืด (เคสจริง 2026-12-14) */
+  ink: { className: "relative site-color-ink", onDark: true, curveTone: "site-ink" },
+  brand: { className: "relative site-color-brand", onDark: true, curveTone: "site-brand" },
+  theme: { className: "relative site-theme-surface", onDark: true, curveTone: "theme" },
+  "palette-1": { className: "relative site-theme-palette-1", onDark: true, curveTone: "palette-1" },
+  "palette-2": { className: "relative site-theme-palette-2", onDark: false, curveTone: "palette-2" },
+  "palette-3": { className: "relative site-theme-palette-3", onDark: false, curveTone: "palette-3" },
+  "palette-4": { className: "relative site-theme-palette-4", onDark: false, curveTone: "palette-4" },
+  "palette-5": { className: "relative site-theme-palette-5", onDark: false, curveTone: "palette-5" },
+  "palette-6": { className: "relative site-theme-palette-6", onDark: false, curveTone: "palette-6" },
+};
+
+const FOOTER_LEGACY_SLOTS: Partial<Record<FooterBackground, ThemePaletteSlot>> = {
+  brand: "palette-1",
+  cream: "palette-4",
+  surface: "palette-6",
 };
 
 /** ลิงก์ในเว็บต้องเติม prefix ภาษา · ลิงก์นอก/mailto/tel คงเดิม */
@@ -86,6 +116,7 @@ export function resolveFooterView(
     /** ข้อมูลติดต่อเดิม (จาก lib/site.ts) — ใช้เมื่อยังไม่ตั้งค่าในหลังบ้าน */
     readonly contact: { readonly address: string; readonly phone: string; readonly email: string };
   },
+  siteTheme: SiteThemeId = "brand",
 ): FooterView {
   const labels = {
     address: messages.footer.contactAddress,
@@ -102,6 +133,9 @@ export function resolveFooterView(
     return {
       footerClass: BACKGROUNDS.cream.className,
       onDark: false,
+      textColorClass: themeTextColorClass("auto"),
+      textSizeClass: themeTextSizeClass("md"),
+      curveTone: BACKGROUNDS.cream.curveTone,
       logo: null,
       logoHeightClass: logoHeightClass(FOOTER_LOGO_HEIGHTS, DEFAULT_LOGO_SIZE),
       about: messages.footer.about,
@@ -126,12 +160,20 @@ export function resolveFooterView(
   }
 
   const background = BACKGROUNDS[config.background];
+  const backgroundSlot = isThemePaletteSlot(config.background)
+    ? config.background
+    : FOOTER_LEGACY_SLOTS[config.background];
   const pick = (value: { readonly th: string; readonly en: string }): string =>
     locale === "en" && value.en.trim() !== "" ? value.en : value.th;
 
   return {
     footerClass: background.className,
-    onDark: background.onDark,
+    onDark: backgroundSlot === undefined ? background.onDark : isDarkThemePaletteSlot(backgroundSlot, siteTheme),
+    textColorClass: themeTextColorClass(
+      safeThemeTextColor(siteTheme, textSurfaceForFooterBackground(config.background), config.textColor),
+    ),
+    textSizeClass: themeTextSizeClass(config.textSize),
+    curveTone: background.curveTone,
     logo: config.logo,
     logoHeightClass: logoHeightClass(FOOTER_LOGO_HEIGHTS, config.logoSize),
     about: pick(config.about),
