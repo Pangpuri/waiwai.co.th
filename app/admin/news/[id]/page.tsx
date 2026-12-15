@@ -55,7 +55,7 @@ export default async function AdminNewsEditorPage({
   const selectedRevision = selectedSnapshot === null ? null : (revisions.find((item) => item.id === selectedRevisionId) ?? null);
   const revisionChanges = selectedSnapshot === null ? [] : revisionDiff(selectedSnapshot, currentSnapshot);
   return (
-    <main className="container-site py-10">
+    <main className="mx-auto w-full max-w-[100rem] px-5 py-10 md:px-8">
       <p className="text-sm">
         <Link href="/admin/news" className="text-link underline underline-offset-4">
           ← {m.newsAdminBackToList}
@@ -66,7 +66,7 @@ export default async function AdminNewsEditorPage({
         {isNew ? m.newsAdminHeadingNew : m.newsAdminHeadingEdit}
       </h1>
 
-      <div className="mx-auto mt-8 max-w-4xl">
+      <div className="mt-8">
         <NewsEditorForm
           strings={m}
           id={existing?.id ?? ""}

@@ -55,7 +55,7 @@ export function NewsPreview(props: NewsPreviewProps) {
   }
 
   return (
-    <section aria-label={m.newsAdminPreview} className="border-line bg-bg-subtle rounded-2xl border p-4">
+    <section aria-label={m.newsAdminPreview} className="border-line bg-bg-subtle rounded-2xl border p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-fg-muted text-xs font-semibold uppercase">{m.newsAdminPreview}</h2>
         <span className="flex items-center gap-1" role="group" aria-label={m.newsAdminPreview}>
@@ -76,14 +76,14 @@ export function NewsPreview(props: NewsPreviewProps) {
       </div>
 
       <div className="border-line bg-surface mt-3 overflow-hidden rounded-xl border">
-        <div className="p-5">
+        <div className="p-6">
           {dateLabel === "" ? null : (
             <p className="text-fg-muted text-xs font-medium">{dateLabel}</p>
           )}
-          <h3 className="font-display mt-2 text-xl font-semibold tracking-tight">
+          <h3 className="font-display mt-2 text-2xl font-semibold tracking-tight">
             {title === "" ? m.newsAdminPreviewUntitled : title}
           </h3>
-          {excerpt === "" ? null : <p className="text-fg-muted mt-3 text-sm">{excerpt}</p>}
+          {excerpt === "" ? null : <p className="text-fg-muted mt-3 text-base">{excerpt}</p>}
 
           <div className="mt-5">
             {props.blocks.length === 0 ? (

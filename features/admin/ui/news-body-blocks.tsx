@@ -37,11 +37,11 @@ type NewsBodyBlocksProps = {
   readonly onChange?: (items: readonly NewsEditorBlock[]) => void;
 };
 
-const CARD_CLASS = "border-line bg-surface rounded-xl border p-3";
+const CARD_CLASS = "border-line bg-surface rounded-xl border p-4";
 const BUTTON_CLASS =
   "border-line text-fg hover:bg-bg-subtle focus-visible:ring-ring rounded-lg border px-2.5 py-1 text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none";
 const FIELD_CLASS =
-  "border-line bg-surface text-fg focus-visible:ring-ring w-full rounded-lg border px-2 py-1.5 text-sm focus-visible:ring-2 focus-visible:outline-none";
+  "border-line bg-surface text-fg focus-visible:ring-ring w-full rounded-lg border px-3.5 py-2.5 text-base focus-visible:ring-2 focus-visible:outline-none";
 
 export function NewsBodyBlocks({ strings: m, initial, library, onChange }: NewsBodyBlocksProps) {
   const [items, setItems] = useState<readonly NewsEditorBlock[]>(initial);
@@ -189,19 +189,19 @@ export function NewsBodyBlocks({ strings: m, initial, library, onChange }: NewsB
 
             {item.kind === "image" ? (
               <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-start">
-                <span className="border-line bg-bg-subtle block h-24 w-36 shrink-0 overflow-hidden rounded-lg border">
+                <span className="border-line bg-bg-subtle block h-28 w-44 shrink-0 overflow-hidden rounded-lg border">
                   <Image
                     src={`/media/${item.mediaId}`}
                     alt={item.alt === "" ? m.newsAdminCoverAlt : item.alt}
-                    width={288}
-                    height={192}
+                    width={352}
+                    height={224}
                     className="h-full w-full object-cover"
                     unoptimized
                   />
                 </span>
                 <div className="flex-1">
                   <label className="block">
-                    <span className="text-fg-muted mb-1 block text-xs font-semibold">{m.newsAdminBlockCaption}</span>
+                    <span className="text-fg-muted mb-1.5 block text-sm font-semibold">{m.newsAdminBlockCaption}</span>
                     <input
                       type="text"
                       value={item.alt}
@@ -219,7 +219,7 @@ export function NewsBodyBlocks({ strings: m, initial, library, onChange }: NewsB
               <textarea
                 value={item.text}
                 onChange={(event) => update(item.id, { text: event.target.value })}
-                rows={item.kind === "heading" ? 1 : 4}
+                rows={item.kind === "heading" ? 1 : 6}
                 placeholder={item.kind === "heading" ? m.newsAdminBlockHeadingHint : m.newsAdminBlockParagraphHint}
                 className={`${FIELD_CLASS} mt-2`}
               />

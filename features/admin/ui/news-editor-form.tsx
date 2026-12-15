@@ -49,8 +49,8 @@ type NewsEditorFormProps = {
 };
 
 const INPUT_CLASS =
-  "border-line bg-surface text-fg focus-visible:ring-ring w-full rounded-xl border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none";
-const LABEL_CLASS = "text-fg-muted mb-1 block text-xs font-semibold";
+  "border-line bg-surface text-fg focus-visible:ring-ring w-full rounded-xl border px-3.5 py-2.5 text-base focus-visible:ring-2 focus-visible:outline-none";
+const LABEL_CLASS = "text-fg-muted mb-1.5 block text-sm font-semibold";
 const BUTTON_CLASS =
   "bg-accent text-accent-fg hover:bg-accent-strong focus-visible:ring-ring inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-offset-2";
 
@@ -133,7 +133,7 @@ export function NewsEditorForm(props: NewsEditorFormProps) {
             name="excerptTh"
             value={excerptTh}
             onChange={(event) => setExcerptTh(event.target.value)}
-            rows={3}
+            rows={4}
             className={INPUT_CLASS}
             placeholder={m.newsAdminSearchPlaceholder}
           />
@@ -144,7 +144,7 @@ export function NewsEditorForm(props: NewsEditorFormProps) {
             name="excerptEn"
             value={excerptEn}
             onChange={(event) => setExcerptEn(event.target.value)}
-            rows={3}
+            rows={4}
             className={INPUT_CLASS}
           />
         </label>
@@ -240,7 +240,7 @@ export function NewsEditorForm(props: NewsEditorFormProps) {
               value={seoDescriptionTh}
               onChange={(event) => setSeoDescriptionTh(event.target.value)}
               maxLength={170}
-              rows={3}
+              rows={4}
               className={INPUT_CLASS}
             />
           </label>
@@ -251,7 +251,7 @@ export function NewsEditorForm(props: NewsEditorFormProps) {
               value={seoDescriptionEn}
               onChange={(event) => setSeoDescriptionEn(event.target.value)}
               maxLength={170}
-              rows={3}
+              rows={4}
               className={INPUT_CLASS}
             />
           </label>
@@ -302,7 +302,7 @@ export function NewsEditorForm(props: NewsEditorFormProps) {
       </div>
       </div>
 
-      <aside className="lg:w-[380px] lg:shrink-0">
+      <aside className="lg:w-[360px] lg:shrink-0 xl:w-[460px] 2xl:w-[560px]">
         <div className="admin-preview-rail">
           <NewsPreview
             strings={m}
