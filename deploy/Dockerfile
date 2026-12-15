@@ -16,7 +16,18 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS deps
 COPY package.json package-lock.json ./
-RUN npm ci
+# Tailwind v4 ใช้ไบนารีเนทีฟแยกตามแพลตฟอร์ม (lightningcss · @tailwindcss/oxide)
+# ⚠️ npm อาจข้าม optional dependency เงียบ ๆ (npm/cli#4828 / ดาวน์โหลดล้มชั่วคราว)
+#    ⇒ npm ci ผ่าน แต่ไปพังตอน build: "./app/globals.css: Cannot find module
+#      '../lightningcss.linux-x64-musl.node'"
+# ตรวจว่าโหลดไบนารีได้จริงหลังติดตั้ง; ถ้าไม่ครบให้ลงตัว musl ตรง ๆ แล้วตรวจซ้ำ (ไม่ผ่าน = build ล้มทันที)
+RUN npm ci --no-audit --no-fund \
+ && (node -e "require('lightningcss'); require('@tailwindcss/oxide')" \
+     || (echo "native binding missing — installing linux-x64-musl binaries" \
+         && npm install --no-save --no-audit --no-fund \
+              "lightningcss-linux-x64-musl@$(node -p 'require("/app/node_modules/lightningcss/package.json").version')" \
+              "@tailwindcss/oxide-linux-x64-musl@$(node -p 'require("/app/node_modules/@tailwindcss/oxide/package.json").version')" \
+         && node -e "require('lightningcss'); require('@tailwindcss/oxide')"))
 
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules

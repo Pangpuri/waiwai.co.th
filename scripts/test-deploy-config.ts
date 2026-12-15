@@ -102,6 +102,24 @@ test("Dockerfile: ต้องเป็น standalone, ฟัง port 8080, แ�
   assert.match(dockerfile, /--mount=type=secret,id=database_url/, "DATABASE_URL ตอน build ต้องเป็น BuildKit secret");
 });
 
+test("Dockerfile: ต้องตรวจไบนารีเนทีฟของ Tailwind หลัง npm ci (Alpine/musl)", () => {
+  const dockerfile = projectFile("deploy/Dockerfile");
+
+  assert.ok(dockerfile.includes("npm ci"), "deps ยังต้องติดตั้งจาก lockfile ด้วย npm ci");
+  assert.ok(
+    dockerfile.includes("require('lightningcss')") && dockerfile.includes("require('@tailwindcss/oxide')"),
+    "ต้องตรวจว่า lightningcss / @tailwindcss/oxide โหลดได้จริงหลัง npm ci",
+  );
+  assert.ok(
+    dockerfile.includes("lightningcss-linux-x64-musl@") && dockerfile.includes("@tailwindcss/oxide-linux-x64-musl@"),
+    "ถ้าไบนารี musl ขาด ต้องติดตั้งแพ็กเกจแพลตฟอร์มตรง ๆ ก่อน build",
+  );
+  assert.ok(
+    !/^\s*RUN\s+npm ci\s*$/m.test(dockerfile),
+    "ห้ามกลับไปใช้ RUN npm ci เปล่า ๆ (npm อาจข้าม optional dep แล้ว build ล้มทีหลัง)",
+  );
+});
+
 test("build.sh: ต้อง build จากใน deploy ด้วย -f Dockerfile และรอ DB healthy", () => {
   const script = projectFile("deploy/build.sh");
 

@@ -313,6 +313,9 @@ cd /opt/waiwai/deploy
 cd /opt/waiwai
 git pull
 cd deploy
+# ⚠️ image `ops` เก็บโค้ด + db/migrations ไว้ในตัว — ต้อง build ใหม่ก่อนสั่ง db:migrate
+#    (ถ้าไม่ build ใหม่ จะรัน migration ชุดเก่าที่ฝังอยู่ใน image เดิม)
+docker compose build ops
 docker compose run --rm ops npm run db:migrate   # ถ้ามี migration ใหม่
 ./build.sh
 docker compose up -d app
@@ -320,6 +323,8 @@ docker compose up -d app
 
 > `db:migrate` ควรรันก่อน build/start เพื่อให้ schema ตรงกับโค้ดใหม่
 > ถ้าไม่มี migration ใหม่ คำสั่งนี้จะผ่านแบบไม่ทำอะไร
+> ⚠️ ถ้า `git pull` ล้มเพราะมีไฟล์ที่แก้บนเซิร์ฟเวอร์ (เช่น `deploy/enable-https.sh`)
+> ให้เก็บสำเนา/`git stash` ไว้ก่อน แล้วค่อย `git pull` — อย่าทิ้งการแก้ที่ยังไม่ตรวจ
 
 ## 11. Troubleshooting
 
@@ -332,6 +337,7 @@ docker compose up -d app
 | `port is already allocated` | เปลี่ยน `APP_PORT` หรือหยุด process ที่ใช้ 8080 |
 | DB container restart loop | ตรวจว่า volume mount เป็น `/var/lib/postgresql` (PG18) ไม่ใช่ `/var/lib/postgresql/data` |
 | อัปโหลดภาพ/เรซูเม่ไม่ได้ | reverse proxy ต้องตั้ง `client_max_body_size 8m` |
+| build ล้ม `Cannot find module '../lightningcss.linux-x64-musl.node'` | npm ข้าม optional dep ของ Tailwind v4 (Alpine/musl) — Dockerfile ตรวจไบนารีหลัง `npm ci` และติดตั้ง `lightningcss-linux-x64-musl` / `@tailwindcss/oxide-linux-x64-musl` ให้อัตโนมัติแล้ว · ถ้ายังเจอให้ `docker builder prune` แล้ว `./build.sh` ใหม่ |
 | ฟอร์มบันทึกได้แต่ไม่มีอีเมล | ยังไม่ได้ตั้ง `SMTP_*` · ตั้งใน `.env` แล้ว `docker compose up -d app` |
 | ต้องการล้างเซสชันทั้งหมด | `docker compose exec db psql -U waiwai -d waiwai -c "delete from admin_session;"` |
 
