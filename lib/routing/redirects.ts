@@ -99,6 +99,47 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
     to: "/recipes",
     reason: "หน้าบทความ/เมนูอาหารเว็บเดิม /articles/<id>-<slug> → หน้าเมนูอาหารใหม่",
   },
+  /* ── พาธเว็บเดิมที่ Googlebot ยังตี 404 (พบใน access log 15/12) ───────────── */
+  {
+    from: "/products/category/:slug(38554-.*)",
+    to: "/products/quick-zabb",
+    reason: "พาธหมวดสินค้าเว็บเดิม /products/category/38554 = Quick Zabb → หน้าหมวดใหม่",
+  },
+  {
+    from: "/products/category/:slug*",
+    to: "/products",
+    reason: "พาธหมวดสินค้าเว็บเดิม /products/category/* → หน้ารวมสินค้า (กัน 404)",
+  },
+  {
+    from: "/products-products-allProducts",
+    to: "/products",
+    reason: "ลิงก์เมนูเว็บเดิมที่ต่อสตริงผิด (products-allProducts) → หน้าสินค้า",
+  },
+  {
+    from: "/recipes-products-recipes",
+    to: "/recipes",
+    reason: "ลิงก์เมนูเว็บเดิมที่ต่อสตริงผิด (recipes) → หน้าเมนูอาหาร",
+  },
+  {
+    from: "/news-products-news",
+    to: "/news",
+    reason: "ลิงก์เมนูเว็บเดิมที่ต่อสตริงผิด (news) → หน้าข่าวสาร",
+  },
+  {
+    from: "/careers-company-careers",
+    to: "/careers",
+    reason: "ลิงก์เมนูเว็บเดิมที่ต่อสตริงผิด (careers) → หน้าประกาศงาน",
+  },
+  {
+    from: "/contact-support-contact",
+    to: "/contact",
+    reason: "ลิงก์เมนูเว็บเดิมที่ต่อสตริงผิด (contact) → หน้าติดต่อเรา",
+  },
+  {
+    from: "/ja/pages/:slug*",
+    to: "/",
+    reason: "URL เก่าที่มีภาษา /ja/ ปนจากเว็บเดิม → หน้าแรกของภาษาที่ร้องขอ",
+  },
 ];
 
 export type NextRedirectRule = {

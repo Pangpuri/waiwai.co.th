@@ -89,3 +89,24 @@ test("redirects: /pages/* อื่น ๆ และ /articles/* ของเว
     "กฎ 40599 ต้องอยู่ก่อน catch-all",
   );
 });
+
+test("redirects: พาธเว็บเดิมที่ Googlebot ยังเจอ 404 (products/category · เมนูต่อสตริง · /ja/pages)", () => {
+  const rules = legacyRedirectRules();
+  const expected: readonly (readonly [string, string])[] = [
+    ["/products/category/:slug(38554-.*)", "/products/quick-zabb"],
+    ["/products/category/:slug*", "/products"],
+    ["/products-products-allProducts", "/products"],
+    ["/recipes-products-recipes", "/recipes"],
+    ["/news-products-news", "/news"],
+    ["/careers-company-careers", "/careers"],
+    ["/contact-support-contact", "/contact"],
+    ["/ja/pages/:slug*", "/"],
+  ];
+  for (const [from, to] of expected) {
+    for (const lang of SUPPORTED_LANGS) {
+      const rule = rules.find((item) => item.source === `/${lang}${from}`);
+      assert.ok(rule, `ต้องมีกฎ /${lang}${from}`);
+      assert.equal(rule.destination, `/${lang}${to === "/" ? "" : to}`);
+    }
+  }
+});
