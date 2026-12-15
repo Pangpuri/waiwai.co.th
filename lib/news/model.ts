@@ -54,6 +54,16 @@ export function newsPathOfId(id: string): string {
 }
 
 /**
+ * URL ข่าวเว็บเดิมใช้ `/th/news/<source_id>-<slug>` (เช่น `148398-ว้าวสนั่นกรุง`)
+ * → คืน `<source_id>` เพื่อ redirect ไปพาธใหม่ `/news/<source_id>`
+ * คืน null ถ้าไม่ใช่รูปแบบเว็บเดิม (id ตัวเลขล้วนของเว็บใหม่)
+ */
+export function legacyNewsSourceIdOf(id: string): string | null {
+  const match = /^(\d+)-/.exec(id.trim());
+  return match?.[1] ?? null;
+}
+
+/**
  * แปลงค่า SEO ของข่าวจาก DB/สแนปช็อต → `PageSeo`
  * - ใช้ `PageSeo` ตัวเดียวกับหน้าเว็บ (validator/ตัวอ่าน metadata ใช้ร่วมกัน)
  * - ค่าที่ไม่ใช่สตริง/ไม่มี = ค่าว่าง (ไม่ทำให้หน้าพัง)

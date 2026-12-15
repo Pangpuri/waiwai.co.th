@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { NewsBody } from "@/features/news/ui/news-body";
 import { Breadcrumb } from "@/features/shell/ui/breadcrumb";
@@ -9,7 +9,7 @@ import { getMessages, getMessagesFor } from "@/lib/i18n/dictionaries";
 import { loadMediaSizes } from "@/lib/media/repository";
 import { newsBodyImageIds } from "@/lib/news/body";
 import { fillTemplate } from "@/lib/i18n/template";
-import { formatNewsDate, formatViewCount, newsPathOfSourceId } from "@/lib/news/model";
+import { formatNewsDate, formatViewCount, legacyNewsSourceIdOf, newsPathOfSourceId } from "@/lib/news/model";
 import { listNewsSourceIds, loadNewsBySourceId, type NewsRecord } from "@/lib/news/repository";
 import { withPageSeo } from "@/lib/seo/page-seo";
 
@@ -89,7 +89,15 @@ export default async function NewsDetailPage({ params }: PageProps<"/[lang]/news
   if (!isLocale(lang)) notFound();
 
   const record = await loadNewsBySourceId(id);
-  if (record === null) notFound();
+  if (record === null) {
+    /* URL ข่าวเว็บเดิม `/news/<source_id>-<slug>` → 308 ไปพาธใหม่ `/news/<source_id>` */
+    const legacySourceId = legacyNewsSourceIdOf(id);
+    if (legacySourceId !== null) {
+      const legacy = await loadNewsBySourceId(legacySourceId);
+      if (legacy !== null) permanentRedirect(localePath(lang, newsPathOfSourceId(legacy.sourceId)));
+    }
+    notFound();
+  }
 
   const messages = await getMessages(lang);
   const m = messages.newsPage;

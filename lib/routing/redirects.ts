@@ -37,6 +37,11 @@ export const SUPPORTED_LANGS = ["th", "en"] as const;
  * 2. `/about/awards` — หน้ารางวัล **ยังไม่มีเนื้อหา** (ค้างใน § 9) ⇒ 301 ไป `/about` แทนการปล่อย 404
  * 3. หมวดสินค้า 4 พาธที่ **เคยลิงก์ผิด** (รอบที่ 108 พบว่าหน้าแรกฝัง slug เอง)
  *    `packet-noodles` · `cup-noodles` · `ready-to-cook` · `seasoning` ⇒ 301 ไปหน้าหมวดสินค้า
+ * 4. หน้าเว็บเดิมของ waiwai.co.th (CMS เก่า): `/th/pages/<id>-<slug>` → หน้าหมวดสินค้าใหม่
+ *    (6 หมวดที่ map source_id ได้จาก `scripts/import-products.ts`) เช่น
+ *    `/th/pages/40599-ไวไว-1` = หมวดบะหมี่กึ่งสำเร็จรูป → `/th/products/instant-noodles`
+ * 5. หน้าเว็บเดิมอื่น ๆ ที่ไม่มีคู่ในเว็บใหม่: `/pages/*` → หน้าแรก (กัน AI/Google เจอ 404)
+ *    และบทความเมนูอาหารเดิม `/articles/*` → `/recipes`
  */
 export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   {
@@ -53,6 +58,47 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { from: "/products/cup-noodles", to: "/products", reason: "slug เก่าที่เคยลิงก์ผิด (รอบที่ 108)" },
   { from: "/products/ready-to-cook", to: "/products", reason: "slug เก่าที่เคยลิงก์ผิด (รอบที่ 108)" },
   { from: "/products/seasoning", to: "/products", reason: "slug เก่าที่เคยลิงก์ผิด (รอบที่ 108)" },
+  /* ── หน้าเว็บเดิม waiwai.co.th: /<lang>/pages/<id>-<slug> (source_id จาก scripts/import-products.ts) ── */
+  {
+    from: "/pages/:slug(40599-.*)",
+    to: "/products/instant-noodles",
+    reason: "หน้าเว็บเดิม 40599 = หมวดบะหมี่กึ่งสำเร็จรูป → หน้าหมวดสินค้าใหม่",
+  },
+  {
+    from: "/pages/:slug(43534-.*)",
+    to: "/products/dried-vermicelli",
+    reason: "หน้าเว็บเดิม 43534 = หมวดเส้นหมี่และก๋วยเตี๋ยวอบแห้ง → หน้าหมวดสินค้าใหม่",
+  },
+  {
+    from: "/pages/:slug(15324-.*)",
+    to: "/products/serda",
+    reason: "หน้าเว็บเดิม 15324 = หมวดบะหมี่กึ่งสำเร็จรูปซือดะ → หน้าหมวดสินค้าใหม่",
+  },
+  {
+    from: "/pages/:slug(15235-.*)",
+    to: "/products/quick-zabb",
+    reason: "หน้าเว็บเดิม 15235 = หมวดบะหมี่กึ่งสำเร็จรูปกึ่งสำเร็จรูป/กึ่งปรุงสำเร็จ → หน้าหมวดสินค้าใหม่",
+  },
+  {
+    from: "/pages/:slug(40513-.*)",
+    to: "/products/noodie",
+    reason: "หน้าเว็บเดิม 40513 = หมวดนูดดี้ → หน้าหมวดสินค้าใหม่",
+  },
+  {
+    from: "/pages/:slug(15361-.*)",
+    to: "/products/rod-ded",
+    reason: "หน้าเว็บเดิม 15361 = หมวดผงปรุงสำเร็จ → หน้าหมวดสินค้าใหม่",
+  },
+  {
+    from: "/pages/:slug*",
+    to: "/",
+    reason: "หน้า CMS เว็บเดิม /pages/<id>-<slug> ที่ไม่มีคู่ในเว็บใหม่ → หน้าแรก (กัน 404)",
+  },
+  {
+    from: "/articles/:slug*",
+    to: "/recipes",
+    reason: "หน้าบทความ/เมนูอาหารเว็บเดิม /articles/<id>-<slug> → หน้าเมนูอาหารใหม่",
+  },
 ];
 
 export type NextRedirectRule = {

@@ -15,6 +15,7 @@ import { applyNewsDateOverride, newsDateOverrideOf, NEWS_DATE_OVERRIDES } from "
 import {
   formatNewsDate,
   isFutureNewsDate,
+  legacyNewsSourceIdOf,
   newsIdOfSourceId,
   newsInstantOf,
   newsPathOfId,
@@ -125,6 +126,13 @@ test("news: แกะหน้ารายการได้ครบ (ชื่
 
   assert.equal(second.sourceId, "61287");
   assert.equal(second.detailPath, "/th/news/61287-%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B9%80%E0%B8%9E", "URL เต็มต้องกลายเป็นพาธ (มติ D9)");
+});
+
+test("news: URL เก่า /news/<source_id>-<slug> สกัด source_id ได้ (ไว้ทำ 308 ไปพาธใหม่)", () => {
+  assert.equal(legacyNewsSourceIdOf("111875-ไวไว-ร่วมใจ"), "111875");
+  assert.equal(legacyNewsSourceIdOf("148398-ว้าวสนั่นกรุง"), "148398");
+  assert.equal(legacyNewsSourceIdOf("148398"), null, "id ตัวเลขล้วนของเว็บใหม่ต้องไม่ถูกตีความเป็น URL เก่า");
+  assert.equal(legacyNewsSourceIdOf("abc-xyz"), null);
 });
 
 test("news: หน้ารายการว่าง = ไม่คืนการ์ด (ไม่พัง)", () => {
