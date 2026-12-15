@@ -69,7 +69,7 @@ test("★ token: ขาว --on-brand บนแดง --brand-red ต้อง�
   );
 });
 
-test("seasonal palettes: สีข้อความบนพื้นอ่อนผ่าน AA ในทุกธีมและโหมดมืด", () => {
+test("seasonal palettes: สีข้อความบนพื้นอ่อนผ่าน AA และไม่ override โหมดมืด", () => {
   const white = tokenOf(CSS, "--christmas-white");
   const christmasRed = tokenOf(CSS, "--christmas-red");
   const christmasGreenLight = tokenOf(CSS, "--christmas-green-light");
@@ -81,10 +81,13 @@ test("seasonal palettes: สีข้อความบนพื้นอ่อ�
   assert.ok(contrast(seasonalInk, christmasRedLight) >= AA_NORMAL_TEXT, "ตัวอักษรเข้มบนแดงอ่อนต้องผ่าน AA");
   assert.ok(contrast(seasonalInk, tokenOf(CSS, "--forest-gold-gold")) >= AA_NORMAL_TEXT, "ตัวอักษรเข้มบนทองต้องผ่าน AA");
 
-  const christmasDark = CSS.split('html.dark[data-site-theme="christmas"] {')[1]?.split("}")[0] ?? "";
-  const forestDark = CSS.split('html.dark[data-site-theme="forest-gold"] {')[1]?.split("}")[0] ?? "";
-  assert.doesNotMatch(christmasDark, /--site-color-cream-fg:/, "เขียวอ่อนใน dark mode ยังต้องใช้ข้อความเข้ม");
-  assert.doesNotMatch(forestDark, /--site-color-cream-fg:/, "ทองอ่อนใน dark mode ยังต้องใช้ข้อความเข้ม");
+  assert.ok(CSS.includes('html:not(.dark)[data-site-theme="christmas"]'), "คริสต์มาสต้องใช้เฉพาะโหมดสว่าง");
+  assert.ok(CSS.includes('html:not(.dark)[data-site-theme="forest-gold"]'), "Forest & Gold ต้องใช้เฉพาะโหมดสว่าง");
+  assert.doesNotMatch(
+    CSS,
+    /(?:\.dark html|html\.dark)\[data-site-theme="(?:christmas|forest-gold)"\]/,
+    "ธีมเทศกาลต้องไม่ override สีของโหมดมืด",
+  );
 });
 
 const navbarFallback = () => ({

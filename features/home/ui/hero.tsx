@@ -106,16 +106,22 @@ export function Hero({
 
         {/*
           การ์ดประกาศ — "สติกเกอร์บนภาพ" ตามที่ผู้ใช้เลือก (รอบที่ 21)
-          · ทุกขนาดจอ: มุมขวาบนของแถบภาพ
+          · ขยับชิดขอบบน/ขวาเพิ่มบนจอใหญ่; จอเล็กคงตำแหน่งเดิมและเลือกซ่อนได้แยก
           ตัวครอบเป็น pointer-events-none เพื่อไม่ให้บังการกดสไลด์/ปุ่มของ slider
         */}
         {heroSetting.showPrCard ? (
-          <div className="pointer-events-none absolute inset-x-0 top-6 z-20 sm:top-8 lg:top-10">
+          <div
+            data-hero-card-wrapper=""
+            data-show-on-mobile={heroSetting.showPrCardMobile ? "true" : "false"}
+            data-show-on-tablet={heroSetting.showPrCardTablet ? "true" : "false"}
+            className="pointer-events-none absolute inset-x-0 top-6 z-20 sm:top-8 lg:top-4"
+          >
             <div className="container-site relative flex justify-end">
               <HeroCard
                 href={localePath(locale, card.href)}
                 image={card.image}
                 ratio={card.imageRatio ?? 4 / 5}
+                background={heroSetting.prCardBackground}
                 labels={{
                   title: card.title,
                   body: card.body,

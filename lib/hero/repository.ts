@@ -196,8 +196,17 @@ export async function trashHeroPageSlide(id: string, actor: string): Promise<boo
 export async function loadHeroSetting(): Promise<HeroSetting> {
   if (!isDatabaseConfigured()) return DEFAULT_HERO_SETTING;
   try {
-    const result = await readQuery<{ effect: string; interval_ms: number; pr_card_frame: string; show_pr_card: boolean }>(
-      "select effect, interval_ms, pr_card_frame, show_pr_card from hero_setting where id = 'default'",
+    const result = await readQuery<{
+      effect: string;
+      interval_ms: number;
+      pr_card_frame: string;
+      pr_card_background: string;
+      show_pr_card: boolean;
+      show_pr_card_tablet: boolean;
+      show_pr_card_mobile: boolean;
+    }>(
+      `select effect, interval_ms, pr_card_frame, pr_card_background, show_pr_card, show_pr_card_tablet, show_pr_card_mobile
+         from hero_setting where id = 'default'`,
     );
     const row = result.rows[0];
     /* กรอบการ์ด PR (รอบที่ 208) — เก็บที่ตารางเดียวกับเอฟเฟคสไลด์ */
@@ -211,15 +220,26 @@ export async function loadHeroSetting(): Promise<HeroSetting> {
 
 /** บันทึกค่าตั้งค่า (หลังบ้าน) — บีบช่วงค่าที่ชั้นข้อมูลอีกชั้นก่อนเขียน */
 /**
- * บันทึก **เฉพาะ "กรอบภาพการ์ด PR"** (รอบที่ 208) — ไม่แตะเอฟเฟค/ความเร็วของสไลด์
+ * บันทึกกรอบภาพและการแสดงการ์ด PR — ไม่แตะเอฟเฟค/ความเร็วของสไลด์
  * ประตูอยู่ที่ SQL: `update … where id = 'default'` (แถวเดียวของฮีโร่)
  */
-export async function saveHeroCardSettings(frame: PrCardFrame, showPrCard: boolean, actor: string): Promise<boolean> {
+export async function saveHeroCardSettings(
+  frame: PrCardFrame,
+  cardBackground: HeroSetting["prCardBackground"],
+  showPrCard: boolean,
+  showPrCardTablet: boolean,
+  showPrCardMobile: boolean,
+  actor: string,
+): Promise<boolean> {
   if (!isDatabaseConfigured()) return false;
   try {
     const result = await getPool().query(
-      `update hero_setting set pr_card_frame = $1, show_pr_card = $2, updated_at = now(), updated_by = $3 where id = 'default'`,
-      [frame, showPrCard, actor],
+      `update hero_setting
+          set pr_card_frame = $1, pr_card_background = $2, show_pr_card = $3,
+              show_pr_card_tablet = $4, show_pr_card_mobile = $5,
+              updated_at = now(), updated_by = $6
+        where id = 'default'`,
+      [frame, cardBackground, showPrCard, showPrCardTablet, showPrCardMobile, actor],
     );
     return (result.rowCount ?? 0) > 0;
   } catch {

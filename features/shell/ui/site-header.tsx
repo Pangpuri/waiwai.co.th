@@ -109,7 +109,7 @@ export function SiteHeader({ locale, messages, navbar = null, siteTheme = "brand
               </SectionAnchor>
             ))}
 
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <LangSwitch current={locale} onDark={view.onDark} />
             </div>
 
@@ -133,6 +133,7 @@ export function SiteHeader({ locale, messages, navbar = null, siteTheme = "brand
             ))}
 
             <MobileNav
+              locale={locale}
               links={links}
               onDark={view.onDark}
               cta={fallbackCta}

@@ -11,6 +11,7 @@
  */
 
 import { HERO_ZOOM_MAX, HERO_ZOOM_MIN } from "@/lib/blocks/types";
+import { isThemePaletteSlot, THEME_PALETTE_SLOTS } from "@/lib/chrome/theme";
 
 /** จำนวนสไลด์สูงสุดที่แสดงบนหน้าแรก (เกินนี้ผู้ชมจำไม่ได้ว่าเห็นอะไรไปแล้ว) */
 export const MAX_HERO_PAGE_SLIDES = 6;
@@ -257,20 +258,50 @@ export const HERO_SPEED_PRESETS: readonly number[] = [3000, 5000, 8000];
 export const HERO_INTERVAL_MIN_MS = 2000;
 export const HERO_INTERVAL_MAX_MS = 15000;
 
+export const HERO_CARD_BACKGROUNDS = ["auto", ...THEME_PALETTE_SLOTS] as const;
+export type HeroCardBackground = (typeof HERO_CARD_BACKGROUNDS)[number];
+
+export function isHeroCardBackground(value: unknown): value is HeroCardBackground {
+  return value === "auto" || isThemePaletteSlot(value);
+}
+
+const HERO_CARD_BACKGROUND_CLASSES: Readonly<Record<HeroCardBackground, string>> = {
+  auto: "bg-surface/95",
+  "palette-1": "site-theme-palette-1",
+  "palette-2": "site-theme-palette-2",
+  "palette-3": "site-theme-palette-3",
+  "palette-4": "site-theme-palette-4",
+  "palette-5": "site-theme-palette-5",
+  "palette-6": "site-theme-palette-6",
+};
+
+export function heroCardBackgroundClass(background: HeroCardBackground): string {
+  return HERO_CARD_BACKGROUND_CLASSES[background];
+}
+
 export type HeroSetting = {
   readonly effect: HeroEffect;
   readonly intervalMs: number;
   /** กรอบภาพของการ์ด PR (รอบที่ 208) — 'auto' = ยืดหดตามสเกลภาพ */
   readonly prCardFrame: PrCardFrame;
+  /** สีพื้นของการ์ด PR — ช่องสีจะอิงตามพาเลตต์ของธีมเว็บปัจจุบัน */
+  readonly prCardBackground: HeroCardBackground;
   /** เปิดแสดงป้าย PR บนหน้าแรก */
   readonly showPrCard: boolean;
+  /** แสดงป้าย PR บนแท็บเล็ต (เมื่อสวิตช์หลักเปิด) */
+  readonly showPrCardTablet: boolean;
+  /** แสดงป้าย PR บนมือถือ (เมื่อสวิตช์หลักเปิด) */
+  readonly showPrCardMobile: boolean;
 };
 
 export const DEFAULT_HERO_SETTING: HeroSetting = {
   effect: "fade",
   intervalMs: 5000,
   prCardFrame: DEFAULT_PR_CARD_FRAME,
+  prCardBackground: "auto",
   showPrCard: true,
+  showPrCardTablet: true,
+  showPrCardMobile: true,
 };
 
 export function isHeroEffect(value: string): value is HeroEffect {
@@ -289,11 +320,17 @@ export function parseHeroSetting(raw: unknown): HeroSetting {
   const effect = typeof record["effect"] === "string" ? record["effect"] : "";
   const interval = record["intervalMs"] ?? record["interval_ms"];
   const frame = record["prCardFrame"] ?? record["pr_card_frame"] ?? record["imageFrame"];
+  const cardBackground = record["prCardBackground"] ?? record["pr_card_background"];
   const showPrCard = record["showPrCard"] ?? record["show_pr_card"];
+  const showPrCardTablet = record["showPrCardTablet"] ?? record["show_pr_card_tablet"];
+  const showPrCardMobile = record["showPrCardMobile"] ?? record["show_pr_card_mobile"];
   return {
     effect: isHeroEffect(effect) ? effect : DEFAULT_HERO_SETTING.effect,
     intervalMs: clampIntervalMs(typeof interval === "string" ? Number(interval) : interval),
     prCardFrame: frameOf(typeof frame === "string" ? frame : ""),
+    prCardBackground: isHeroCardBackground(cardBackground) ? cardBackground : DEFAULT_HERO_SETTING.prCardBackground,
     showPrCard: showPrCard !== false && showPrCard !== "false",
+    showPrCardTablet: showPrCardTablet !== false && showPrCardTablet !== "false",
+    showPrCardMobile: showPrCardMobile !== false && showPrCardMobile !== "false",
   };
 }

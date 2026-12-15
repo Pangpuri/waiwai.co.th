@@ -14,6 +14,7 @@ import {
   clampFocus,
   clampZoom,
   DEFAULT_HERO_SETTING,
+  HERO_CARD_BACKGROUNDS,
   HERO_EFFECTS,
   HERO_INTERVAL_MAX_MS,
   HERO_INTERVAL_MIN_MS,
@@ -22,6 +23,8 @@ import {
   fallbackHeroAltTh,
   focusFromObjectPosition,
   isHeroEffect,
+  isHeroCardBackground,
+  heroCardBackgroundClass,
   mediaIdFromPath,
   mergeHeroSlideDraft,
   parseHeroSetting,
@@ -329,20 +332,62 @@ test("hero module: หลังบ้าน — เมนูในไซด์�
 });
 
 test("hero module (เอฟเฟค): อ่านค่าตั้งค่าจากฐานข้อมูล/ฟอร์ม — บีบช่วงค่า ไม่โยน error", () => {
-  assert.deepEqual(parseHeroSetting({ effect: "slide", intervalMs: 8000 }), { effect: "slide", intervalMs: 8000, prCardFrame: "auto", showPrCard: true });
-  assert.deepEqual(parseHeroSetting({ effect: "zoom", interval_ms: 3000 }), { effect: "zoom", intervalMs: 3000, prCardFrame: "auto", showPrCard: true }, "รองรับชื่อคอลัมน์แบบ DB");
+  assert.deepEqual(parseHeroSetting({ effect: "slide", intervalMs: 8000 }), {
+    effect: "slide",
+    intervalMs: 8000,
+    prCardFrame: "auto",
+    prCardBackground: "auto",
+    showPrCard: true,
+    showPrCardTablet: true,
+    showPrCardMobile: true,
+  });
+  assert.deepEqual(parseHeroSetting({ effect: "zoom", interval_ms: 3000 }), {
+    effect: "zoom",
+    intervalMs: 3000,
+    prCardFrame: "auto",
+    prCardBackground: "auto",
+    showPrCard: true,
+    showPrCardTablet: true,
+    showPrCardMobile: true,
+  }, "รองรับชื่อคอลัมน์แบบ DB");
   assert.deepEqual(
     parseHeroSetting({ effect: "ไม่รู้จัก", intervalMs: 999999 }),
-    { effect: "fade", intervalMs: HERO_INTERVAL_MAX_MS, prCardFrame: "auto", showPrCard: true },
+    {
+      effect: "fade",
+      intervalMs: HERO_INTERVAL_MAX_MS,
+      prCardFrame: "auto",
+      prCardBackground: "auto",
+      showPrCard: true,
+      showPrCardTablet: true,
+      showPrCardMobile: true,
+    },
     "ค่าเพี้ยน = ค่าเริ่มต้น + บีบเพดาน",
   );
   /* กรอบการ์ด PR (รอบที่ 208) — อ่านจากทั้งชื่อ camelCase และชื่อคอลัมน์ DB */
   assert.equal(parseHeroSetting({ pr_card_frame: "16:9" }).prCardFrame, "16:9");
   assert.equal(parseHeroSetting({ imageFrame: "1:1" }).prCardFrame, "1:1");
   assert.equal(parseHeroSetting({ pr_card_frame: "9:16" }).prCardFrame, "auto", "ค่าเพี้ยน = auto");
+  assert.equal(parseHeroSetting({ pr_card_background: "palette-3" }).prCardBackground, "palette-3");
+  assert.equal(parseHeroSetting({ prCardBackground: "palette-6" }).prCardBackground, "palette-6");
+  assert.equal(parseHeroSetting({ pr_card_background: "url(#unsafe)" }).prCardBackground, "auto", "ค่าพื้นหลังที่ไม่รู้จัก = พื้นเดิม");
+  assert.deepEqual(HERO_CARD_BACKGROUNDS, ["auto", "palette-1", "palette-2", "palette-3", "palette-4", "palette-5", "palette-6"]);
+  assert.equal(isHeroCardBackground("palette-3"), true);
+  assert.equal(isHeroCardBackground("url(#unsafe)"), false);
+  assert.equal(heroCardBackgroundClass("auto"), "bg-surface/95");
+  assert.equal(heroCardBackgroundClass("palette-3"), "site-theme-palette-3");
   assert.equal(parseHeroSetting({ show_pr_card: false }).showPrCard, false, "อ่านค่าปิดจากฐานข้อมูล");
   assert.equal(parseHeroSetting({ showPrCard: true }).showPrCard, true, "อ่านค่าที่เปิดจากโมเดล");
   assert.equal(parseHeroSetting({ show_pr_card: "invalid" }).showPrCard, true, "ค่าผิดรูปถอยไปเปิดเพื่อคงพฤติกรรมเดิม");
+  assert.deepEqual(
+    parseHeroSetting({ show_pr_card_tablet: false, show_pr_card_mobile: "false" }),
+    { ...DEFAULT_HERO_SETTING, showPrCardTablet: false, showPrCardMobile: false },
+    "อ่านค่าซ่อนแยกตาม breakpoint จากชื่อคอลัมน์ฐานข้อมูล",
+  );
+  assert.deepEqual(
+    parseHeroSetting({ showPrCardTablet: "invalid", showPrCardMobile: true }),
+    DEFAULT_HERO_SETTING,
+    "ค่า breakpoint ที่ผิดรูปต้องคงค่าเริ่มต้นที่แสดง",
+  );
   assert.deepEqual(parseHeroSetting(undefined), DEFAULT_HERO_SETTING);
   assert.equal(clampIntervalMs(500), HERO_INTERVAL_MIN_MS, "เร็วเกินถูกบีบ");
   assert.equal(clampIntervalMs("abc"), DEFAULT_HERO_SETTING.intervalMs);

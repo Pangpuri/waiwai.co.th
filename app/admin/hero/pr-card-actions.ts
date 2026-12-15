@@ -6,6 +6,7 @@ import { recordAudit } from "@/lib/audit/log";
 import { requireAdminUser } from "@/lib/auth/dal";
 import { refreshPublicSite } from "@/lib/cache/refresh";
 import { parseHeroCardInput } from "@/lib/content/home-card";
+import { isHeroCardBackground } from "@/lib/hero/model";
 import { frameOf } from "@/lib/hero/pr-card-frame";
 import { saveHeroCardSettings } from "@/lib/hero/repository";
 import { addItem, setItemMedia, setItemText, toContent, toDraft } from "@/lib/content/draft";
@@ -13,7 +14,7 @@ import { HOME_PAGE_SPEC } from "@/lib/content/model";
 import { isDatabaseConfigured, loadPageContent, savePageContent } from "@/lib/content/repository";
 
 /**
- * บันทึก "การ์ด PR แคมเปญ" (การ์ดที่ขยับมุมขวาล่างของหน้าแรก) จาก **หน้าแคมเปญ** โดยตรง — รอบที่ 203
+ * บันทึก "การ์ด PR แคมเปญ" (การ์ดที่ขยับมุมขวาบนของหน้าแรก) จาก **หน้าแคมเปญ** โดยตรง — รอบที่ 203
  *
  * คำเจ้าของ: *"จริง ๆ ส่วนนี้ผมเขียนขึ้นเพื่อให้มันเป็นส่วน PR แคมเปญ … ย้ายมันไปไว้ส่วนแคมเปญ
  *   สามารถอัปโหลดรูปได้ เปลี่ยนข้อความสั้น ๆ ได้ เอามาเป็นส่วนของตัวเอง ไม่ต้องพาไปหน้าแก้ไขภาพรวม"*
@@ -31,6 +32,8 @@ export async function saveHeroCardAction(formData: FormData): Promise<void> {
   const parsed = parseHeroCardInput(formData);
   /* ฟอร์มฝั่งจอมี `required` อยู่แล้ว — ตรงนี้เป็นด่านกันจริงที่ฝั่งเซิร์ฟเวอร์ */
   if (!parsed.ok) redirect("/admin/hero?tab=campaigns&error=invalid#hero-card");
+  const cardBackground = formData.get("cardBackground");
+  if (!isHeroCardBackground(cardBackground)) redirect("/admin/hero?tab=campaigns&error=invalid#hero-card");
 
   const loaded = await loadPageContent(HOME_PAGE_SPEC);
   if (loaded.unknownKeys.length > 0) redirect("/admin/hero?tab=campaigns&error=save-failed#hero-card");
@@ -67,13 +70,15 @@ export async function saveHeroCardAction(formData: FormData): Promise<void> {
   /* กรอบภาพและการแสดงการ์ด — เก็บที่ hero_setting (ไม่แตะโครงเนื้อหา EAV) */
   const frame = frameOf(typeof formData.get("imageFrame") === "string" ? String(formData.get("imageFrame")) : "");
   const showPrCard = formData.get("showPrCard") === "on";
-  const settingsSaved = await saveHeroCardSettings(frame, showPrCard, user.email);
+  const showPrCardTablet = formData.get("showPrCardTablet") === "on";
+  const showPrCardMobile = formData.get("showPrCardMobile") === "on";
+  const settingsSaved = await saveHeroCardSettings(frame, cardBackground, showPrCard, showPrCardTablet, showPrCardMobile, user.email);
   if (!settingsSaved) redirect("/admin/hero?error=save-failed#hero-card");
   await recordAudit({
     action: "hero-save",
     actorEmail: user.email,
     target: "home:hero-card",
-    detail: `hero-card-save:${frame}:${showPrCard ? "shown" : "hidden"}`,
+    detail: `hero-card-save:${frame}:${cardBackground}:${showPrCard ? "shown" : "hidden"}:tablet-${showPrCardTablet ? "shown" : "hidden"}:mobile-${showPrCardMobile ? "shown" : "hidden"}`,
   });
   await refreshPublicSite("page");
   redirect("/admin/hero?tab=campaigns&saved=card-saved#hero-card");

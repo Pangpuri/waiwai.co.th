@@ -131,7 +131,17 @@ export default async function AdminHeroPage({
         ⇒ แก้ข้อความสั้น + อัปโหลดภาพได้ที่นี่ ไม่ต้องออกจากหน้านี้ · รอบ 330 ถอดหน้าจอเดิมออกแล้ว
       */}
       <section id="hero-card" className="flex flex-col gap-2">
-        <HeroPrCardEditor card={prCardDraft} frame={setting.prCardFrame} showPrCard={setting.showPrCard} strings={s} />
+        <HeroPrCardEditor
+          card={prCardDraft}
+          frame={setting.prCardFrame}
+          showPrCard={setting.showPrCard}
+          showPrCardTablet={setting.showPrCardTablet}
+          showPrCardMobile={setting.showPrCardMobile}
+          cardBackground={setting.prCardBackground}
+          previewCard={wiggleCard}
+          previewControls={messages.hero.card}
+          strings={s}
+        />
         <p className="text-fg-muted text-[11px]">
           {s.wiggleCardHint} · {wiggleCard.title}
         </p>

@@ -125,6 +125,7 @@ import {
 } from "@/lib/blocks/edit";
 import { isUnresolvedConflict, latestVersionOf } from "@/lib/blocks/version";
 import {
+  marketplaceCardTextSurface,
   marketplaceCardToneChoices,
   type MarketplaceCardTone,
 } from "@/lib/blocks/marketplace-links";
@@ -134,6 +135,7 @@ import {
   isThemeTextSize,
   paletteValueForSelection,
   safeThemeTextColor,
+  themePaletteOptions,
   themeTextColorOptions,
   THEME_TEXT_SIZES,
 } from "@/lib/chrome/theme";
@@ -163,9 +165,10 @@ import {
   type BlockType,
   type PageLayout,
 } from "@/lib/blocks/types";
-import type {
-  ProductShowcaseCategoryChoice,
-  ProductShowcaseProductChoice,
+import {
+  isProductShowcaseCardBackground,
+  type ProductShowcaseCategoryChoice,
+  type ProductShowcaseProductChoice,
 } from "@/lib/blocks/product-showcase";
 import { documentErrorsOf, documentWarningsOf, missingEnglishCount, validateDocument } from "@/lib/blocks/validate";
 import { fillTemplate } from "@/lib/i18n/template";
@@ -594,6 +597,28 @@ export function BlockBuilder({
   const siteTheme = themeConfig.siteTheme;
   const backgroundChoices = useMemo(() => blockBackgroundChoices(siteTheme), [siteTheme]);
   const marketplaceToneChoices = useMemo(() => marketplaceCardToneChoices(siteTheme), [siteTheme]);
+  const showcaseCardBackgroundChoices = useMemo(
+    () => [
+      {
+        value: "auto",
+        label: strings.blockShowcaseCardBackgroundAuto,
+        swatchClass: "block-theme-card",
+      },
+      ...themePaletteOptions(siteTheme),
+    ],
+    [siteTheme, strings.blockShowcaseCardBackgroundAuto],
+  );
+  const showcaseImageBackgroundChoices = useMemo(
+    () => [
+      {
+        value: "auto",
+        label: strings.blockShowcaseCardBackgroundAuto,
+        swatchClass: "block-theme-raised",
+      },
+      ...themePaletteOptions(siteTheme),
+    ],
+    [siteTheme, strings.blockShowcaseCardBackgroundAuto],
+  );
   const [document, setDocument] = useState<BlockDocument>(initialDraft);
   /*
     รอบที่ 233 (บั๊กที่เจ้าของเจอ): เดิม "เลือกบล็อกแรกอัตโนมัติ" ตอนเปิดหน้า
@@ -1186,6 +1211,10 @@ export function BlockBuilder({
     */
     const visibility = block.visibility ?? { desktop: true, tablet: true, mobile: true };
     const visibleCount = [visibility.desktop, visibility.tablet, visibility.mobile].filter(Boolean).length;
+    const textColorSurface =
+      block.type === "marketplaceLinks"
+        ? marketplaceCardTextSurface(block.cardTone)
+        : textSurfaceForBlockBackground(block.style.background);
     const visibilitySection = (
       <fieldset className="border-line flex flex-col gap-1.5 rounded-lg border p-2">
         <legend className="text-fg-muted px-1 text-xs font-semibold">{strings.showOnTitle}</legend>
@@ -1254,16 +1283,7 @@ export function BlockBuilder({
           })}
           options={backgroundChoices}
           onChange={(next) =>
-            update(
-              setBlockStyle(document, block.id, {
-                background: next as BlockBackground,
-                textColor: safeThemeTextColor(
-                  siteTheme,
-                  textSurfaceForBlockBackground(next as BlockBackground),
-                  block.style.textColor,
-                ),
-              }),
-            )
+            update(setBlockStyle(document, block.id, { background: next as BlockBackground }))
           }
         />
         <SelectField
@@ -1276,8 +1296,8 @@ export function BlockBuilder({
         <ColorSwatchSelect
           id={`${base}-text-color`}
           label={strings.styleLabels.textColor}
-          value={block.style.textColor ?? "auto"}
-          options={themeTextColorOptions(siteTheme, textSurfaceForBlockBackground(block.style.background), strings.styleLabels.textColorAuto)}
+          value={safeThemeTextColor(siteTheme, textColorSurface, block.style.textColor)}
+          options={themeTextColorOptions(siteTheme, textColorSurface, strings.styleLabels.textColorAuto)}
           onChange={(next) => {
             if (isThemeTextColor(next)) update(setBlockStyle(document, block.id, { textColor: next }));
           }}
@@ -1598,19 +1618,6 @@ export function BlockBuilder({
                 value={block.eyebrow}
                 onChange={(language, next) => update(setBlockText(document, block.id, "eyebrow", language, next))}
               />
-              <ColorSwatchSelect
-                id={`${base}-market-card-tone`}
-                label={strings.blockMarketplaceCardTone}
-                value={paletteValueForSelection(block.cardTone, {
-                  brand: "palette-1",
-                  yellow: "palette-3",
-                  cream: "palette-4",
-                  subtle: "palette-5",
-                  white: "palette-6",
-                })}
-                options={marketplaceToneChoices}
-                onChange={(next) => update(setMarketplaceCardTone(document, block.id, next as MarketplaceCardTone))}
-              />
               <TextPair
                 idBase={`${base}-heading`}
                 label="heading"
@@ -1623,6 +1630,23 @@ export function BlockBuilder({
                 value={block.body}
                 onChange={(language, next) => update(setBlockText(document, block.id, "body", language, next))}
               />
+              <ColorSwatchSelect
+                id={`${base}-market-card-tone`}
+                label={strings.blockMarketplaceCardTone}
+                value={paletteValueForSelection(block.cardTone, {
+                  brand: "palette-1",
+                  yellow: "palette-3",
+                  cream: "palette-4",
+                  subtle: "palette-5",
+                  white: "palette-6",
+                })}
+                options={marketplaceToneChoices}
+                onChange={(next) => {
+                  const tone = next as MarketplaceCardTone;
+                  update(setMarketplaceCardTone(document, block.id, tone));
+                }}
+              />
+              <div className="border-line rounded-lg border p-2">{styleSection}</div>
 
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
@@ -1859,6 +1883,28 @@ export function BlockBuilder({
                 )}
                 <p className="text-fg-muted text-[11px]">{strings.blockShowcaseCategoriesHint}</p>
               </fieldset>
+              <ColorSwatchSelect
+                id={`${base}-showcase-card-background`}
+                label={strings.blockShowcaseCardBackground}
+                value={block.cardBackground}
+                options={showcaseCardBackgroundChoices}
+                onChange={(next) => {
+                  if (isProductShowcaseCardBackground(next)) {
+                    update(setProductShowcaseOptions(document, block.id, { cardBackground: next }));
+                  }
+                }}
+              />
+              <ColorSwatchSelect
+                id={`${base}-showcase-image-background`}
+                label={strings.blockShowcaseImageBackground}
+                value={block.imageBackground}
+                options={showcaseImageBackgroundChoices}
+                onChange={(next) => {
+                  if (isProductShowcaseCardBackground(next)) {
+                    update(setProductShowcaseOptions(document, block.id, { imageBackground: next }));
+                  }
+                }}
+              />
               <SelectField
                 idBase={`${base}-columns`}
                 label={strings.blockShowcaseColumns}
@@ -2459,7 +2505,7 @@ export function BlockBuilder({
         {content}
         <hr className="border-line" />
         {visibilitySection}
-      {styleSection}
+        {block.type === "marketplaceLinks" ? null : styleSection}
       </div>
     );
   }

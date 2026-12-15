@@ -59,6 +59,8 @@ import { recipeShowcaseOptionsFromUnknown } from "@/lib/blocks/recipe-showcase";
 import { newsShowcaseOptionsFromUnknown } from "@/lib/blocks/news-showcase";
 import { migrateDocumentValue } from "@/lib/blocks/migrate";
 import type { LocalizedValue } from "@/lib/content/types";
+import { whereToBuy as whereToBuyEn } from "@/lib/i18n/messages/areas/en/home";
+import { whereToBuy as whereToBuyTh } from "@/lib/i18n/messages/areas/th/home";
 
 /**
  * แปลงสิ่งที่หน้าจอส่งมา (unknown) เป็นเอกสารบล็อกที่เชื่อถือได้
@@ -854,7 +856,9 @@ function readBlock(entry: unknown, path: string, problems: string[], context: Pa
         eyebrow: readText(entry, "eyebrow", `${path}.eyebrow`, problems),
         heading: readText(entry, "heading", `${path}.heading`, problems),
         body: readText(entry, "body", `${path}.body`, problems),
-        retailNote: readText(entry, "retailNote", `${path}.retailNote`, problems),
+        retailNote: Object.prototype.hasOwnProperty.call(entry, "retailNote")
+          ? readText(entry, "retailNote", `${path}.retailNote`, problems)
+          : { th: whereToBuyTh.retailNote, en: whereToBuyEn.retailNote },
         cardTone: readChoice(entry, "cardTone", MARKETPLACE_CARD_TONE_VALUES, "yellow", `${path}.cardTone`, problems),
         items: readMarketplaceItems(entry, path, problems),
       };

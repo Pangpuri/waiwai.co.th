@@ -27,15 +27,15 @@ test("block theme bridge: variable/คลาสกลางถูกประก
   }
 });
 
-test("product surfaces: โลโก้และพื้นที่แสดงสินค้าตามพาเลตต์ และกลับเป็นพื้นผิวมืดใน dark mode", () => {
+test("product surfaces: โหมดสว่างใช้พาเลตต์ธีม ส่วนโหมดมืดกลับไปใช้ surface มาตรฐาน", () => {
   assert.ok(CSS.includes("--block-theme-product-media: var(--surface-raised);"));
   assert.ok(CSS.includes("--block-theme-product-section: var(--bg-subtle);"));
   assert.ok(CSS.includes("--block-theme-product-media: var(--christmas-green-light);"));
   assert.ok(CSS.includes("--block-theme-product-section: var(--christmas-green-light);"));
   assert.ok(CSS.includes("--block-theme-product-media: var(--forest-gold-gold-light);"));
   assert.ok(CSS.includes("--block-theme-product-section: var(--forest-gold-gold-light);"));
-  assert.equal((CSS.match(/--block-theme-product-media: var\(--surface-raised\);/g) ?? []).length, 3);
-  assert.equal((CSS.match(/--block-theme-product-section: var\(--bg-subtle\);/g) ?? []).length, 3);
+  assert.equal((CSS.match(/--block-theme-product-media: var\(--surface-raised\);/g) ?? []).length, 1);
+  assert.equal((CSS.match(/--block-theme-product-section: var\(--bg-subtle\);/g) ?? []).length, 1);
   assert.ok(CSS.includes(".block-theme-product-media {"));
   assert.ok(CSS.includes(".block-theme-product-section {"));
 

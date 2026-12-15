@@ -58,6 +58,9 @@ export const adminBlockTypes = {
   blockShowcaseFeaturedCount: "Featured products per category",
   blockShowcaseCategories: "Categories shown on the site (none selected = all)",
   blockShowcaseCategoriesHint: "Tick the categories to show. Featured products only appear in ticked categories.",
+  blockShowcaseCardBackground: "Category and featured product card background",
+  blockShowcaseImageBackground: "Image area background",
+  blockShowcaseCardBackgroundAuto: "Site theme default",
   blockShowcaseCategoryAll: "All categories",
   blockShowcaseProductsTitle: "Products to feature",
   blockShowcaseProductsHint:

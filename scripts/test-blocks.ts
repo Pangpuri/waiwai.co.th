@@ -24,6 +24,8 @@ import {
 } from "@/lib/blocks/edit";
 import { parseBlockDocument } from "@/lib/blocks/parse";
 import { normalizePresetName } from "@/lib/blocks/presets";
+import { whereToBuy as whereToBuyEn } from "@/lib/i18n/messages/areas/en/home";
+import { whereToBuy as whereToBuyTh } from "@/lib/i18n/messages/areas/th/home";
 import { SITE } from "@/lib/site";
 import { STYLE_CHOICES, alignClass, containerClass, headingClass, heroHeightClass, shellClass } from "@/lib/blocks/style";
 import {
@@ -338,8 +340,28 @@ test("blocks: marketplaceLinks — เอกสารเก่าไม่มี
     if (block?.type === "marketplaceLinks") {
       assert.deepEqual(block.items, [], "ไม่มี items = ใช้ค่าเริ่มต้นจาก SITE");
       assert.deepEqual(block.eyebrow, { th: "", en: "" });
-      assert.deepEqual(block.retailNote, { th: "", en: "" });
+      assert.deepEqual(block.retailNote, { th: whereToBuyTh.retailNote, en: whereToBuyEn.retailNote }, "เอกสารเก่าที่ไม่มี retailNote ต้องคงข้อความเดิม");
       assert.equal(block.cardTone, "yellow", "ข้อมูลเก่าไม่มี cardTone ⇒ เหลืองแบรนด์เดิม");
+    }
+  }
+
+  const cleared = parseBlockDocument("home", {
+    blocks: [
+      {
+        id: "m1",
+        type: "marketplaceLinks",
+        heading: { th: "หาซื้อได้ที่ไหน", en: "" },
+        body: { th: "", en: "" },
+        retailNote: { th: "", en: "" },
+      },
+    ],
+  });
+  assert.equal(cleared.ok, true);
+  if (cleared.ok) {
+    const block = cleared.document.blocks[0];
+    assert.equal(block?.type, "marketplaceLinks");
+    if (block?.type === "marketplaceLinks") {
+      assert.deepEqual(block.retailNote, { th: "", en: "" }, "ค่าว่างที่บันทึกไว้ต้องไม่ถูกแทนด้วยค่าเริ่มต้น");
     }
   }
 

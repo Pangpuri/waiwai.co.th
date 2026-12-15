@@ -2,13 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { buildHeaderCta } from "@/features/shell/nav";
+import { setBlockText } from "@/lib/blocks/edit";
 import {
   MARKETPLACE_CARD_TONE_VALUES,
   WHERE_TO_BUY_ANCHOR,
   defaultMarketplaceItems,
   marketplaceCardStyle,
+  marketplaceCardTextSurface,
   marketplaceLinksView,
 } from "@/lib/blocks/marketplace-links";
+import { parseBlockDocument } from "@/lib/blocks/parse";
 import { createBlock, type MarketplaceLinksBlock } from "@/lib/blocks/types";
 import { SITE } from "@/lib/site";
 import { th } from "@/lib/i18n/messages/th";
@@ -59,7 +62,7 @@ test("where-to-buy: ปุ่มบนหัวเว็บชี้มาที
   assert.equal(nav.includes('anchor: "where-to-buy"'), false, "ห้ามพิมพ์ชื่อ anchor ซ้ำเองใน nav");
 });
 
-test("where-to-buy: กรอบสีเลือกได้ · ค่าเริ่มต้นเหลืองแบรนด์ · สีข้อความอ่านออกทุกโทน", () => {
+test("where-to-buy: กรอบสีเลือกได้ · ค่าเริ่มต้นเหลืองแบรนด์ · สีข้อความกำหนดเองได้", () => {
   const renderer = codeOf("features/blocks/block-renderer.tsx");
   const start = renderer.indexOf('case "marketplaceLinks"');
   const end = renderer.indexOf('case "newsShowcase"');
@@ -81,6 +84,9 @@ test("where-to-buy: กรอบสีเลือกได้ · ค่าเ�
   assert.ok(block.includes("market.cardStyle.eyebrow"), "eyebrow ต้องใช้สีจาก market.cardStyle");
   assert.ok(block.includes("market.cardStyle.body"), "body ต้องใช้สีจาก market.cardStyle");
   assert.ok(block.includes("market.cardStyle.note"), "retailNote ต้องใช้สีจาก market.cardStyle");
+  assert.ok(block.includes("textColorOverride || market.cardStyle.eyebrow"), "สีข้อความที่เลือกต้อง override eyebrow ได้");
+  assert.ok(block.includes("textColorOverride || market.cardStyle.body"), "สีข้อความที่เลือกต้อง override body ได้");
+  assert.ok(block.includes('market.retailNote === "" ? null :'), "ค่าว่างต้องไม่แสดงบรรทัดหมายเหตุ");
 
   /* โทนเข้มต้องกลับด้านข้อความเป็น on-brand */
   const ink = marketplaceCardStyle("ink");
@@ -108,6 +114,11 @@ test("where-to-buy: กรอบสีเลือกได้ · ค่าเ�
     "palette-6",
     "theme",
   ]);
+  assert.deepEqual(
+    MARKETPLACE_CARD_TONE_VALUES.map((tone) => marketplaceCardTextSurface(tone)),
+    ["palette-3", "palette-4", "palette-6", "palette-5", "ink", "palette-1", "palette-1", "palette-2", "palette-3", "palette-4", "palette-5", "palette-6", "theme"],
+    "โทนการ์ดยังคงระบุพื้นผิวของตัวเอง แต่ตัวเลือกสีตัวอักษรใช้พาเลตต์ธีมได้ครบทุกสี",
+  );
 
   /* ⚠️ การ์ดตามธีมเป็นผู้กำหนด foreground; ปุ่มร้านยังใช้พื้นขาวของตัวเอง */
   const fgOnYellow = block
@@ -140,7 +151,7 @@ test("where-to-buy: รายการในบล็อกเป็นแหล
   assert.equal(fallback.items[0]?.logo?.path, SITE.marketplaces[0]?.logo);
   assert.equal(fallback.items[0]?.logo?.alt, "Shopee");
   assert.equal(fallback.items[0]?.brand, SITE.marketplaces[0]?.brand);
-  assert.equal(fallback.retailNote, th.whereToBuy.retailNote);
+  assert.equal(fallback.retailNote, "", "บล็อกที่เว้นหมายเหตุไว้ต้องไม่แสดงข้อความทดแทน");
   assert.equal(fallback.eyebrow, "");
 
   /* ชุดเริ่มต้นที่ใช้เติมลงบล็อก = ชุดเดียวกับ fallback (ชื่อ/ลิงก์/โลโก้มาจากแหล่งเดียว) */
@@ -179,7 +190,27 @@ test("where-to-buy: รายการในบล็อกเป็นแหล
     { id: "shop-1", label: "ร้านทดสอบ", href: "https://example.test/shop", logo: null, brand: null },
   ]);
   assert.equal(view.eyebrow, "ช่องทางอย่างเป็นทางการ");
-  assert.equal(view.retailNote, th.whereToBuy.retailNote, "retailNote ว่าง = ค่าเริ่มต้น");
+  assert.equal(view.retailNote, "", "retailNote ว่าง = ไม่แสดง");
+  assert.equal(marketplaceLinksView({ ...custom, retailNote: { th: "หมายเหตุใหม่", en: "Updated note" } }, "th").retailNote, "หมายเหตุใหม่");
+  assert.equal(marketplaceLinksView({ ...custom, retailNote: { th: "หมายเหตุใหม่", en: "" } }, "en").retailNote, "", "หมายเหตุที่ว่างในภาษานั้นไม่ควรถอยไปแสดงภาษาอื่น");
+
+  const editedDocument = setBlockText(
+    { page: "home", blocks: [{ ...custom, retailNote: { th: "หมายเหตุเดิม", en: "Previous note" } }] },
+    "m1",
+    "retailNote",
+    "th",
+    "",
+  );
+  const parsedEditedDocument = parseBlockDocument("home", editedDocument);
+  assert.equal(parsedEditedDocument.ok, true);
+  if (parsedEditedDocument.ok) {
+    const editedBlock = parsedEditedDocument.document.blocks[0];
+    assert.equal(editedBlock?.type, "marketplaceLinks");
+    if (editedBlock?.type === "marketplaceLinks") {
+      assert.deepEqual(editedBlock.retailNote, { th: "", en: "Previous note" }, "การลบต้องคงค่า TH ว่างและไม่ลบ EN");
+      assert.equal(marketplaceLinksView(editedBlock, "th").retailNote, "", "ค่าที่ลบแล้วต้องถึงหน้าบ้านเป็นค่าว่าง");
+    }
+  }
   assert.equal(view.isEmpty, false);
 
   /* รายการที่ไม่มีลิงก์ถูกข้าม → ถอยไปค่าเริ่มต้น (ไม่เรนเดอร์ปุ่มที่พาไปที่ว่าง) */
@@ -227,4 +258,17 @@ test("where-to-buy: ชื่อร้าน/ลิงก์มาจากแ�
   ]) {
     assert.ok(builder.includes(needle), `แผงบล็อกต้องมี: ${needle}`);
   }
+
+  const start = builder.indexOf('case "marketplaceLinks":');
+  const end = builder.indexOf('case "newsShowcase":');
+  const marketplaceInspector = builder.slice(start, end);
+  const bodyInput = marketplaceInspector.indexOf('idBase={`${base}-body`}');
+  const cardTone = marketplaceInspector.indexOf('id={`${base}-market-card-tone`}');
+  const styleControls = marketplaceInspector.indexOf("{styleSection}");
+  const links = marketplaceInspector.indexOf("strings.blockMarketplaceLinks");
+  const logoUpload = marketplaceInspector.indexOf("<ImageDrop");
+  assert.ok(bodyInput >= 0 && bodyInput < cardTone, "ชุดสีกรอบควรอยู่ติดกับช่องข้อความ");
+  assert.ok(cardTone < styleControls && styleControls < links, "ชุดตั้งค่าบล็อกควรอยู่หลังข้อความและก่อนรายการร้าน");
+  assert.ok(links < logoUpload, "การตั้งค่าสี/ขนาดต้องมาก่อนการอัปโหลดโลโก้ร้าน");
+  assert.ok(builder.includes('{block.type === "marketplaceLinks" ? null : styleSection}'), "ชุดตั้งค่าห้ามซ้ำท้ายแผงร้านค้า");
 });

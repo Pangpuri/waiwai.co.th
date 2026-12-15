@@ -10,6 +10,7 @@ import {
   HERO_CARD_STORAGE_KEY,
   heroCardDateStamp,
 } from "@/lib/hero-card";
+import { heroCardBackgroundClass, type HeroCardBackground } from "@/lib/hero/model";
 
 import { HERO_CARD_CLOSE_MS, HERO_CARD_IMAGE } from "../hero-card";
 
@@ -59,6 +60,8 @@ type HeroCardProps = {
    * ไม่ส่งมา = 4:5 (พฤติกรรมเดิม)
    */
   readonly ratio?: number;
+  /** สีพื้นจากช่องสีของธีมเว็บ · ไม่ส่งมา = คงพื้นผิวเดิม */
+  readonly background?: HeroCardBackground;
 };
 
 export function HeroCard({
@@ -66,6 +69,7 @@ export function HeroCard({
   labels,
   image = { src: HERO_CARD_IMAGE.src, alt: labels.alt },
   ratio = 4 / 5,
+  background = "auto",
 }: HeroCardProps) {
   const [isClosing, setIsClosing] = useState(false);
   const [muteToday, setMuteToday] = useState(false);
@@ -101,7 +105,7 @@ export function HeroCard({
   }, [isClosing]);
 
   return (
-    <div className="pointer-events-auto relative z-20 max-w-sm lg:absolute lg:top-0 lg:right-0 lg:w-56 lg:max-w-none">
+    <div className="pointer-events-auto relative z-20 max-w-sm lg:absolute lg:top-0 lg:-right-4 lg:w-56 lg:max-w-none">
       <aside
         data-hero-card-panel=""
         data-closing={isClosing ? "" : undefined}
@@ -111,16 +115,17 @@ export function HeroCard({
           `--hero-card-tilt` / `@keyframes hero-card-wiggle` ใน app/globals.css
           เพราะ keyframes ต้องอ้างมุมเดียวกัน (จอเล็ก 0deg · จอใหญ่ -2deg)
         */
-        className="relative flex max-w-sm flex-col gap-3 rounded-2xl border border-line bg-surface/95 p-3 shadow-2xl backdrop-blur-sm lg:w-56 lg:max-w-none lg:gap-0 lg:p-3.5"
+        className={`relative flex max-w-sm flex-col gap-3 rounded-2xl border border-line ${heroCardBackgroundClass(background)} p-3 shadow-2xl backdrop-blur-sm lg:w-56 lg:max-w-none lg:gap-0 lg:p-3.5`}
       >
         <div className="flex items-center gap-3 lg:flex-col lg:items-stretch lg:gap-0">
           {/*
             กล่อง `relative` + `fill` (รอบที่ 200): ทำให้ภาพจากหลังบ้าน (พาธใดก็ได้) แสดงได้เสมอ
             โดยไม่ต้องรู้ขนาดจริง — คลาสเดิมยังคุมสัดส่วน/มุมโค้งไว้เหมือนก่อน
+            ต้องเป็น `block` ด้วย เพราะ inline span ไม่ใช้ width/aspect-ratio เป็นกรอบจริง
           */}
           <span
             style={{ aspectRatio: `${ratio}` }}
-            className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl lg:h-auto lg:w-full"
+            className="relative block h-auto w-20 shrink-0 overflow-hidden rounded-xl lg:w-full"
           >
             <Image
               src={image.src}

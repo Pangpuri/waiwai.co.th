@@ -150,3 +150,14 @@ test("mobile nav: panel อยู่ใน DOM ตลอด · fade/slide ด้
   assert.ok(code.includes("transition-[rotate,scale,opacity]"), "ไอคอนต้อง morph ด้วย rotate/scale/opacity");
   assert.ok(code.includes("toggleRef.current?.focus()"), "ปิดด้วย Escape แล้วต้องคืนโฟกัสที่ปุ่ม");
 });
+
+test("mobile nav: มีสลับภาษาในเมนูและปิด panel เมื่อเลือกภาษา", () => {
+  const mobileNav = readFileSync("features/shell/ui/mobile-nav.tsx", "utf8");
+  const langSwitch = readFileSync("features/shell/ui/lang-switch.tsx", "utf8");
+  const header = readFileSync("features/shell/ui/site-header.tsx", "utf8");
+
+  assert.ok(mobileNav.includes("<LangSwitch current={locale} onNavigate={() => setOpen(false)} />"));
+  assert.ok(langSwitch.includes("href={switchLocalePath(pathname, locale)}"), "สลับภาษาโดยคงหน้าปัจจุบัน");
+  assert.ok(langSwitch.includes("onClick={onNavigate}"), "เลือกภาษาแล้วปิดเมนูมือถือ");
+  assert.ok(header.includes('<div className="hidden lg:block">'), "สวิตช์ภาษา desktop ไม่ซ้ำกับ burger บนมือถือ/แท็บเล็ต");
+});

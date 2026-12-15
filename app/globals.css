@@ -87,7 +87,7 @@
   /*
     ── สะพานสีของบล็อก → ธีมเว็บ ─────────────────────────────────────────────
     ค่าเริ่มต้น alias กลับไปยังโทเคนเดิม (ยังไม่เพิ่มสีใหม่)
-    อนาคต: override ชุดนี้ที่ html[data-site-theme="..."] ตามธีมเทศกาล
+    override ชุดนี้ที่ html:not(.dark)[data-site-theme="..."] ตามธีมเทศกาล
     ⚠️ ชื่อ variable/คลาสต้องตรงกับ lib/blocks/theme-colors.ts
   */
   --block-theme-surface: var(--surface);
@@ -149,12 +149,12 @@
 }
 
 /*
-  ธีมคริสต์มาสทั้งเว็บ
+  ธีมคริสต์มาสในโหมดสว่าง
   พาเลตต์ 6 จุด: เขียวเข้ม / เขียวอ่อน / แดงเข้ม / แดงอ่อน / ครีม / ขาว
   ตัวแปรเฉพาะธีมคุมทั้ง chrome, หัวหน้าและสะพานบล็อกที่เลือก "ตามธีม"
-  คงค่าคอนทราสต์โดยใช้พื้นเข้มคู่ตัวอักษรขาว และพื้นอ่อนคู่ตัวอักษรเขียวเข้ม
+  โหมดมืดใช้ design tokens และพาเลตต์แบรนด์เดิม โดยไม่รับสีจากธีมเทศกาล
 */
-html[data-site-theme="christmas"] {
+html:not(.dark)[data-site-theme="christmas"] {
   --christmas-green: #175c46;
   --christmas-green-light: #78ac8c;
   --christmas-red: #a91d2f;
@@ -207,27 +207,12 @@ html[data-site-theme="christmas"] {
 
 }
 
-.dark html[data-site-theme="christmas"],
-html.dark[data-site-theme="christmas"] {
-  --bg-subtle: #17392f;
-  --bg-cream: #203e34;
-  --surface: #102e26;
-  --surface-raised: #17392f;
-  --line: #355a4b;
-  --line-strong: #587866;
-  --fg: #fffaf0;
-  --fg-muted: #c8d8cf;
-  --accent: #ef9b9e;
-  --link: #ffc0c2;
-  --ring: #76a88a;
-}
-
 /*
   Forest & Gold — ชุดพรีเมียมองค์กร
   เขียวป่า/เขียวเข้มคุมพื้นหลักและตัวอักษรขาว
   ทองแชมเปญ/ทองอ่อน/ครีมใช้เป็นพื้นรองที่ตัวอักษรเขียวเข้มอ่านชัด
 */
-html[data-site-theme="forest-gold"] {
+html:not(.dark)[data-site-theme="forest-gold"] {
   --forest-gold-green: #174b3a;
   --forest-gold-green-deep: #0f3328;
   --forest-gold-gold: #c7a45a;
@@ -278,21 +263,6 @@ html[data-site-theme="forest-gold"] {
   --block-theme-border: #bccbb9;
 
   --brand-red: var(--forest-gold-green);
-}
-
-.dark html[data-site-theme="forest-gold"],
-html.dark[data-site-theme="forest-gold"] {
-  --bg-subtle: #17372f;
-  --bg-cream: #1d4035;
-  --surface: #102820;
-  --surface-raised: #17372f;
-  --line: #35584b;
-  --line-strong: #557565;
-  --fg: #fbf7e9;
-  --fg-muted: #c9d4cc;
-  --accent: #e8d7a6;
-  --link: #eddfa9;
-  --ring: #c7a45a;
 }
 
 .theme-text-auto {
@@ -358,6 +328,34 @@ html.dark[data-site-theme="forest-gold"] {
 .site-theme-palette-4 { --theme-palette-slot-bg: var(--theme-palette-4-bg); --theme-palette-slot-fg: var(--theme-palette-4-fg); --fg: var(--theme-palette-4-fg); --fg-muted: var(--theme-palette-4-fg); }
 .site-theme-palette-5 { --theme-palette-slot-bg: var(--theme-palette-5-bg); --theme-palette-slot-fg: var(--theme-palette-5-fg); --fg: var(--theme-palette-5-fg); --fg-muted: var(--theme-palette-5-fg); }
 .site-theme-palette-6 { --theme-palette-slot-bg: var(--theme-palette-6-bg); --theme-palette-slot-fg: var(--theme-palette-6-fg); --fg: var(--theme-palette-6-fg); --fg-muted: var(--theme-palette-6-fg); }
+
+.dark .product-showcase-card.site-theme-palette-1,
+.dark .product-showcase-card.site-theme-palette-2,
+.dark .product-showcase-card.site-theme-palette-3,
+.dark .product-showcase-card.site-theme-palette-4,
+.dark .product-showcase-card.site-theme-palette-5,
+.dark .product-showcase-card.site-theme-palette-6 {
+  background-color: var(--block-theme-card);
+  color: var(--block-theme-on-card);
+  --fg: var(--block-theme-on-card);
+  --fg-muted: var(--block-theme-on-card);
+}
+
+.product-showcase-image-palette-1 { background-color: var(--theme-palette-1-bg); }
+.product-showcase-image-palette-2 { background-color: var(--theme-palette-2-bg); }
+.product-showcase-image-palette-3 { background-color: var(--theme-palette-3-bg); }
+.product-showcase-image-palette-4 { background-color: var(--theme-palette-4-bg); }
+.product-showcase-image-palette-5 { background-color: var(--theme-palette-5-bg); }
+.product-showcase-image-palette-6 { background-color: var(--theme-palette-6-bg); }
+
+.dark .product-showcase-image-palette-1,
+.dark .product-showcase-image-palette-2,
+.dark .product-showcase-image-palette-3,
+.dark .product-showcase-image-palette-4,
+.dark .product-showcase-image-palette-5,
+.dark .product-showcase-image-palette-6 {
+  background-color: var(--block-theme-raised);
+}
 
 .site-theme-palette-1 :where(.text-fg, .text-fg-muted, .text-accent, .text-link, .text-on-brand, .text-accent-on-yellow, .text-brand-yellow),
 .site-theme-palette-2 :where(.text-fg, .text-fg-muted, .text-accent, .text-link, .text-on-brand, .text-accent-on-yellow, .text-brand-yellow),
@@ -458,13 +456,6 @@ html.dark[data-site-theme="forest-gold"] {
 .site-theme-swatch-forest-cream { background-color: var(--forest-gold-cream, #f7f1e6); }
 .site-theme-swatch-forest-white { background-color: var(--forest-gold-white, #ffffff); }
 
-.theme-text-swatch-palette-1 { background-color: var(--theme-palette-1-fg); }
-.theme-text-swatch-palette-2 { background-color: var(--theme-palette-2-fg); }
-.theme-text-swatch-palette-3 { background-color: var(--theme-palette-3-fg); }
-.theme-text-swatch-palette-4 { background-color: var(--theme-palette-4-fg); }
-.theme-text-swatch-palette-5 { background-color: var(--theme-palette-5-fg); }
-.theme-text-swatch-palette-6 { background-color: var(--theme-palette-6-fg); }
-
 .dark {
   color-scheme: dark;
 
@@ -491,40 +482,6 @@ html.dark[data-site-theme="forest-gold"] {
   --site-dim-veil-soft: rgb(255 246 224 / 0.05);
   --site-dim-veil-medium: rgb(255 246 224 / 0.11);
   --site-dim-veil-strong: rgb(255 246 224 / 0.18);
-}
-
-.dark html[data-site-theme="christmas"],
-html.dark[data-site-theme="christmas"] {
-  --block-theme-surface: var(--surface);
-  --block-theme-on-surface: var(--fg);
-  --block-theme-raised: var(--surface-raised);
-  --block-theme-on-raised: var(--fg);
-  --block-theme-card: var(--surface);
-  --block-theme-on-card: var(--fg);
-  --block-theme-product-media: var(--surface-raised);
-  --block-theme-product-section: var(--bg-subtle);
-  --block-theme-accent: var(--accent);
-  --block-theme-accent-surface: var(--christmas-red);
-  --block-theme-on-accent: var(--christmas-white);
-  --block-theme-muted-text: var(--fg-muted);
-  --block-theme-border: var(--line);
-}
-
-.dark html[data-site-theme="forest-gold"],
-html.dark[data-site-theme="forest-gold"] {
-  --block-theme-surface: var(--surface);
-  --block-theme-on-surface: var(--fg);
-  --block-theme-raised: var(--surface-raised);
-  --block-theme-on-raised: var(--fg);
-  --block-theme-card: var(--surface);
-  --block-theme-on-card: var(--fg);
-  --block-theme-product-media: var(--surface-raised);
-  --block-theme-product-section: var(--bg-subtle);
-  --block-theme-accent: var(--accent);
-  --block-theme-accent-surface: var(--forest-gold-gold);
-  --block-theme-on-accent: var(--forest-gold-green-deep);
-  --block-theme-muted-text: var(--fg-muted);
-  --block-theme-border: var(--line);
 }
 
 /*
@@ -658,12 +615,12 @@ html[data-site-dim="strong"] [data-site-dim-overlay] {
   --fg-muted: var(--theme-text-color);
 }
 
-.theme-text-palette-1 { --theme-text-color: var(--theme-palette-1-fg); }
-.theme-text-palette-2 { --theme-text-color: var(--theme-palette-2-fg); }
-.theme-text-palette-3 { --theme-text-color: var(--theme-palette-3-fg); }
-.theme-text-palette-4 { --theme-text-color: var(--theme-palette-4-fg); }
-.theme-text-palette-5 { --theme-text-color: var(--theme-palette-5-fg); }
-.theme-text-palette-6 { --theme-text-color: var(--theme-palette-6-fg); }
+.theme-text-palette-1 { --theme-text-color: var(--theme-palette-1-bg); }
+.theme-text-palette-2 { --theme-text-color: var(--theme-palette-2-bg); }
+.theme-text-palette-3 { --theme-text-color: var(--theme-palette-3-bg); }
+.theme-text-palette-4 { --theme-text-color: var(--theme-palette-4-bg); }
+.theme-text-palette-5 { --theme-text-color: var(--theme-palette-5-bg); }
+.theme-text-palette-6 { --theme-text-color: var(--theme-palette-6-bg); }
 
 .theme-text-size-sm { --theme-text-scale: 0.9; }
 .theme-text-size-md { --theme-text-scale: 1; }
@@ -840,6 +797,18 @@ html[data-mourning="shown"] [data-mourning-notice] {
 
 html[data-hero-card="shown"] [data-hero-card-panel] {
   display: flex;
+}
+
+@media (max-width: 767px) {
+  [data-hero-card-wrapper][data-show-on-mobile="false"] {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  [data-hero-card-wrapper][data-show-on-tablet="false"] {
+    display: none;
+  }
 }
 
 [data-hero-card-panel][data-closing] {

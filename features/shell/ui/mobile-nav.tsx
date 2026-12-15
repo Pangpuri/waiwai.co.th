@@ -7,11 +7,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { activeNavId, type NavLink } from "@/features/shell/nav";
+import type { Locale } from "@/lib/i18n/config";
 import type { NavbarButtonView } from "@/lib/chrome/navbar-view";
 
+import { LangSwitch } from "./lang-switch";
 import { NavIcon } from "./nav-icon";
 
 type MobileNavProps = {
+  readonly locale: Locale;
   readonly links: readonly NavLink[];
   readonly cta: NavLink;
   /** label ของแต่ละเมนู แปลแล้ว — ส่งมาจาก server */
@@ -26,6 +29,7 @@ type MobileNavProps = {
 };
 
 export function MobileNav({
+  locale,
   links,
   cta,
   labels,
@@ -142,6 +146,9 @@ export function MobileNav({
         ].join(" ")}
       >
         <ul className={`container-site flex flex-col gap-1 py-4 ${textSizeClass}`}>
+          <li className="flex justify-end px-4 pb-2">
+            <LangSwitch current={locale} onNavigate={() => setOpen(false)} />
+          </li>
           {links.map((link) => {
             const active = link.id === activeId;
             return (

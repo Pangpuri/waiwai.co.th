@@ -9,10 +9,14 @@ import {
   SITE_THEMES,
   THEME_PALETTE_SLOTS,
   paletteValueForSelection,
+  safeThemeTextColor,
   themeTextColorOptions,
+  themeTextColorClass,
   themePaletteOptions,
 } from "@/lib/chrome/theme";
 import { pageHeaderBackgroundChoices } from "@/lib/page-copy/model";
+
+import { codeOf } from "./source-scan.ts";
 
 const choicesByArea = {
   block: (theme: (typeof SITE_THEMES)[number]["value"]) => blockBackgroundChoices(theme),
@@ -72,23 +76,40 @@ test("legacy colors migrate to their intended palette slots", () => {
   assert.equal(paletteValueForSelection("ink", {}), "ink");
 });
 
-test("text color choices keep AA contrast on dark, light, and theme surfaces", () => {
+test("text color choices expose and render every color from the selected theme palette", () => {
   for (const { value: siteTheme } of SITE_THEMES) {
-    for (const slot of THEME_PALETTE_SLOTS) {
-      assert.ok(
-        themeTextColorOptions(siteTheme, slot, "auto").some((option) => option.value === slot),
-        `${siteTheme}/${slot} default foreground must meet AA on its own palette surface`,
+    const palette = themePaletteOptions(siteTheme);
+    for (const surface of [...THEME_PALETTE_SLOTS, "ink", "theme", "none", null] as const) {
+      const options = themeTextColorOptions(siteTheme, surface, "auto");
+      assert.deepEqual(options.map((option) => option.value), ["auto", ...THEME_PALETTE_SLOTS]);
+      assert.deepEqual(
+        options.slice(1).map(({ label }) => label),
+        palette.map(({ label }) => label),
+        `${siteTheme} labels should match its theme palette`,
       );
+      assert.deepEqual(
+        options.slice(1).map(({ swatchClass }) => swatchClass),
+        palette.map(({ swatchClass }) => swatchClass),
+        `${siteTheme} swatches should correspond to the displayed palette colors`,
+      );
+    }
+
+    for (const slot of THEME_PALETTE_SLOTS) {
+      assert.equal(safeThemeTextColor(siteTheme, "palette-1", slot), slot, "surface changes must not clear a chosen color");
+      assert.equal(themeTextColorClass(slot), `theme-text-${slot}`);
     }
   }
 
-  const christmasDark = themeTextColorOptions("christmas", "palette-1", "auto");
-  assert.deepEqual(christmasDark.map((option) => option.value), ["auto", "palette-1", "palette-3"]);
-
-  const christmasLight = themeTextColorOptions("christmas", "palette-6", "auto");
-  assert.deepEqual(christmasLight.map((option) => option.value), ["auto", "palette-2", "palette-4", "palette-5", "palette-6"]);
-
-  const brandDarkModeSurface = themeTextColorOptions("brand", "palette-4", "auto");
-  assert.ok(brandDarkModeSurface.some((option) => option.value === "palette-4"), "the light/dark foreground pair must remain readable");
-  assert.deepEqual(themeTextColorOptions("forest-gold", "none", "auto").map((option) => option.value), ["auto"]);
+  const css = codeOf("app/globals.css");
+  for (const slot of THEME_PALETTE_SLOTS) {
+    assert.ok(
+      css.includes(`.theme-text-${slot} { --theme-text-color: var(--theme-${slot}-bg); }`),
+      `${slot} text color should use the same palette color as its swatch`,
+    );
+  }
+  for (const { value: siteTheme } of SITE_THEMES) {
+    for (const { swatchClass } of themePaletteOptions(siteTheme)) {
+      assert.ok(css.includes(`.${swatchClass}`), `${siteTheme} picker swatch class ${swatchClass} must be styled`);
+    }
+  }
 });

@@ -176,6 +176,24 @@ test("พจนานุกรม hero.card: ข้อความครบท�
 
 /* ── CSS ──────────────────────────────────────────────────────────────────── */
 
+test("CSS: การ์ด PR ซ่อนแยกมือถือ/แท็บเล็ตได้ โดยคงจอใหญ่ไว้", async () => {
+  const css = await readStrippedCss();
+
+  assert.ok(css.includes("@media (max-width: 767px)"), "มือถือใช้ช่วงต่ำกว่า 768px");
+  assert.ok(
+    css.includes('[data-hero-card-wrapper][data-show-on-mobile="false"]'),
+    "ปิดตัวเลือกมือถือแล้วต้องซ่อน wrapper",
+  );
+  assert.ok(
+    css.includes("@media (min-width: 768px) and (max-width: 1023px)"),
+    "แท็บเล็ตใช้ช่วง 768–1023px",
+  );
+  assert.ok(
+    css.includes('[data-hero-card-wrapper][data-show-on-tablet="false"]'),
+    "ปิดตัวเลือกแท็บเล็ตแล้วต้องซ่อน wrapper",
+  );
+});
+
 test("CSS: การ์ดต้องถูกซ่อนไว้ก่อน แล้วค่อยเปิดเมื่อสคริปต์ยืนยัน", async () => {
   const css = await readStrippedCss();
 

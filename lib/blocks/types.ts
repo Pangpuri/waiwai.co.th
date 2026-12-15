@@ -451,6 +451,8 @@ export type RecipeCardItem = {
  * ⚠️ EN ไม่บังคับสำหรับเนื้อหาที่การตลาดเพิ่มเอง (มติ D3) — ตัวตรวจจะเตือนอย่างเดียว
  */
 /** บล็อก "หมวดสินค้า + สินค้าแนะนำ" (ไดนามิก) — เก็บแค่ตัวเลือก แล้วดึงข้อมูลจริงตอนเรนเดอร์ (รอบที่ 212) */
+export type ProductShowcaseCardBackground = "auto" | ThemePaletteSlot;
+
 export type ProductShowcaseBlock = BlockBase & {
   readonly type: "productShowcase";
   readonly heading: LocalizedValue;
@@ -458,6 +460,10 @@ export type ProductShowcaseBlock = BlockBase & {
   /** ปุ่มท้ายส่วน (เช่น "ดูผลิตภัณฑ์ทั้งหมด") — ว่าง = ไม่มีปุ่ม (รอบที่ 220) */
   readonly ctaLabel: LocalizedValue;
   readonly ctaHref: string;
+  /** พื้นการ์ดหมวดและสินค้าแนะนำ — auto = พื้นตามธีมเว็บ และคงพื้นมืดมาตรฐานใน dark mode */
+  readonly cardBackground: ProductShowcaseCardBackground;
+  /** พื้นด้านหลังภาพหมวดและสินค้าแนะนำ — ปรับแยกจากพื้นการ์ดได้ */
+  readonly imageBackground: ProductShowcaseCardBackground;
   readonly columns: 1 | 2 | 3;
   readonly showFeatured: boolean;
   readonly featuredPerCategory: number;
@@ -524,7 +530,7 @@ export type MarketplaceLinksBlock = BlockBase & {
   readonly eyebrow: LocalizedValue;
   readonly heading: LocalizedValue;
   readonly body: LocalizedValue;
-  /** หมายเหตุร้านค้าปลีก — ว่าง = ค่าเริ่มต้นจากพจนานุกรม */
+  /** หมายเหตุร้านค้าปลีก — เว้นว่างได้และจะไม่แสดง */
   readonly retailNote: LocalizedValue;
   /** สีกรอบการ์ด — ค่าเริ่มต้น = เหลืองแบรนด์ (ดีไซน์เดิม) */
   readonly cardTone: MarketplaceCardTone;
@@ -785,6 +791,8 @@ export function createBlock(type: BlockType, id: string): Block {
         body: emptyText(),
         ctaLabel: emptyText(),
         ctaHref: "",
+        cardBackground: "auto",
+        imageBackground: "auto",
         columns: 3,
         showFeatured: true,
         featuredPerCategory: 1,

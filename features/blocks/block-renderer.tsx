@@ -2,7 +2,11 @@ import type { CSSProperties } from "react";
 
 import Image from "next/image";
 
-import { productShowcaseView } from "@/lib/blocks/product-showcase";
+import {
+  productShowcaseCardBackgroundClass,
+  productShowcaseImageBackgroundClass,
+  productShowcaseView,
+} from "@/lib/blocks/product-showcase";
 import type { ProductShowcaseData } from "@/lib/blocks/product-showcase-data";
 import { recipeShowcaseView } from "@/lib/blocks/recipe-showcase";
 import type { RecipeShowcaseData } from "@/lib/blocks/recipe-showcase-data";
@@ -647,6 +651,8 @@ function BlockView({
         if (productData === null) return null;
         const showcase = productShowcaseView(productData.categories, productData.highlights, block, language);
         if (showcase.isEmpty) return null;
+        const cardBackgroundClass = productShowcaseCardBackgroundClass(block.cardBackground);
+        const imageBackgroundClass = productShowcaseImageBackgroundClass(block.imageBackground);
         const showcaseGrid =
           block.columns === 1
             ? "grid gap-5"
@@ -675,10 +681,13 @@ function BlockView({
                   ⚠️ รอบที่ 247: ลิงก์ต้องผ่าน `localizedBlockHref()` เหมือนทุกบล็อก (บทเรียนรอบ 101)
                   ไม่งั้นหน้า `/en` กดการ์ดแล้วได้ 307 → หน้า **ไทย** (ผู้ชม EN หลุดภาษา)
                 */
-                <li key={category.id} className="block-theme-card block-theme-border flex overflow-hidden rounded-xl border">
+                <li
+                  key={category.id}
+                  className={`${cardBackgroundClass} product-showcase-card block-theme-border flex overflow-hidden rounded-xl border`}
+                >
                   <a href={localizedBlockHref(category.href, language)} className="group flex h-full w-full flex-col">
                     {category.image === null ? null : (
-                      <span className="block-theme-raised flex aspect-[4/3] w-full items-center justify-center p-3 sm:aspect-auto sm:h-40 sm:p-4">
+                      <span className={`${imageBackgroundClass} flex aspect-[4/3] w-full items-center justify-center p-3 sm:aspect-auto sm:h-40 sm:p-4`}>
                         <Image
                           src={category.image}
                           alt={category.title}
@@ -706,11 +715,14 @@ function BlockView({
                 <h3 className="text-fg text-xl font-semibold">{strings.showcase.featuredTitle}</h3>
                 <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
                   {showcase.featured.map((product) => (
-                    <li key={product.id}>
+                    <li
+                      key={product.id}
+                      className={`${cardBackgroundClass} product-showcase-card block-theme-border overflow-hidden rounded-xl border p-3`}
+                    >
                       {/* ⚠️ รอบที่ 247: ลิงก์สินค้าเด่นต้องผ่าน localizedBlockHref() ด้วย (หน้า /en ต้องไม่เด้งไปไทย) */}
-                      <a href={localizedBlockHref(product.href, language)} className="group block">
+                      <a href={localizedBlockHref(product.href, language)} className="group block h-full">
                         {product.image === null ? null : (
-                          <span className="block-theme-raised flex h-36 items-center justify-center rounded-xl p-3">
+                          <span className={`${imageBackgroundClass} flex h-36 items-center justify-center rounded-xl p-3`}>
                             <Image src={product.image} alt={product.title} width={160} height={160} sizes="160px" className="h-auto max-h-32 w-auto object-contain" />
                           </span>
                         )}
@@ -749,6 +761,10 @@ function BlockView({
         */
         const market = marketplaceLinksView(block, language);
         if (market.isEmpty) return null;
+        const textColorOverride =
+          block.style.textColor === undefined || block.style.textColor === "auto"
+            ? ""
+            : themeTextColorClass(block.style.textColor);
         return (
           <div className={container}>
             <div
@@ -757,13 +773,13 @@ function BlockView({
             >
               <div className={`flex flex-col gap-2 ${align}`}>
                 {market.eyebrow === "" ? null : (
-                  <p className={`${market.cardStyle.eyebrow} text-xs font-bold tracking-[0.18em] uppercase`}>{market.eyebrow}</p>
+                  <p className={`${textColorOverride || market.cardStyle.eyebrow} text-xs font-bold tracking-[0.18em] uppercase`}>{market.eyebrow}</p>
                 )}
                 {block.heading[language].trim() === "" ? null : (
-                  <h2 className={`font-bold ${headingSizeClass(block.style)}`}>{block.heading[language]}</h2>
+                  <h2 className={`font-bold ${headingSizeClass(block.style)} ${textColorOverride}`}>{block.heading[language]}</h2>
                 )}
                 {block.body[language].trim() === "" ? null : (
-                  <p className={`${market.cardStyle.body} text-sm sm:text-base`}>{block.body[language]}</p>
+                  <p className={`${textColorOverride || market.cardStyle.body} text-sm sm:text-base`}>{block.body[language]}</p>
                 )}
               </div>
               <ul className="mt-9 flex flex-wrap justify-center gap-4">
@@ -808,7 +824,9 @@ function BlockView({
                   </li>
                 ))}
               </ul>
-              <p className={`${market.cardStyle.note} mt-7 text-sm`}>{market.retailNote}</p>
+              {market.retailNote === "" ? null : (
+                <p className={`${textColorOverride || market.cardStyle.note} mt-7 text-sm`}>{market.retailNote}</p>
+              )}
             </div>
           </div>
         );

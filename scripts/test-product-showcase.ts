@@ -9,6 +9,9 @@ import {
   MAX_FEATURED_PER_CATEGORY,
   MAX_FEATURED_PRODUCT_IDS,
   clampShowcaseOptions,
+  isProductShowcaseCardBackground,
+  productShowcaseCardBackgroundClass,
+  productShowcaseImageBackgroundClass,
   productShowcaseChoicesOf,
   productShowcaseView,
 } from "@/lib/blocks/product-showcase";
@@ -64,6 +67,18 @@ const HIGHLIGHTS = [
 
 test("★ product showcase: ตัวเลือกถูกบีบให้อยู่ในช่วงที่ใช้ได้ (ค่าจากเอกสารไม่เชื่อถือได้)", () => {
   assert.deepEqual(clampShowcaseOptions({}), DEFAULT_PRODUCT_SHOWCASE);
+  assert.equal(DEFAULT_PRODUCT_SHOWCASE.cardBackground, "auto");
+  assert.equal(DEFAULT_PRODUCT_SHOWCASE.imageBackground, "auto");
+  assert.equal(clampShowcaseOptions({ cardBackground: "palette-2" }).cardBackground, "palette-2");
+  assert.equal(clampShowcaseOptions({ cardBackground: "invalid" as never }).cardBackground, "auto");
+  assert.equal(clampShowcaseOptions({ imageBackground: "palette-2" }).imageBackground, "palette-2");
+  assert.equal(clampShowcaseOptions({ imageBackground: "invalid" as never }).imageBackground, "auto");
+  assert.equal(isProductShowcaseCardBackground("palette-6"), true);
+  assert.equal(isProductShowcaseCardBackground("invalid"), false);
+  assert.equal(productShowcaseCardBackgroundClass("auto"), "block-theme-card");
+  assert.equal(productShowcaseCardBackgroundClass("palette-4"), "site-theme-palette-4");
+  assert.equal(productShowcaseImageBackgroundClass("auto"), "block-theme-raised");
+  assert.equal(productShowcaseImageBackgroundClass("palette-4"), "product-showcase-image-palette-4");
   assert.equal(clampShowcaseOptions({ columns: 9 as never }).columns, 3, "คอลัมน์เพี้ยน = ค่าเริ่มต้น");
   assert.equal(clampShowcaseOptions({ featuredPerCategory: 0 }).featuredPerCategory, 1, "ต่ำเกิน = 1");
   assert.equal(clampShowcaseOptions({ featuredPerCategory: 99 }).featuredPerCategory, MAX_FEATURED_PER_CATEGORY, "สูงเกิน = เพดาน");
@@ -188,6 +203,8 @@ test("★ product showcase: ลงทะเบียนเป็นชนิด�
         style: {},
         heading: { th: "หมวดสินค้า", en: "Products" },
         body: { th: "", en: "" },
+        cardBackground: "invalid",
+        imageBackground: "palette-2",
         columns: 9,
         showFeatured: "yes",
         featuredPerCategory: 99,
@@ -204,6 +221,8 @@ test("★ product showcase: ลงทะเบียนเป็นชนิด�
   assert.equal(block?.type, "productShowcase");
   if (block?.type !== "productShowcase") return;
   /* ค่าที่เพี้ยนจากเอกสารถูกบีบ ไม่ทำให้พัง (เอกสารไม่เชื่อถือได้) */
+  assert.equal(block.cardBackground, "auto", "ค่าพื้นการ์ดที่ไม่รู้จักกลับไปใช้ธีมเริ่มต้น");
+  assert.equal(block.imageBackground, "palette-2", "อ่านสีพื้นกรอบภาพที่บันทึกในเอกสารได้");
   assert.equal(block.columns, 3);
   assert.equal(block.showFeatured, true, "ค่าไม่ใช่ boolean = ใช้ค่าเริ่มต้น");
   assert.equal(block.featuredPerCategory, MAX_FEATURED_PER_CATEGORY);
@@ -297,6 +316,7 @@ test("★ product showcase: แผงแก้ในตัวสร้าง —
     "blockShowcaseFeaturedCount",
     "blockShowcaseHint",
     "blockShowcaseCategories",
+    "blockShowcaseImageBackground",
     "FeaturedProductPicker",
     "productShowcaseChoices",
     "featuredProductIds",
@@ -347,6 +367,27 @@ test("★ product showcase: แผงแก้ในตัวสร้าง —
     ["p2", "p1"],
     "setter ต้องเก็บสินค้าที่เลือกและตัดค่าซ้ำ",
   );
+  const colored = setProductShowcaseOptions(doc, "b1", { cardBackground: "palette-3" });
+  assert.equal(
+    colored.blocks[0]?.type === "productShowcase" ? colored.blocks[0].cardBackground : "",
+    "palette-3",
+    "setter ต้องเก็บสีพื้นการ์ดที่เลือก",
+  );
+  const imageColored = setProductShowcaseOptions(doc, "b1", { imageBackground: "palette-5" });
+  assert.equal(
+    imageColored.blocks[0]?.type === "productShowcase" ? imageColored.blocks[0].imageBackground : "",
+    "palette-5",
+    "setter ต้องเก็บสีพื้นกรอบภาพแยกจากการ์ด",
+  );
+  const renderer = readFileSync("features/blocks/block-renderer.tsx", "utf8");
+  assert.ok(renderer.includes("productShowcaseCardBackgroundClass(block.cardBackground)"));
+  assert.ok(renderer.includes("productShowcaseImageBackgroundClass(block.imageBackground)"));
+  assert.ok(renderer.includes("product-showcase-card block-theme-border"), "การ์ดหมวดและสินค้าแนะนำใช้พื้นตัวเลือกเดียวกัน");
+  const css = readFileSync("app/globals.css", "utf8");
+  assert.ok(css.includes(".dark .product-showcase-card.site-theme-palette-1"));
+  assert.ok(css.includes("background-color: var(--block-theme-card);"), "สี palette ของการ์ดต้องกลับเป็นพื้นตามระบบในโหมดมืด");
+  assert.ok(css.includes(".dark .product-showcase-image-palette-1"));
+  assert.ok(css.includes("background-color: var(--block-theme-raised);"), "สี palette ของพื้นที่ภาพต้องกลับเป็นพื้นตามระบบในโหมดมืด");
 });
 
 /** ★ รอบที่ 219 — "สินค้าแนะนำ" ต้องแสดงจริง (เจ้าของชี้ว่าบล็อกยังมาไม่ครบ) */

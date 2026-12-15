@@ -171,8 +171,13 @@ create table if not exists hero_setting (
   interval_ms integer not null default 5000 check (interval_ms between 2000 and 15000),
   -- รอบที่ 208: กรอบภาพของการ์ด PR ('auto' = ยืดหดตามภาพ · หรือ '1:1' / '4:5' / '3:4' / '16:9')
   pr_card_frame text not null default 'auto',
+  -- รอบที่ 392: สีพื้นการ์ด PR (auto = พื้นเดิม · palette-N = ช่องสีตามธีมเว็บ)
+  pr_card_background text not null default 'auto',
   -- รอบที่ 388: เปิด/ปิดป้าย PR บนหน้าแรก
   show_pr_card boolean not null default true,
+  -- รอบที่ 391: ปิดการ์ด PR แยกตามขนาดจอ (เมื่อสวิตช์หลักเปิด)
+  show_pr_card_tablet boolean not null default true,
+  show_pr_card_mobile boolean not null default true,
   updated_at timestamptz not null default now(),
   updated_by text not null default ''
 );

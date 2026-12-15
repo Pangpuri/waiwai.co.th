@@ -938,6 +938,8 @@ export function setProductShowcaseOptions(
   return withBlock(document, id, (block) => {
     if (block.type !== "productShowcase") return;
     const next = clampShowcaseOptions({ ...block, ...patch });
+    block.cardBackground = next.cardBackground;
+    block.imageBackground = next.imageBackground;
     block.columns = next.columns;
     block.showFeatured = next.showFeatured;
     block.featuredPerCategory = next.featuredPerCategory;

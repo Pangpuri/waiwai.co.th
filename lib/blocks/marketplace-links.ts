@@ -11,7 +11,7 @@ import type {
   MarketplaceLinksBlock,
 } from "@/lib/blocks/types";
 import { BLOCK_THEME_CLASSES } from "@/lib/blocks/theme-colors";
-import { themePaletteOptions, type SiteThemeId } from "@/lib/chrome/theme";
+import { themePaletteOptions, type SiteThemeId, type ThemeTextSurface } from "@/lib/chrome/theme";
 
 export type { MarketplaceCardTone } from "@/lib/blocks/types";
 import type { Language } from "@/lib/content/home-section";
@@ -28,7 +28,7 @@ import type { LocalizedValue } from "@/lib/content/types";
  *
  * กติกาค่าเริ่มต้น (ไม่ทำให้ข้อมูลเก่า/หน้าเดิมเปลี่ยน):
  * - `items` ว่าง = ใช้รายการจาก `SITE.marketplaces` + ป้ายจากพจนานุกรม (พฤติกรรมเดิมเป๊ะ)
- * - `retailNote` ว่าง = ใช้ข้อความจากพจนานุกรม
+ * - เอกสารเก่าที่ไม่มี `retailNote` ได้ข้อความจากพจนานุกรมตอน parse; ค่าในบล็อกที่ว่าง = ซ่อนข้อความ
  * - รายการที่ไม่มีชื่อหรือไม่มีลิงก์ = **ข้าม** (ไม่เรนเดอร์ปุ่มที่พาไปที่ว่าง)
  * - รายการเก่าที่ไม่มี `logo`/`brand` = ยังแสดงได้ (ถอยไปเป็นปุ่มข้อความ)
  *
@@ -169,6 +169,32 @@ export function marketplaceCardStyle(tone: MarketplaceCardTone): MarketplaceCard
   return MARKETPLACE_CARD_STYLES[tone];
 }
 
+export function marketplaceCardTextSurface(tone: MarketplaceCardTone): ThemeTextSurface {
+  switch (tone) {
+    case "yellow":
+      return "palette-3";
+    case "cream":
+      return "palette-4";
+    case "white":
+      return "palette-6";
+    case "subtle":
+      return "palette-5";
+    case "ink":
+      return "ink";
+    case "brand":
+      return "palette-1";
+    case "theme":
+      return "theme";
+    case "palette-1":
+    case "palette-2":
+    case "palette-3":
+    case "palette-4":
+    case "palette-5":
+    case "palette-6":
+      return tone;
+  }
+}
+
 /** ภาพหนึ่งใบในปุ่มร้าน — `path` เป็นพาธในโปรเจกต์/`/media/<id>` (มติ D9) */
 export type MarketplaceMediaView = {
   readonly path: string;
@@ -271,12 +297,12 @@ export function marketplaceLinksView(block: MarketplaceLinksBlock, language: Lan
           };
         });
 
-  const retailNote = pick(block.retailNote, language).trim();
+  const retailNote = (language === "en" ? block.retailNote.en : block.retailNote.th).trim();
 
   return {
     eyebrow: pick(block.eyebrow, language).trim(),
     items,
-    retailNote: retailNote === "" ? (language === "en" ? whereToBuyEn.retailNote : whereToBuyTh.retailNote) : retailNote,
+    retailNote,
     newTabLabel: language === "en" ? blocksEn.marketplaceOpenInNewTab : blocksTh.marketplaceOpenInNewTab,
     cardStyle: marketplaceCardStyle(block.cardTone),
     isEmpty: items.length === 0,

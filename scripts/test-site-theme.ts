@@ -98,7 +98,7 @@ test("site theme: layout ใช้ค่าจาก theme + overlay ยัง�
 
 test("christmas theme: มี 6 สีและเชื่อม chrome/header/block/page copy", () => {
   const css = readFileSync("app/globals.css", "utf8");
-  assert.ok(css.includes('html[data-site-theme="christmas"]'), "ต้องมี override ของธีมคริสต์มาส");
+  assert.ok(css.includes('html:not(.dark)[data-site-theme="christmas"]'), "ธีมคริสต์มาสต้องทำงานเฉพาะโหมดสว่าง");
   assert.equal(CHRISTMAS_PALETTE.length, 6);
   assert.deepEqual(
     CHRISTMAS_PALETTE.map((entry) => entry.label),
@@ -153,7 +153,7 @@ test("color controls: dropdown แสดงสวอตช์และใช้�
 
 test("Forest & Gold: มี 6 สีองค์กรและเชื่อม theme bridge/preset/preview", () => {
   const css = readFileSync("app/globals.css", "utf8");
-  assert.ok(css.includes('html[data-site-theme="forest-gold"]'), "ต้องมี override Forest & Gold");
+  assert.ok(css.includes('html:not(.dark)[data-site-theme="forest-gold"]'), "Forest & Gold ต้องทำงานเฉพาะโหมดสว่าง");
   assert.equal(FOREST_GOLD_PALETTE.length, 6);
   assert.deepEqual(
     FOREST_GOLD_PALETTE.map((entry) => entry.label),
@@ -176,6 +176,17 @@ test("Forest & Gold: มี 6 สีองค์กรและเชื่อ�
   if (preset !== null) {
     assert.ok(chromePresetPreview(preset).some((entry) => entry.label === "Forest & Gold"));
   }
+});
+
+test("seasonal palettes: โหมดมืดไม่รับ override สีของธีมเทศกาล", () => {
+  const css = readFileSync("app/globals.css", "utf8");
+  assert.doesNotMatch(
+    css,
+    /(?:\.dark html|html\.dark)\[data-site-theme="(?:christmas|forest-gold)"\]/,
+    "โหมดมืดต้องไม่ override tokens ด้วยสีธีมเทศกาล",
+  );
+  assert.ok(css.includes("--surface: #1c1811;"), "โหมดมืดต้องคงพื้นผิวมาตรฐาน");
+  assert.ok(css.includes("--fg: #f8f3e6;"), "โหมดมืดต้องคงสีตัวอักษรมาตรฐาน");
 });
 
 test("christmas theme: ตัวแก้ส่งสดเข้า iframe พรีวิวและ iframe เปลี่ยน attribute/theme/overlay", () => {

@@ -45,6 +45,8 @@ export function buildHomeTemplate(): BlockDocument {
       /* ปุ่ม "ดูผลิตภัณฑ์ทั้งหมด" (รอบที่ 220) — พาธกลาง จะถูกเติม /<ภาษา> ตอนเรนเดอร์ */
       ctaLabel: { th: th.actions.viewAllProducts, en: en.actions.viewAllProducts },
       ctaHref: "/products",
+      cardBackground: "auto",
+      imageBackground: "auto",
       columns: 3,
       showFeatured: true,
       featuredPerCategory: 1,

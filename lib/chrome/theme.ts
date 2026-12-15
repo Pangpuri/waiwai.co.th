@@ -60,30 +60,30 @@ export type ThemePaletteOption = {
 };
 
 const BRAND_PALETTE: readonly ThemePaletteOption[] = [
-  { value: "palette-1", label: "แดง", swatchClass: "site-theme-palette-1" },
-  { value: "palette-2", label: "แดงอ่อน", swatchClass: "site-theme-palette-2" },
-  { value: "palette-3", label: "เหลือง", swatchClass: "site-theme-palette-3" },
-  { value: "palette-4", label: "ครีม", swatchClass: "site-theme-palette-4" },
-  { value: "palette-5", label: "เทา", swatchClass: "site-theme-palette-5" },
-  { value: "palette-6", label: "ขาว", swatchClass: "site-theme-palette-6" },
+  { value: "palette-1", label: "แดง", swatchClass: "site-palette-swatch-red" },
+  { value: "palette-2", label: "แดงอ่อน", swatchClass: "site-palette-swatch-brand" },
+  { value: "palette-3", label: "เหลือง", swatchClass: "site-palette-swatch-yellow" },
+  { value: "palette-4", label: "ครีม", swatchClass: "site-palette-swatch-cream" },
+  { value: "palette-5", label: "เทา", swatchClass: "site-palette-swatch-subtle" },
+  { value: "palette-6", label: "ขาว", swatchClass: "site-palette-swatch-white" },
 ];
 
 export const CHRISTMAS_PALETTE = [
-  { slot: "palette-1", id: "green", label: "เขียว", token: "christmas-green", swatchClass: "site-theme-palette-1" },
-  { slot: "palette-2", id: "green-light", label: "เขียวอ่อน", token: "christmas-green-light", swatchClass: "site-theme-palette-2" },
-  { slot: "palette-3", id: "red", label: "แดง", token: "christmas-red", swatchClass: "site-theme-palette-3" },
-  { slot: "palette-4", id: "red-light", label: "แดงอ่อน", token: "christmas-red-light", swatchClass: "site-theme-palette-4" },
-  { slot: "palette-5", id: "cream", label: "ครีม", token: "christmas-cream", swatchClass: "site-theme-palette-5" },
-  { slot: "palette-6", id: "white", label: "ขาว", token: "christmas-white", swatchClass: "site-theme-palette-6" },
+  { slot: "palette-1", id: "green", label: "เขียว", token: "christmas-green", swatchClass: "site-theme-swatch-green" },
+  { slot: "palette-2", id: "green-light", label: "เขียวอ่อน", token: "christmas-green-light", swatchClass: "site-theme-swatch-green-light" },
+  { slot: "palette-3", id: "red", label: "แดง", token: "christmas-red", swatchClass: "site-theme-swatch-red" },
+  { slot: "palette-4", id: "red-light", label: "แดงอ่อน", token: "christmas-red-light", swatchClass: "site-theme-swatch-red-light" },
+  { slot: "palette-5", id: "cream", label: "ครีม", token: "christmas-cream", swatchClass: "site-theme-swatch-cream" },
+  { slot: "palette-6", id: "white", label: "ขาว", token: "christmas-white", swatchClass: "site-theme-swatch-white" },
 ] as const;
 
 export const FOREST_GOLD_PALETTE = [
-  { slot: "palette-1", id: "forest", label: "เขียวป่า", token: "forest-gold-green", swatchClass: "site-theme-palette-1" },
-  { slot: "palette-2", id: "forest-deep", label: "เขียวเข้ม", token: "forest-gold-green-deep", swatchClass: "site-theme-palette-2" },
-  { slot: "palette-3", id: "gold", label: "ทองแชมเปญ", token: "forest-gold-gold", swatchClass: "site-theme-palette-3" },
-  { slot: "palette-4", id: "gold-light", label: "ทองอ่อน", token: "forest-gold-gold-light", swatchClass: "site-theme-palette-4" },
-  { slot: "palette-5", id: "cream", label: "ครีม", token: "forest-gold-cream", swatchClass: "site-theme-palette-5" },
-  { slot: "palette-6", id: "white", label: "ขาว", token: "forest-gold-white", swatchClass: "site-theme-palette-6" },
+  { slot: "palette-1", id: "forest", label: "เขียวป่า", token: "forest-gold-green", swatchClass: "site-theme-swatch-forest" },
+  { slot: "palette-2", id: "forest-deep", label: "เขียวเข้ม", token: "forest-gold-green-deep", swatchClass: "site-theme-swatch-forest-deep" },
+  { slot: "palette-3", id: "gold", label: "ทองแชมเปญ", token: "forest-gold-gold", swatchClass: "site-theme-swatch-gold" },
+  { slot: "palette-4", id: "gold-light", label: "ทองอ่อน", token: "forest-gold-gold-light", swatchClass: "site-theme-swatch-gold-light" },
+  { slot: "palette-5", id: "cream", label: "ครีม", token: "forest-gold-cream", swatchClass: "site-theme-swatch-forest-cream" },
+  { slot: "palette-6", id: "white", label: "ขาว", token: "forest-gold-white", swatchClass: "site-theme-swatch-forest-white" },
 ] as const;
 
 export function themePaletteOptions(siteTheme: SiteThemeId): readonly ThemePaletteOption[] {
@@ -108,101 +108,8 @@ export function isThemeTextColor(value: unknown): value is ThemeTextColor {
   return typeof value === "string" && (THEME_TEXT_COLORS as readonly string[]).includes(value);
 }
 
-type ThemeRgb = readonly [red: number, green: number, blue: number];
-
-/* RGB snapshots of globals.css tokens, used only to filter text colors by AA contrast. */
-const THEME_PALETTE_BACKGROUNDS: Readonly<Record<SiteThemeId, Readonly<Record<ThemePaletteSlot, readonly ThemeRgb[]>>>> = {
-  brand: {
-    "palette-1": [[230, 0, 18]],
-    "palette-2": [[253, 230, 231]],
-    "palette-3": [[255, 209, 0]],
-    "palette-4": [[255, 246, 224], [31, 26, 17]],
-    "palette-5": [[242, 240, 235], [43, 38, 29]],
-    "palette-6": [[255, 255, 255], [28, 24, 17]],
-  },
-  christmas: {
-    "palette-1": [[23, 92, 70]],
-    "palette-2": [[120, 172, 140]],
-    "palette-3": [[169, 29, 47]],
-    "palette-4": [[233, 181, 179]],
-    "palette-5": [[255, 244, 223]],
-    "palette-6": [[255, 255, 255]],
-  },
-  "forest-gold": {
-    "palette-1": [[23, 75, 58]],
-    "palette-2": [[15, 51, 40]],
-    "palette-3": [[199, 164, 90]],
-    "palette-4": [[232, 215, 166]],
-    "palette-5": [[247, 241, 230]],
-    "palette-6": [[255, 255, 255]],
-  },
-};
-
-const THEME_PALETTE_TEXT: Readonly<Record<SiteThemeId, Readonly<Record<ThemePaletteSlot, readonly ThemeRgb[]>>>> = {
-  brand: {
-    "palette-1": [[255, 255, 255]],
-    "palette-2": [[124, 20, 36]],
-    "palette-3": [[143, 11, 32], [122, 10, 28]],
-    "palette-4": [[23, 22, 26], [248, 243, 230]],
-    "palette-5": [[23, 22, 26], [248, 243, 230]],
-    "palette-6": [[23, 22, 26], [248, 243, 230]],
-  },
-  christmas: {
-    "palette-1": [[255, 255, 255]],
-    "palette-2": [[21, 60, 50]],
-    "palette-3": [[255, 255, 255]],
-    "palette-4": [[21, 60, 50]],
-    "palette-5": [[21, 60, 50]],
-    "palette-6": [[21, 60, 50]],
-  },
-  "forest-gold": {
-    "palette-1": [[255, 255, 255]],
-    "palette-2": [[255, 255, 255]],
-    "palette-3": [[15, 51, 40]],
-    "palette-4": [[15, 51, 40]],
-    "palette-5": [[15, 51, 40]],
-    "palette-6": [[15, 51, 40]],
-  },
-};
-
-function luminance([red, green, blue]: ThemeRgb): number {
-  const linearize = (channel: number): number => {
-    const normalized = channel / 255;
-    return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue);
-}
-
-function contrastRatio(first: ThemeRgb, second: ThemeRgb): number {
-  const firstLuminance = luminance(first);
-  const secondLuminance = luminance(second);
-  const [lighter, darker] =
-    firstLuminance >= secondLuminance ? [firstLuminance, secondLuminance] : [secondLuminance, firstLuminance];
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-function textSurfaceColors(theme: SiteThemeId, surface: ThemeTextSurface): readonly ThemeRgb[] {
-  if (surface === null) return [];
-  if (isThemePaletteSlot(surface)) return THEME_PALETTE_BACKGROUNDS[theme][surface];
-  if (surface === "ink") return [[23, 22, 26]];
-  if (surface === "none") return [[255, 255, 255], [20, 17, 12]];
-  if (theme === "brand") return [[255, 255, 255], [28, 24, 17]];
-  if (theme === "christmas") return [[23, 92, 70], [28, 24, 17]];
-  return [[23, 75, 58], [28, 24, 17]];
-}
-
-export function themeTextColorOptions(siteTheme: SiteThemeId, surface: ThemeTextSurface, autoLabel: string) {
-  const backgrounds = textSurfaceColors(siteTheme, surface);
-  const paletteOptions = themePaletteOptions(siteTheme).filter((option) => {
-    const colors = THEME_PALETTE_TEXT[siteTheme][option.value];
-    return (
-      backgrounds.length > 0 &&
-      backgrounds.every((background, index) => {
-        const color = colors[index] ?? colors[colors.length - 1];
-        return color !== undefined && contrastRatio(color, background) >= 4.5;
-      })
-    );
-  }).map((option) => ({ ...option, swatchClass: `theme-text-swatch-${option.value}` }));
+export function themeTextColorOptions(siteTheme: SiteThemeId, _surface: ThemeTextSurface, autoLabel: string) {
+  const paletteOptions = themePaletteOptions(siteTheme);
 
   return [
     { value: "auto" as const, label: autoLabel, swatchClass: "site-color-swatch-none" },
@@ -211,12 +118,12 @@ export function themeTextColorOptions(siteTheme: SiteThemeId, surface: ThemeText
 }
 
 export function safeThemeTextColor(
-  siteTheme: SiteThemeId,
-  surface: ThemeTextSurface,
+  _siteTheme: SiteThemeId,
+  _surface: ThemeTextSurface,
   color: ThemeTextColor | undefined,
 ): ThemeTextColor {
   if (color === undefined || color === "auto") return "auto";
-  return themeTextColorOptions(siteTheme, surface, "").some((option) => option.value === color) ? color : "auto";
+  return isThemeTextColor(color) ? color : "auto";
 }
 
 export function themeTextColorClass(color: ThemeTextColor | undefined): string {

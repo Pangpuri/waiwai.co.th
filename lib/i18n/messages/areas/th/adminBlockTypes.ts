@@ -59,6 +59,9 @@ export const adminBlockTypes = {
   blockShowcaseFeaturedCount: "สินค้าแนะนำกี่ตัวต่อหมวด",
   blockShowcaseCategories: "หมวดที่แสดงบนหน้าเว็บ (ไม่เลือก = ทุกหมวด)",
   blockShowcaseCategoriesHint: "ติ๊กหมวดที่ต้องการให้การ์ดขึ้น · สินค้าแนะนำจะแสดงได้เฉพาะหมวดที่ติ๊ก",
+  blockShowcaseCardBackground: "สีพื้นการ์ดหมวดและสินค้าแนะนำ",
+  blockShowcaseImageBackground: "สีพื้นในกรอบรูปภาพ",
+  blockShowcaseCardBackgroundAuto: "ตามธีมเว็บ (ค่าเริ่มต้น)",
   blockShowcaseCategoryAll: "ทุกหมวด",
   blockShowcaseProductsTitle: "สินค้าที่จะขึ้นแนะนำ",
   blockShowcaseProductsHint:

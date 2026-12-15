@@ -1,9 +1,11 @@
 import { CATALOG_ITEMS } from "@/features/products/catalog";
+import { isThemePaletteSlot } from "@/lib/chrome/theme";
 import type { Language } from "@/lib/content/home-section";
 import { en } from "@/lib/i18n/messages/en";
 import { th } from "@/lib/i18n/messages/th";
 import { categoryNameOf } from "@/lib/products/display";
 import type { ProductCategoryCardRecord, ProductHighlightRecord } from "@/lib/products/repository";
+import type { ProductShowcaseCardBackground } from "@/lib/blocks/types";
 
 /**
  * ชั้นข้อมูล + ตรรกะของ **บล็อกไดนามิก "หมวดสินค้า + สินค้าแนะนำ"** — รอบที่ 211 (ขั้น 2 ส่วน ก)
@@ -20,6 +22,8 @@ import type { ProductCategoryCardRecord, ProductHighlightRecord } from "@/lib/pr
  * - ตรรกะล้วน (ไม่แตะ DB/React) ⇒ ทดสอบได้ด้วย `node --test`
  */
 export type ProductShowcaseOptions = {
+  readonly cardBackground: ProductShowcaseCardBackground;
+  readonly imageBackground: ProductShowcaseCardBackground;
   readonly columns: 1 | 2 | 3;
   /** แสดงการ์ด "สินค้าแนะนำ" (เด่น 1 ตัวต่อหมวด) */
   readonly showFeatured: boolean;
@@ -38,6 +42,8 @@ export type ProductShowcaseOptions = {
 };
 
 export const DEFAULT_PRODUCT_SHOWCASE: ProductShowcaseOptions = {
+  cardBackground: "auto",
+  imageBackground: "auto",
   columns: 3,
   showFeatured: true,
   featuredPerCategory: 1,
@@ -50,11 +56,49 @@ export const MAX_FEATURED_PER_CATEGORY = 3;
 /** เพดานรหัสสินค้าที่เลือกเองในเอกสาร (กัน JSONB บวมจากค่าที่ไม่เชื่อถือได้) */
 export const MAX_FEATURED_PRODUCT_IDS = 60;
 
+export function isProductShowcaseCardBackground(value: unknown): value is ProductShowcaseCardBackground {
+  return value === "auto" || isThemePaletteSlot(value);
+}
+
+const PRODUCT_SHOWCASE_CARD_BACKGROUND_CLASSES: Readonly<Record<ProductShowcaseCardBackground, string>> = {
+  auto: "block-theme-card",
+  "palette-1": "site-theme-palette-1",
+  "palette-2": "site-theme-palette-2",
+  "palette-3": "site-theme-palette-3",
+  "palette-4": "site-theme-palette-4",
+  "palette-5": "site-theme-palette-5",
+  "palette-6": "site-theme-palette-6",
+};
+
+export function productShowcaseCardBackgroundClass(background: ProductShowcaseCardBackground): string {
+  return PRODUCT_SHOWCASE_CARD_BACKGROUND_CLASSES[background];
+}
+
+const PRODUCT_SHOWCASE_IMAGE_BACKGROUND_CLASSES: Readonly<Record<ProductShowcaseCardBackground, string>> = {
+  auto: "block-theme-raised",
+  "palette-1": "product-showcase-image-palette-1",
+  "palette-2": "product-showcase-image-palette-2",
+  "palette-3": "product-showcase-image-palette-3",
+  "palette-4": "product-showcase-image-palette-4",
+  "palette-5": "product-showcase-image-palette-5",
+  "palette-6": "product-showcase-image-palette-6",
+};
+
+export function productShowcaseImageBackgroundClass(background: ProductShowcaseCardBackground): string {
+  return PRODUCT_SHOWCASE_IMAGE_BACKGROUND_CLASSES[background];
+}
+
 /** บีบค่าตัวเลือกให้อยู่ในช่วงที่ใช้ได้ (ค่าที่ส่งมาจากเอกสาร/ฟอร์มไม่เชื่อถือได้) */
 export function clampShowcaseOptions(options: Partial<ProductShowcaseOptions>): ProductShowcaseOptions {
   const columns = options.columns === 1 || options.columns === 2 || options.columns === 3 ? options.columns : DEFAULT_PRODUCT_SHOWCASE.columns;
   const per = options.featuredPerCategory;
   return {
+    cardBackground: isProductShowcaseCardBackground(options.cardBackground)
+      ? options.cardBackground
+      : DEFAULT_PRODUCT_SHOWCASE.cardBackground,
+    imageBackground: isProductShowcaseCardBackground(options.imageBackground)
+      ? options.imageBackground
+      : DEFAULT_PRODUCT_SHOWCASE.imageBackground,
     columns,
     showFeatured: options.showFeatured ?? DEFAULT_PRODUCT_SHOWCASE.showFeatured,
     featuredPerCategory:
@@ -180,6 +224,8 @@ export function showcaseOptionsFromUnknown(raw: Readonly<Record<string, unknown>
   const ids = raw["categoryIds"];
   const featured = raw["featuredProductIds"];
   return clampShowcaseOptions({
+    cardBackground: isProductShowcaseCardBackground(raw["cardBackground"]) ? raw["cardBackground"] : undefined,
+    imageBackground: isProductShowcaseCardBackground(raw["imageBackground"]) ? raw["imageBackground"] : undefined,
     columns: columns === 1 || columns === 2 || columns === 3 ? columns : undefined,
     showFeatured: typeof raw["showFeatured"] === "boolean" ? raw["showFeatured"] : undefined,
     featuredPerCategory: typeof per === "number" ? per : undefined,
@@ -193,6 +239,8 @@ export function showcaseOptionsFromUnknown(raw: Readonly<Record<string, unknown>
 
 /** ตัวเลือกเริ่มต้นของบล็อก (ใช้ตอนเพิ่มบล็อกใหม่/เทมเพลต) */
 export const PRODUCT_SHOWCASE_BLOCK_DEFAULTS = {
+  cardBackground: DEFAULT_PRODUCT_SHOWCASE.cardBackground,
+  imageBackground: DEFAULT_PRODUCT_SHOWCASE.imageBackground,
   columns: DEFAULT_PRODUCT_SHOWCASE.columns,
   showFeatured: DEFAULT_PRODUCT_SHOWCASE.showFeatured,
   featuredPerCategory: DEFAULT_PRODUCT_SHOWCASE.featuredPerCategory,

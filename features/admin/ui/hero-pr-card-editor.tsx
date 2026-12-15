@@ -1,11 +1,16 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 
 import { saveHeroCardAction } from "@/app/admin/hero/pr-card-actions";
+import { ColorSwatchSelect } from "@/features/admin/ui/color-swatch-select";
 import { ImageDrop } from "@/features/admin/ui/image-drop";
-import type { HeroCardInput } from "@/lib/content/home-card";
-import { PR_CARD_FRAMES, frameOf, previewAspectOf, type PrCardFrame } from "@/lib/hero/pr-card-frame";
+import { useAdminSiteTheme } from "@/features/admin/ui/site-theme-provider";
+import type { HeroCardContent, HeroCardInput } from "@/lib/content/home-card";
+import { themePaletteOptions } from "@/lib/chrome/theme";
+import { heroCardBackgroundClass, isHeroCardBackground, type HeroCardBackground } from "@/lib/hero/model";
+import { clampAutoRatio, frameRatioOf, PR_CARD_FRAMES, frameOf, previewAspectOf, type PrCardFrame } from "@/lib/hero/pr-card-frame";
 import type { Messages } from "@/lib/i18n/messages/th";
 
 /**
@@ -27,13 +32,24 @@ export function HeroPrCardEditor({
   card,
   frame: cardFrame,
   showPrCard,
+  showPrCardTablet,
+  showPrCardMobile,
+  cardBackground,
+  previewCard,
+  previewControls,
   strings,
 }: {
   readonly card: HeroCardInput;
   readonly frame: PrCardFrame;
   readonly showPrCard: boolean;
+  readonly showPrCardTablet: boolean;
+  readonly showPrCardMobile: boolean;
+  readonly cardBackground: HeroCardBackground;
+  readonly previewCard: HeroCardContent;
+  readonly previewControls: Pick<Messages["hero"]["card"], "close" | "muteToday">;
   readonly strings: Messages["admin"];
 }) {
+  const { themeConfig } = useAdminSiteTheme();
   /* ค่าภาพ = state ฝั่งจอ (อัปโหลด/เลือกจากคลังแล้วส่งค่าล่าสุดตอนกดบันทึก) */
   const [image, setImage] = useState({
     path: card.imagePath,
@@ -44,6 +60,22 @@ export function HeroPrCardEditor({
 
   /* กรอบภาพ (รอบที่ 208) — เลือกได้ว่า "ยืดหดตามภาพ" หรือกรอบคงที่ · พรีวิวเปลี่ยนตามทันที */
   const [frame, setFrame] = useState<PrCardFrame>(cardFrame);
+  const [background, setBackground] = useState<HeroCardBackground>(cardBackground);
+  const [naturalPreviewRatio, setNaturalPreviewRatio] = useState(4 / 5);
+  const [previewText, setPreviewText] = useState({
+    title: card.titleTh.trim() || previewCard.title,
+    body: card.bodyTh.trim() || previewCard.body,
+    linkLabel: card.linkLabelTh.trim() || previewCard.linkLabel,
+  });
+  const previewImage = {
+    src: image.path.trim() === "" ? previewCard.image.src : image.path,
+    alt: image.path.trim() === "" || image.altTh.trim() === "" ? previewCard.image.alt : image.altTh,
+  };
+  const previewRatio = frameRatioOf(frame) ?? naturalPreviewRatio;
+  const backgroundOptions = [
+    { value: "auto", label: strings.prCardBackgroundAuto, swatchClass: "site-color-swatch-none" },
+    ...themePaletteOptions(themeConfig.siteTheme),
+  ];
 
   const field = "border-line text-fg w-full rounded-md border px-2 py-1 text-sm";
 
@@ -96,10 +128,53 @@ export function HeroPrCardEditor({
             {strings.prCardVisibility}
           </label>
 
+          <fieldset className="border-line flex flex-col gap-2 rounded-md border p-2">
+            <legend className="text-fg-muted px-1 text-[11px]">{strings.prCardResponsiveVisibility}</legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {[
+                {
+                  name: "showPrCardTablet",
+                  checked: showPrCardTablet,
+                  label: strings.prCardVisibilityTablet,
+                },
+                {
+                  name: "showPrCardMobile",
+                  checked: showPrCardMobile,
+                  label: strings.prCardVisibilityMobile,
+                },
+              ].map((option) => (
+                <label key={option.name} className="text-fg inline-flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    name={option.name}
+                    value="on"
+                    role="switch"
+                    defaultChecked={option.checked}
+                    className="accent-brand-red"
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-fg-muted flex flex-col gap-1 text-[11px]">
               {strings.prCardFieldTitleTh}
-              <input type="text" name="titleTh" required maxLength={80} defaultValue={card.titleTh} className={field} />
+              <input
+                type="text"
+                name="titleTh"
+                required
+                maxLength={80}
+                defaultValue={card.titleTh}
+                onChange={(event) =>
+                  setPreviewText((current) => ({
+                    ...current,
+                    title: event.currentTarget.value.trim() || previewCard.title,
+                  }))
+                }
+                className={field}
+              />
             </label>
             <label className="text-fg-muted flex flex-col gap-1 text-[11px]">
               {strings.prCardFieldTitleEn}
@@ -107,7 +182,20 @@ export function HeroPrCardEditor({
             </label>
             <label className="text-fg-muted flex flex-col gap-1 text-[11px] sm:col-span-2">
               {strings.prCardFieldBodyTh}
-              <input type="text" name="bodyTh" required maxLength={200} defaultValue={card.bodyTh} className={field} />
+              <input
+                type="text"
+                name="bodyTh"
+                required
+                maxLength={200}
+                defaultValue={card.bodyTh}
+                onChange={(event) =>
+                  setPreviewText((current) => ({
+                    ...current,
+                    body: event.currentTarget.value.trim() || previewCard.body,
+                  }))
+                }
+                className={field}
+              />
             </label>
             <label className="text-fg-muted flex flex-col gap-1 text-[11px] sm:col-span-2">
               {strings.prCardFieldBodyEn}
@@ -115,7 +203,19 @@ export function HeroPrCardEditor({
             </label>
             <label className="text-fg-muted flex flex-col gap-1 text-[11px]">
               {strings.prCardFieldLinkLabelTh}
-              <input type="text" name="linkLabelTh" maxLength={30} defaultValue={card.linkLabelTh} className={field} />
+              <input
+                type="text"
+                name="linkLabelTh"
+                maxLength={30}
+                defaultValue={card.linkLabelTh}
+                onChange={(event) =>
+                  setPreviewText((current) => ({
+                    ...current,
+                    linkLabel: event.currentTarget.value.trim() || previewCard.linkLabel,
+                  }))
+                }
+                className={field}
+              />
             </label>
             <label className="text-fg-muted flex flex-col gap-1 text-[11px]">
               {strings.prCardFieldLinkLabelEn}
@@ -136,6 +236,19 @@ export function HeroPrCardEditor({
                 ))}
               </select>
             </label>
+            <div className="sm:col-span-2">
+              <ColorSwatchSelect
+                id="pr-card-background"
+                label={strings.prCardFieldBackground}
+                options={backgroundOptions}
+                value={background}
+                name="cardBackground"
+                onChange={(value) => {
+                  if (isHeroCardBackground(value)) setBackground(value);
+                }}
+              />
+              <p className="text-fg-muted mt-1 text-[11px]">{strings.prCardBackgroundHint}</p>
+            </div>
             <label className="text-fg-muted flex flex-col gap-1 text-[11px] sm:col-span-2">
               {strings.prCardFieldHref}
               <input type="text" name="href" maxLength={300} defaultValue={card.href} className={field} />
@@ -145,6 +258,63 @@ export function HeroPrCardEditor({
           <input type="hidden" name="imagePath" value={image.path} />
           <input type="hidden" name="imageAltTh" value={image.altTh} />
           <input type="hidden" name="imageAltEn" value={image.altEn} />
+
+          <div className="border-line rounded-lg border p-2">
+            <p className="text-fg-muted text-[11px] font-semibold">{strings.prCardPreview}</p>
+            <div className="mt-2 flex justify-end">
+              <aside
+                aria-label={strings.prCardPreview}
+                className={`relative flex w-56 flex-col gap-3 rounded-2xl border border-line ${heroCardBackgroundClass(background)} p-3.5 shadow-xl`}
+              >
+                <div className="flex flex-col items-stretch">
+                  <span
+                    style={{ aspectRatio: `${previewRatio}` }}
+                    className="relative block w-full overflow-hidden rounded-xl"
+                  >
+                    <Image
+                      src={previewImage.src}
+                      alt={previewImage.alt}
+                      fill
+                      sizes="208px"
+                      className="object-contain"
+                      onLoad={(event) => {
+                        const { naturalWidth, naturalHeight } = event.currentTarget;
+                        if (naturalWidth > 0 && naturalHeight > 0) {
+                          setNaturalPreviewRatio(clampAutoRatio(naturalWidth / naturalHeight));
+                        }
+                      }}
+                    />
+                  </span>
+                  <div className="mt-3 min-w-0">
+                    <p className="font-display text-sm leading-snug font-extrabold text-fg">{previewText.title}</p>
+                    <p className="mt-1 text-xs leading-snug text-fg-muted">{previewText.body}</p>
+                    <span className="mt-1.5 inline-block text-xs font-bold text-link underline underline-offset-4">
+                      {previewText.linkLabel}
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-2.5">
+                  <label className="flex items-center gap-1.5 text-xs text-fg-muted">
+                    <input
+                      type="checkbox"
+                      disabled
+                      aria-label={previewControls.muteToday}
+                      className="h-3.5 w-3.5 shrink-0 accent-brand-red"
+                    />
+                    {previewControls.muteToday}
+                  </label>
+                  <button
+                    type="button"
+                    disabled
+                    aria-label={previewControls.close}
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface text-sm font-bold text-fg-muted"
+                  >
+                    <span aria-hidden="true">✕</span>
+                  </button>
+                </div>
+              </aside>
+            </div>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="submit" className="bg-brand-red text-on-brand rounded-md px-3 py-1.5 text-xs font-semibold">
