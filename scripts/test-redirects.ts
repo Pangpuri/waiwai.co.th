@@ -101,6 +101,7 @@ test("redirects: พาธเว็บเดิมที่ Googlebot ยัง�
     ["/careers-company-careers", "/careers"],
     ["/contact-support-contact", "/contact"],
     ["/ja/pages/:slug*", "/"],
+    ["/search/:slug*", "/"],
   ];
   for (const [from, to] of expected) {
     for (const lang of SUPPORTED_LANGS) {

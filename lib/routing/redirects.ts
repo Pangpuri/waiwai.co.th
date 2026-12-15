@@ -140,6 +140,11 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
     to: "/",
     reason: "URL เก่าที่มีภาษา /ja/ ปนจากเว็บเดิม → หน้าแรกของภาษาที่ร้องขอ",
   },
+  {
+    from: "/search/:slug*",
+    to: "/",
+    reason: "หน้าค้นหาเว็บเดิม (/search?category_id=...) ที่ยังติดในผลค้นหา → หน้าแรก (กัน 404)",
+  },
 ];
 
 export type NextRedirectRule = {
