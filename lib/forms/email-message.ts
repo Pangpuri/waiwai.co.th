@@ -156,7 +156,8 @@ function rowHtml(label: string, value: string): string {
   return `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:rgb(34,34,34);"><span style="color:rgb(85,85,85);">${escapeHtml(label)} :</span> ${escapeHtml(value)}</p>`;
 }
 
-function wrapHtml(body: string, labels: EmailLabels, locale: FormLocale): string {
+function wrapHtml(body: string, labels: EmailLabels, locale: FormLocale, footerNote: string | null): string {
+  const footerNoteHtml = footerNote === null ? "" : `${escapeHtml(footerNote)}<br>`;
   return [
     "<!doctype html>",
     `<html lang="${locale}">`,
@@ -167,7 +168,7 @@ function wrapHtml(body: string, labels: EmailLabels, locale: FormLocale): string
     `<div style="margin:0 0 24px;"><img src="cid:${EMAIL_LOGO_CID}" alt="WAI WAI" width="160" style="display:block;width:160px;max-width:160px;height:auto;border:0;"></div>`,
     body,
     `<div style="margin-top:32px;padding-top:16px;border-top:1px solid rgb(229,231,235);text-align:right;font-size:12px;line-height:1.6;color:rgb(119,119,119);">`,
-    `${escapeHtml(labels.footer)}<br><a href="https://www.waiwai.co.th" style="color:rgb(119,119,119);text-decoration:none;">${escapeHtml(labels.website)}</a>`,
+    `${footerNoteHtml}<a href="https://www.waiwai.co.th" style="color:rgb(119,119,119);text-decoration:none;">${escapeHtml(labels.website)}</a>`,
     "</div></td></tr></table></body></html>",
   ].join("");
 }
@@ -193,6 +194,7 @@ function messageText(
     for (const attachment of attachments) lines.push(`- ${attachment.filename}`);
   }
 
+  lines.push("", labels.website);
   return lines.join("\n");
 }
 
@@ -261,7 +263,7 @@ export function buildFormNotificationMessage(
     replyTo: draft.email,
     subject,
     text: messageText(draft, labels, sentAt, attachments),
-    html: wrapHtml(body, labels, "th"),
+    html: wrapHtml(body, labels, "th", null),
     ...(attachments.length === 0
       ? {}
       : {
@@ -343,7 +345,7 @@ export function buildFormAutoReplyMessage(
     ...(replyTo === undefined || replyTo.trim() === "" ? {} : { replyTo: replyTo.trim() }),
     subject,
     text: lines.join("\n"),
-    html: wrapHtml(body, labels, locale),
+    html: wrapHtml(body, labels, locale, labels.footer),
     headers: {
       "Auto-Submitted": "auto-replied",
       "X-Auto-Response-Suppress": "All",

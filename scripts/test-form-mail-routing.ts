@@ -124,7 +124,14 @@ test("form email: subject ภายใน [เรื่องที่ติด�
   assert.match(message.html, /width:160px/);
   assert.ok(message.html.includes('width="100%"'), "อีเมลต้องเต็มความกว้างช่องเมล");
   assert.equal(message.html.includes("max-width:640px"), false, "ต้องไม่มีกรอบจำกัดความกว้างเดิม");
-  assert.match(message.html, /อีเมล์นี้เป็นอีเมล์ตอบกลับอัตโนมัติ กรุณารอผู้เกี่ยวข้องติดต่อกลับ/);
+  assert.equal(
+    message.html.includes("อีเมล์นี้เป็นอีเมล์ตอบกลับอัตโนมัติ"),
+    false,
+    "เมลภายในต้องไม่มีข้อความ auto-reply ที่ท้ายเมล",
+  );
+  assert.ok(message.html.includes("www.waiwai.co.th"), "เมลภายในเหลือแค่เว็บไซต์ท้ายเมล");
+  assert.equal(message.text.includes("อีเมล์นี้เป็นอีเมล์ตอบกลับอัตโนมัติ"), false);
+  assert.ok(message.text.includes("www.waiwai.co.th"));
   assert.match(message.html, /16\/12\/2026 11:30/);
   assert.equal(message.html.includes("ภาพประกอบ"), false, "ไม่มีไฟล์แนบต้องไม่โชว์หัวข้อภาพประกอบ");
   assert.equal(message.html.includes("<script>"), false, "ต้อง escape ข้อความผู้ใช้");
@@ -184,6 +191,12 @@ test("auto-reply: หัวเรื่อง/ภาษา/Reply-To ตามท
 
   assert.equal(thai.to, "customer@example.test");
   assert.equal(thai.replyTo, "export@waiwai.co.th");
+  assert.match(
+    thai.html,
+    /อีเมล์นี้เป็นอีเมล์ตอบกลับอัตโนมัติ กรุณารอผู้เกี่ยวข้องติดต่อกลับ/,
+    "auto-reply ต้องมี footer แจ้งตอบกลับอัตโนมัติ",
+  );
+  assert.ok(thai.html.includes("www.waiwai.co.th"));
   assert.equal(thai.subject, "ได้รับการติดต่อแล้ว: [สั่งซื้อสินค้า (ต่างประเทศ)] ต้องการสั่งซื้อ");
   assert.match(thai.html, /ได้รับไฟล์แนบเรียบร้อยแล้ว/);
   assert.match(thai.html, /font-weight:700/);
