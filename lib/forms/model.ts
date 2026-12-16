@@ -123,9 +123,10 @@ export function validateSubmission(form: unknown, fields: Readonly<Record<string
 
   if (issues.length > 0) return { ok: false, issues, spam };
 
-  /* เก็บฟิลด์เพิ่มเติมของแต่ละฟอร์ม (ไม่เก็บ honeypot) */
+  /* เก็บฟิลด์เพิ่มเติมของแต่ละฟอร์ม (ไม่เก็บ honeypot และไม่เก็บฟิลด์ภายในของ React/Next เช่น $ACTION_*) */
   const payload: Record<string, string> = {};
   for (const [key, value] of Object.entries(fields)) {
+    if (key.startsWith("$")) continue;
     if (key === "website" || key === "consent" || key === "form" || key === "lang") continue;
     if (typeof value !== "string") continue;
     if (["email", "name", "phone", "topic", "subject", "message"].includes(key)) continue;

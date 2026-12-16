@@ -94,7 +94,8 @@ test("form email: includes reply-to and a validated resume attachment; header va
   assert.equal(message.subject.includes("\n"), false);
   assert.equal(message.attachments?.[0]?.filename, "resume.pdf");
   assert.equal(message.attachments?.[0]?.contentType, "application/pdf");
-  assert.match(message.text, /experience: 3 years/);
+  assert.equal(message.text.includes("experience: 3 years"), false, "ไม่แสดงข้อมูลเพิ่มเติม/payload ในอีเมล");
+  assert.equal(message.html.includes("ข้อมูลเพิ่มเติม"), false);
 });
 
 test("form email: subject ภายใน [เรื่องที่ติดต่อ] หัวข้อ + HTML มีโลโก้/ฟิลด์/footer และซ่อนภาพประกอบเมื่อไม่มีไฟล์", () => {
@@ -121,6 +122,8 @@ test("form email: subject ภายใน [เรื่องที่ติด�
   assert.equal(message.subject, "[สั่งซื้อสินค้า (ต่างประเทศ)] ต้องการสั่งซื้อสินค้าราคาพิเศษ");
   assert.match(message.html, new RegExp(`cid:${EMAIL_LOGO_CID}`));
   assert.match(message.html, /width:160px/);
+  assert.ok(message.html.includes('width="100%"'), "อีเมลต้องเต็มความกว้างช่องเมล");
+  assert.equal(message.html.includes("max-width:640px"), false, "ต้องไม่มีกรอบจำกัดความกว้างเดิม");
   assert.match(message.html, /อีเมล์นี้เป็นอีเมล์ตอบกลับอัตโนมัติ กรุณารอผู้เกี่ยวข้องติดต่อกลับ/);
   assert.match(message.html, /16\/12\/2026 11:30/);
   assert.equal(message.html.includes("ภาพประกอบ"), false, "ไม่มีไฟล์แนบต้องไม่โชว์หัวข้อภาพประกอบ");
@@ -185,6 +188,7 @@ test("auto-reply: หัวเรื่อง/ภาษา/Reply-To ตามท
   assert.match(thai.html, /ได้รับไฟล์แนบเรียบร้อยแล้ว/);
   assert.match(thai.html, /font-weight:700/);
   assert.equal(thai.html.includes("ภาพประกอบ"), false);
+  assert.ok(thai.html.includes('width="100%"'), "auto-reply ต้องเต็มความกว้างช่องเมล");
   assert.equal("attachments" in thai, false, "auto-reply ต้องไม่แนบไฟล์กลับ");
   assert.equal(thai.headers["Auto-Submitted"], "auto-replied");
 

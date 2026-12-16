@@ -44,6 +44,8 @@ type PreparedAttachment = {
 export async function submitPublicFormAction(_previous: PublicFormState, formData: FormData): Promise<PublicFormState> {
   const fields: Record<string, string> = {};
   for (const [key, value] of formData.entries()) {
+    /* ข้ามฟิลด์ภายในของ React Server Action ($ACTION_REF_1, $ACTION_ID_*, $ACTION_KEY ฯลฯ) */
+    if (key.startsWith("$")) continue;
     if (typeof value === "string") fields[key] = value;
   }
 

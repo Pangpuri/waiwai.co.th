@@ -112,7 +112,6 @@ type EmailLabels = {
   readonly subject: string;
   readonly details: string;
   readonly attachments: string;
-  readonly extra: string;
   readonly footer: string;
   readonly website: string;
   readonly autoAttachmentContact: string;
@@ -128,7 +127,6 @@ const LABELS_TH: EmailLabels = {
   subject: "หัวข้อ",
   details: "รายละเอียด",
   attachments: "ภาพประกอบ",
-  extra: "ข้อมูลเพิ่มเติม",
   footer: "อีเมล์นี้เป็นอีเมล์ตอบกลับอัตโนมัติ กรุณารอผู้เกี่ยวข้องติดต่อกลับ",
   website: "www.waiwai.co.th",
   autoAttachmentContact: "ได้รับไฟล์แนบเรียบร้อยแล้ว",
@@ -144,7 +142,6 @@ const LABELS_EN: EmailLabels = {
   subject: "Subject",
   details: "Details",
   attachments: "Attachments",
-  extra: "Additional information",
   footer: "This is an automated reply. Please wait for the relevant department to contact you back.",
   website: "www.waiwai.co.th",
   autoAttachmentContact: "Your attachment has been received.",
@@ -164,14 +161,14 @@ function wrapHtml(body: string, labels: EmailLabels, locale: FormLocale): string
     "<!doctype html>",
     `<html lang="${locale}">`,
     '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>',
-    '<body style="margin:0;padding:0;background:rgb(242,244,247);">',
-    '<div style="max-width:640px;margin:0 auto;padding:24px 16px;">',
-    '<div style="background:white;border:1px solid rgb(229,231,235);border-radius:8px;padding:24px;font-family:Tahoma,Arial,sans-serif;color:rgb(34,34,34);">',
+    '<body style="margin:0;padding:0;background:white;">',
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:white;border-collapse:collapse;">',
+    '<tr><td style="padding:24px 20px;font-family:Tahoma,Arial,sans-serif;color:rgb(34,34,34);">',
     `<div style="margin:0 0 24px;"><img src="cid:${EMAIL_LOGO_CID}" alt="WAI WAI" width="160" style="display:block;width:160px;max-width:160px;height:auto;border:0;"></div>`,
     body,
     `<div style="margin-top:32px;padding-top:16px;border-top:1px solid rgb(229,231,235);text-align:right;font-size:12px;line-height:1.6;color:rgb(119,119,119);">`,
     `${escapeHtml(labels.footer)}<br><a href="https://www.waiwai.co.th" style="color:rgb(119,119,119);text-decoration:none;">${escapeHtml(labels.website)}</a>`,
-    "</div></div></div></body></html>",
+    "</div></td></tr></table></body></html>",
   ].join("");
 }
 
@@ -190,12 +187,6 @@ function messageText(
     `${labels.subject}: ${draft.form === "careers" ? draft.topic : draft.subject || "—"}`,
     `${labels.details}: ${draft.message || "—"}`,
   ];
-
-  const extraFields = Object.entries(draft.payload);
-  if (extraFields.length > 0) {
-    lines.push("", `${labels.extra}:`);
-    for (const [key, value] of extraFields) lines.push(`${key}: ${value}`);
-  }
 
   if (attachments.length > 0) {
     lines.push("", `${labels.attachments}:`);
@@ -250,13 +241,6 @@ export function buildFormNotificationMessage(
 
   const dateLine = rowHtml(labels.date, formatEmailDate(sentAt));
   const details = draft.message || "—";
-  const extraFields = Object.entries(draft.payload);
-  const extraHtml = extraFields.length === 0
-    ? ""
-    : [
-        `<p style="margin:20px 0 8px;font-size:14px;font-weight:700;color:rgb(34,34,34);">${escapeHtml(labels.extra)} :</p>`,
-        ...extraFields.map(([key, value]) => `<p style="margin:0 0 6px;font-size:13px;color:rgb(51,51,51);">${escapeHtml(key)}: ${escapeHtml(value)}</p>`),
-      ].join("");
 
   const body = [
     dateLine,
@@ -267,7 +251,6 @@ export function buildFormNotificationMessage(
     rowHtml(labels.topic, topic),
     rowHtml(labels.subject, subjectText || "—"),
     rowHtml(labels.details, details),
-    extraHtml,
     attachmentHtml(attachments, labels),
   ].join("");
 

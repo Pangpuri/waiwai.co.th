@@ -225,6 +225,21 @@ test("validateSubmission: เก็บ locale th/en และไม่ปน lan
   if (thai.ok) assert.equal(thai.value.locale, "th");
 });
 
+test("validateSubmission: ตัดฟิลด์ภายในของ React Server Action ($ACTION_*) ออกจาก payload", () => {
+  const result = validateSubmission("contact", {
+    ...contactFields,
+    "$ACTION_REF_1": "",
+    "$ACTION_1:0": '{"id":"abc"}',
+    "$ACTION_1:1": '[{"status":null}]',
+    "$ACTION_KEY": "secret-action-key",
+    extraRealField: "เก็บไว้ได้",
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.deepEqual(result.value.payload, { extraRealField: "เก็บไว้ได้" });
+  }
+});
+
 test("safeAttachmentName: ชื่อไทยล้วน/เครื่องหมายประหลาด → ชื่อ ASCII ปลอดภัย", () => {
   assert.equal(safeAttachmentName("Somchai Resume.PDF", "pdf"), "Somchai-Resume.pdf");
   assert.equal(safeAttachmentName("ประวัติ.docx", "docx"), "attachment.docx");
