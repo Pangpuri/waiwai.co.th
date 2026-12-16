@@ -197,6 +197,8 @@ test("auto-reply: หัวเรื่อง/ภาษา/Reply-To ตามท
     "auto-reply ต้องมี footer แจ้งตอบกลับอัตโนมัติ",
   );
   assert.ok(thai.html.includes("www.waiwai.co.th"));
+  assert.match(thai.html, /ได้รับข้อความแล้วค่ะ ทีมงานจะติดต่อกลับโดยเร็ว/, "auto-reply ต้องมีข้อความต้อนรับ");
+  assert.match(thai.text, /ได้รับข้อความแล้วค่ะ ทีมงานจะติดต่อกลับโดยเร็ว/);
   assert.equal(thai.subject, "ได้รับการติดต่อแล้ว: [สั่งซื้อสินค้า (ต่างประเทศ)] ต้องการสั่งซื้อ");
   assert.match(thai.html, /ได้รับไฟล์แนบเรียบร้อยแล้ว/);
   assert.match(thai.html, /font-weight:700/);
@@ -212,6 +214,7 @@ test("auto-reply: หัวเรื่อง/ภาษา/Reply-To ตามท
     0,
   );
   assert.equal(english.subject, "We have received your message: [Order products (international)] Bulk order");
+  assert.match(english.html, /We have received your message\. Our team will get back to you shortly\./);
   assert.match(english.html, /This is an automated reply/);
   assert.equal(english.html.includes("Your attachment has been received."), false);
 
@@ -234,6 +237,7 @@ test("auto-reply: หัวเรื่อง/ภาษา/Reply-To ตามท
     3,
   );
   assert.equal(careerReply.subject, "เราได้รับเอกสารสมัครงาน วิศวกรไฟฟ้า ของท่านแล้ว");
+  assert.match(careerReply.html, /ได้รับเอกสารสมัครงานเรียบร้อยแล้วค่ะ ฝ่ายบุคคลจะติดต่อกลับโดยเร็ว/);
   assert.match(careerReply.html, /ได้รับเอกสารแนบเรียบร้อยแล้ว/);
 
   const careerEn = buildFormAutoReplyMessage(
@@ -243,7 +247,44 @@ test("auto-reply: หัวเรื่อง/ภาษา/Reply-To ตามท
     1,
   );
   assert.equal(careerEn.subject, "We have received your application for Electrical Engineer");
+  assert.match(careerEn.html, /We have received your application\. Our HR team will get back to you shortly\./);
   assert.match(careerEn.html, /Your application documents have been received\./);
+});
+
+test("form email: ใบสมัครงานภายในหัวเรื่อง [สมัครงาน] ตำแหน่ง และแสดงไฟล์แนบครบ", () => {
+  const draft: FormNotificationDraft = {
+    form: "careers",
+    locale: "th",
+    email: "applicant@example.test",
+    name: "ผู้สมัคร ทดสอบ",
+    phone: "0812345678",
+    topic: "วิศวกรไฟฟ้า",
+    subject: "",
+    message: "แนบวุฒิและใบอนุญาตมาแล้วครับ",
+    consent: true,
+    payload: { $ACTION_KEY: "should-not-render" },
+  };
+  const message = buildFormNotificationMessage(
+    draft,
+    DEFAULT_FORM_MAIL_ROUTING.careers,
+    "website@waiwai.co.th",
+    [
+      { filename: "degree.jpg", mime: "image/jpeg", data: new Uint8Array([0xff, 0xd8, 0xff]) },
+      { filename: "license.pdf", mime: "application/pdf", data: new Uint8Array([0x25, 0x50, 0x44, 0x46]) },
+      { filename: "portfolio.png", mime: "image/png", data: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) },
+    ],
+  );
+
+  assert.equal(message.to, "hrd@waiwai.co.th");
+  assert.equal(message.replyTo, "applicant@example.test");
+  assert.equal(message.subject, "[สมัครงาน] วิศวกรไฟฟ้า");
+  assert.ok(message.html.includes("สมัครงาน"), "เรื่องที่ติดต่อต้องเป็นสมัครงาน");
+  assert.ok(message.html.includes("วิศวกรไฟฟ้า"), "หัวข้อต้องเป็นตำแหน่งที่สมัคร");
+  assert.ok(message.html.includes("degree.jpg"));
+  assert.ok(message.html.includes("license.pdf"));
+  assert.ok(message.html.includes("portfolio.png"));
+  assert.equal(message.attachments?.length, 3);
+  assert.equal(message.html.includes("should-not-render"), false);
 });
 
 test("email helpers: escapeHtml และ formatEmailDate (เวลาไทย)", () => {

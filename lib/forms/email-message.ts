@@ -310,8 +310,16 @@ export function buildFormAutoReplyMessage(
       ? labels.autoAttachmentCareers
       : labels.autoAttachmentContact
     : "";
+  const greeting = draft.form === "careers"
+    ? locale === "en"
+      ? "We have received your application. Our HR team will get back to you shortly."
+      : "ได้รับเอกสารสมัครงานเรียบร้อยแล้วค่ะ ฝ่ายบุคคลจะติดต่อกลับโดยเร็ว"
+    : locale === "en"
+      ? "We have received your message. Our team will get back to you shortly."
+      : "ได้รับข้อความแล้วค่ะ ทีมงานจะติดต่อกลับโดยเร็ว";
 
   const body = [
+    `<p style="margin:0 0 20px;font-size:15px;line-height:1.7;color:rgb(34,34,34);">${escapeHtml(greeting)}</p>`,
     rowHtml(labels.date, formatEmailDate(sentAt)),
     rowHtml(labels.name, draft.name),
     rowHtml(labels.email, draft.email),
@@ -326,6 +334,8 @@ export function buildFormAutoReplyMessage(
   ].join("");
 
   const lines = [
+    greeting,
+    "",
     `${labels.date}: ${formatEmailDate(sentAt)}`,
     `${labels.name}: ${draft.name}`,
     `${labels.email}: ${draft.email}`,
