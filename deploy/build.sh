@@ -40,4 +40,9 @@ docker build \
   ..
 
 echo "✓ build เสร็จ: waiwai-app:latest"
+
+# image ops ใช้โดย cron (db:purge / db:publish-scheduled / recipes:views) — ต้องตรงกับโค้ดล่าสุดเสมอ
+echo "กำลัง build image ops (เครื่องมือ cron/admin)…"
+docker compose build ops
+echo "✓ build เสร็จ: waiwai-app:latest + waiwai-ops:latest"
 echo "  ต่อไป: docker compose up -d app"

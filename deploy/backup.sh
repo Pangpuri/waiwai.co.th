@@ -7,7 +7,9 @@
 #
 # ⚠️ ไฟล์ .dump มีข้อมูลส่วนบุคคล (ฟอร์ม/เรซูเม่) — ห้าม commit/แชร์
 # ⚠️ หลังสำรองให้รัน ./check-restore.sh เพื่อพิสูจน์ว่ากู้คืนได้จริง
+# หลังสำรองสำเร็จจะเรียก ./prune-backups.sh เพื่อลบไฟล์เก่าตามนโยบาย GFS อัตโนมัติ
 set -euo pipefail
+umask 077
 
 cd "$(dirname "$0")"
 
@@ -36,5 +38,11 @@ fi
 sha256sum "$out" > "$out.sha256"
 echo "✓ สำรองแล้ว: $out"
 ls -lh "$out" "$out.sha256"
+
+# ลบไฟล์สำรองที่ล้าสมัยหลังจากไฟล์ใหม่สมบูรณ์แล้วเท่านั้น (7 daily / 4 weekly / 3 monthly)
+echo
+echo "จัดเก็บไฟล์สำรองตามนโยบาย (7 daily · 4 weekly · 3 monthly)…"
+./prune-backups.sh
+
 echo
 echo "⚠️ เก็บไฟล์นี้ให้ปลอดภัย (มีข้อมูลส่วนบุคคล) และรัน ./check-restore.sh $out"

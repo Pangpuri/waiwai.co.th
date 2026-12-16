@@ -1,0 +1,25 @@
+# waiwai.com — cron บนเซิร์ฟเวอร์ production (Asia/Bangkok)
+# ใช้: crontab /opt/waiwai/deploy/cron.example
+# หมายเหตุ: db:* และ recipes:views รันผ่าน image ops จึงต้อง build ops ใหม่ทุกครั้งที่อัปเดตโค้ด
+#          (deploy/build.sh build ops ให้อัตโนมัติแล้ว)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=""
+
+# สำรอง DB ทุกวัน 03:00 + prune ตามนโยบาย GFS (7 daily / 4 weekly / 3 monthly) ในตัว backup.sh
+0 3 * * * cd /opt/waiwai/deploy && ./backup.sh >> /var/log/waiwai-backup.log 2>&1
+
+# ตรวจว่าสำรองล่าสุดกู้คืนได้จริง — ทุกวันอาทิตย์ 03:30 (สร้าง DB ชั่วคราวแล้วลบ)
+30 3 * * 0 cd /opt/waiwai/deploy && ./check-restore.sh >> /var/log/waiwai-restore-check.log 2>&1
+
+# ลบข้อมูลส่วนบุคคลหมดอายุ + ถังขยะ 30 วัน ตามนโยบาย PDPA — ทุกวัน 03:15
+15 3 * * * cd /opt/waiwai/deploy && docker compose run --rm ops npm run db:purge -- --json >> /var/log/waiwai-purge.log 2>&1
+
+# เผยแพร่หน้าที่ตั้งเวลาไว้ในตัวสร้างหน้าเว็บ — ทุก 5 นาที
+*/5 * * * * cd /opt/waiwai/deploy && docker compose run --rm ops npm run db:publish-scheduled -- --json >> /var/log/waiwai-publish.log 2>&1
+
+# รีเฟรชยอดวิว YouTube ของเมนูอาหาร — ทุกวันจันทร์ 04:00
+0 4 * * 1 cd /opt/waiwai/deploy && docker compose run --rm ops npm run recipes:views >> /var/log/waiwai-recipe-views.log 2>&1
+
+# ล้าง Docker build cache / dangling images — ทุกวันอาทิตย์ 04:30 (กันดิสก์เต็มจาก build สะสม)
+30 4 * * 0 docker builder prune -f >> /var/log/waiwai-docker-prune.log 2>&1; docker image prune -f >> /var/log/waiwai-docker-prune.log 2>&1

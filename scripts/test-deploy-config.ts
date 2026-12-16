@@ -128,6 +128,32 @@ test("build.sh: ต้อง build จากใน deploy ด้วย -f Docker
   assert.ok(!script.includes("-f deploy/Dockerfile"), "ห้ามใช้ -f deploy/Dockerfile (จะกลายเป็น deploy/deploy/Dockerfile)");
   assert.ok(script.includes("docker compose up -d --wait db"), "ต้องรอ DB healthy ก่อน build");
   assert.ok(script.includes("--network=host"), "ต้องใช้ host network เพื่อต่อ DB ตอน prerender");
+  assert.ok(script.includes("docker compose build ops"), "build.sh ต้อง build image ops ล่าสุดสำหรับ cron/db:*");
+});
+
+test("backup: ต้องมี retention GFS และ cron ครบ (กันดิสก์เต็มระยะยาว)", () => {
+  const backup = projectFile("deploy/backup.sh");
+  const prune = projectFile("deploy/prune-backups.sh");
+  const cron = projectFile("deploy/cron.example");
+  const logrotate = projectFile("deploy/waiwai-logrotate.conf");
+
+  assert.ok(backup.includes("./prune-backups.sh"), "backup.sh ต้องเรียก prune-backups.sh หลังสำรองสำเร็จ");
+  assert.match(backup, /umask 077/, "ไฟล์ backup มีข้อมูลส่วนบุคคล ต้องจำกัดสิทธิ์การอ่าน");
+  assert.match(prune, /KEEP_DAILY=7/);
+  assert.match(prune, /KEEP_WEEKLY=4/);
+  assert.match(prune, /KEEP_MONTHLY=3/);
+  assert.ok(prune.includes("rm -f \"$dir/$base\" \"$dir/$base.sha256\""), "ต้องลบ .sha256 คู่กับ .dump");
+  assert.ok(prune.includes("--dry-run"), "ต้องมี dry-run ไว้ทดสอบก่อนลบจริง");
+
+  assert.ok(cron.includes("0 3 * * *") && cron.includes("./backup.sh"), "ต้องมี cron backup ทุกวัน 03:00");
+  assert.ok(cron.includes("30 3 * * 0") && cron.includes("./check-restore.sh"), "ต้องมี cron check-restore รายสัปดาห์");
+  assert.ok(cron.includes("15 3 * * *") && cron.includes("db:purge"), "ต้องมี cron db:purge ทุกวัน");
+  assert.ok(cron.includes("*/5 * * * *") && cron.includes("db:publish-scheduled"), "ต้องมี cron publish-scheduled ทุก 5 นาที");
+  assert.ok(cron.includes("0 4 * * 1") && cron.includes("recipes:views"), "ต้องมี cron recipes:views รายสัปดาห์");
+  assert.ok(cron.includes("docker builder prune -f"), "ต้องมี cron prune Docker build cache");
+
+  assert.ok(logrotate.includes("/var/log/waiwai-*.log"), "ต้องมี logrotate สำหรับ log ของ cron");
+  assert.ok(logrotate.includes("rotate 8"), "เก็บ log ย้อนหลังแบบจำกัดจำนวน");
 });
 
 test("OpenResty HTTPS: proxy ไป 8080 + ACME + certbot renewal", () => {

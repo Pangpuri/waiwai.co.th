@@ -296,16 +296,17 @@ cd /opt/waiwai/deploy
 ./check-restore.sh
 ```
 
-- `backup.sh` → `../backups/waiwai-YYYYMMDD-HHMMSS.dump` + `.sha256`
-- `check-restore.sh` → สร้าง DB ชั่วคราว กู้คืน แล้วเทียบจำนวนแถวกับฐานจริง
+- `backup.sh` → `../backups/waiwai-YYYYMMDD-HHMMSS.dump` + `.sha256` (โหมดไฟล์ 600)
+- หลังสำรองสำเร็จจะเรียก `prune-backups.sh` อัตโนมัติ — นโยบาย **7 daily · 4 weekly · 3 monthly** (เก็บไฟล์ล่าสุดเสมอ · ลบ `.sha256` คู่กัน · ไม่แตะไฟล์ manual)
+- `check-restore.sh` → สร้าง DB ชั่วคราว กู้คืน แล้วเทียบจำนวนแถวกับฐานจริง (ไม่แตะ DB จริง)
 - **ไฟล์สำรองมีข้อมูลส่วนบุคคล** (ผู้ติดต่อ/ผู้สมัครงาน/เรซูเม่) — ห้าม commit/แชร์
-- ควรตั้ง cron สำรองรายวัน และคัดลอกออกจากเซิร์ฟเวอร์เป็นระยะ
-
-ตัวอย่าง cron (03:00 ทุกวัน):
-
-```cron
-0 3 * * * cd /opt/waiwai/deploy && ./backup.sh >> /var/log/waiwai-backup.log 2>&1
-```
+- cron ครบชุดอยู่ใน `deploy/cron.example` (backup 03:00 · check-restore อา. 03:30 · db:purge 03:15 · db:publish-scheduled ทุก 5 นาที · recipes:views จ. 04:00 · prune Docker cache อา. 04:30)
+- ติดตั้ง cron + logrotate บนเซิร์ฟเวอร์:
+  ```bash
+  crontab /opt/waiwai/deploy/cron.example
+  cp /opt/waiwai/deploy/waiwai-logrotate.conf /etc/logrotate.d/waiwai
+  ```
+- ยังควรมีสำเนา backup อีกชุดนอกเซิร์ฟเวอร์ (off-site) เพราะ retention นี้อยู่ดิสก์เดียวกับ DB
 
 ## 10. อัปเดตเวอร์ชัน
 
@@ -313,15 +314,16 @@ cd /opt/waiwai/deploy
 cd /opt/waiwai
 git pull
 cd deploy
-# ⚠️ image `ops` เก็บโค้ด + db/migrations ไว้ในตัว — ต้อง build ใหม่ก่อนสั่ง db:migrate
-#    (ถ้าไม่ build ใหม่ จะรัน migration ชุดเก่าที่ฝังอยู่ใน image เดิม)
+# ⚠️ image `ops` เก็บโค้ด + db/migrations ไว้ในตัว — ต้อง build ใหม่ก่อนสั่ง db:migrate/db:purge
+#    (ถ้าไม่ build ใหม่ จะรันโค้ดชุดเก่าที่ฝังอยู่ใน image เดิม)
 docker compose build ops
 docker compose run --rm ops npm run db:migrate   # ถ้ามี migration ใหม่
-./build.sh
+./build.sh                                        # build app + ops ให้ตรงกับโค้ดล่าสุด
 docker compose up -d app
 ```
 
 > `db:migrate` ควรรันก่อน build/start เพื่อให้ schema ตรงกับโค้ดใหม่
+> `./build.sh` build ทั้ง `waiwai-app:latest` และ `waiwai-ops:latest` (cron ใช้ ops จึงต้องตรงโค้ดล่าสุด)
 > ถ้าไม่มี migration ใหม่ คำสั่งนี้จะผ่านแบบไม่ทำอะไร
 > ⚠️ ถ้า `git pull` ล้มเพราะมีไฟล์ที่แก้บนเซิร์ฟเวอร์ (เช่น `deploy/enable-https.sh`)
 > ให้เก็บสำเนา/`git stash` ไว้ก่อน แล้วค่อย `git pull` — อย่าทิ้งการแก้ที่ยังไม่ตรวจ
