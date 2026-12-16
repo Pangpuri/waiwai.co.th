@@ -6,7 +6,15 @@ import {
   parseFormMailRouting,
   resolveMailRecipients,
 } from "@/lib/forms/mail-routing";
-import { buildFormNotificationMessage, normalizeSmtpFrom } from "@/lib/forms/email-message";
+import {
+  EMAIL_LOGO_CID,
+  attachmentCid,
+  buildFormAutoReplyMessage,
+  buildFormNotificationMessage,
+  escapeHtml,
+  formatEmailDate,
+  normalizeSmtpFrom,
+} from "@/lib/forms/email-message";
 import type { FormNotificationDraft } from "@/lib/forms/email-message";
 import { CONTACT_TOPICS } from "@/features/contact/content";
 
@@ -63,6 +71,7 @@ test("mail routing: accepts normalized recipient lists and rejects missing or in
 test("form email: includes reply-to and a validated resume attachment; header values cannot add lines", () => {
   const draft: FormNotificationDraft = {
     form: "careers",
+    locale: "th",
     email: "applicant@example.test",
     name: "Applicant",
     phone: "",
@@ -86,6 +95,143 @@ test("form email: includes reply-to and a validated resume attachment; header va
   assert.equal(message.attachments?.[0]?.filename, "resume.pdf");
   assert.equal(message.attachments?.[0]?.contentType, "application/pdf");
   assert.match(message.text, /experience: 3 years/);
+});
+
+test("form email: subject ภายใน [เรื่องที่ติดต่อ] หัวข้อ + HTML มีโลโก้/ฟิลด์/footer และซ่อนภาพประกอบเมื่อไม่มีไฟล์", () => {
+  const draft: FormNotificationDraft = {
+    form: "contact",
+    locale: "th",
+    email: "customer@example.test",
+    name: "ลูกค้า <script>alert(1)</script>",
+    phone: "0812345678",
+    topic: "orderInternational",
+    subject: "ต้องการสั่งซื้อสินค้าราคาพิเศษ",
+    message: "อยากได้สินค้าราคาส่ง\nจำนวนมาก",
+    consent: true,
+    payload: {},
+  };
+  const message = buildFormNotificationMessage(
+    draft,
+    DEFAULT_FORM_MAIL_ROUTING.contact.orderInternational,
+    "website@waiwai.co.th",
+    [],
+    { sentAt: new Date("2026-12-16T04:30:00Z") },
+  );
+
+  assert.equal(message.subject, "[สั่งซื้อสินค้า (ต่างประเทศ)] ต้องการสั่งซื้อสินค้าราคาพิเศษ");
+  assert.match(message.html, new RegExp(`cid:${EMAIL_LOGO_CID}`));
+  assert.match(message.html, /width:160px/);
+  assert.match(message.html, /อีเมล์นี้เป็นอีเมล์ตอบกลับอัตโนมัติ กรุณารอผู้เกี่ยวข้องติดต่อกลับ/);
+  assert.match(message.html, /16\/12\/2026 11:30/);
+  assert.equal(message.html.includes("ภาพประกอบ"), false, "ไม่มีไฟล์แนบต้องไม่โชว์หัวข้อภาพประกอบ");
+  assert.equal(message.html.includes("<script>"), false, "ต้อง escape ข้อความผู้ใช้");
+  assert.ok(message.html.includes("&lt;script&gt;"));
+});
+
+test("form email: มีไฟล์แนบ → แสดงหัวข้อภาพประกอบ + cid รูป และรายชื่อ PDF", () => {
+  const draft: FormNotificationDraft = {
+    form: "contact",
+    locale: "th",
+    email: "customer@example.test",
+    name: "ลูกค้า",
+    phone: "",
+    topic: "productIssue",
+    subject: "แจ้งปัญหา",
+    message: "สินค้ามีปัญหา",
+    consent: true,
+    payload: {},
+  };
+  const message = buildFormNotificationMessage(
+    draft,
+    DEFAULT_FORM_MAIL_ROUTING.contact.productIssue,
+    "website@waiwai.co.th",
+    [
+      { filename: "photo.jpg", mime: "image/jpeg", data: new Uint8Array([0xff, 0xd8, 0xff]) },
+      { filename: "invoice.pdf", mime: "application/pdf", data: new Uint8Array([0x25, 0x50, 0x44, 0x46]) },
+    ],
+  );
+
+  assert.equal(message.attachments?.length, 2);
+  assert.ok(message.html.includes("ภาพประกอบ"));
+  assert.ok(message.html.includes(`cid:${attachmentCid(0)}`));
+  assert.ok(message.html.includes("photo.jpg"));
+  assert.ok(message.html.includes("invoice.pdf"));
+});
+
+test("auto-reply: หัวเรื่อง/ภาษา/Reply-To ตามที่เจ้าของยืนยัน และไม่แนบไฟล์กลับ", () => {
+  const contactDraft: FormNotificationDraft = {
+    form: "contact",
+    locale: "th",
+    email: "customer@example.test",
+    name: "ลูกค้า",
+    phone: "0812345678",
+    topic: "orderInternational",
+    subject: "ต้องการสั่งซื้อ",
+    message: "สนใจสินค้า",
+    consent: true,
+    payload: {},
+  };
+  const thai = buildFormAutoReplyMessage(
+    contactDraft,
+    "export@waiwai.co.th",
+    "website@waiwai.co.th",
+    2,
+    { sentAt: new Date("2026-12-16T04:30:00Z") },
+  );
+
+  assert.equal(thai.to, "customer@example.test");
+  assert.equal(thai.replyTo, "export@waiwai.co.th");
+  assert.equal(thai.subject, "ได้รับการติดต่อแล้ว: [สั่งซื้อสินค้า (ต่างประเทศ)] ต้องการสั่งซื้อ");
+  assert.match(thai.html, /ได้รับไฟล์แนบเรียบร้อยแล้ว/);
+  assert.match(thai.html, /font-weight:700/);
+  assert.equal(thai.html.includes("ภาพประกอบ"), false);
+  assert.equal("attachments" in thai, false, "auto-reply ต้องไม่แนบไฟล์กลับ");
+  assert.equal(thai.headers["Auto-Submitted"], "auto-replied");
+
+  const english = buildFormAutoReplyMessage(
+    { ...contactDraft, locale: "en", topic: "orderInternational", subject: "Bulk order" },
+    "export@waiwai.co.th",
+    "website@waiwai.co.th",
+    0,
+  );
+  assert.equal(english.subject, "We have received your message: [Order products (international)] Bulk order");
+  assert.match(english.html, /This is an automated reply/);
+  assert.equal(english.html.includes("Your attachment has been received."), false);
+
+  const careers: FormNotificationDraft = {
+    form: "careers",
+    locale: "th",
+    email: "applicant@example.test",
+    name: "ผู้สมัคร",
+    phone: "",
+    topic: "วิศวกรไฟฟ้า",
+    subject: "",
+    message: "",
+    consent: true,
+    payload: {},
+  };
+  const careerReply = buildFormAutoReplyMessage(
+    careers,
+    "hrd@waiwai.co.th",
+    "website@waiwai.co.th",
+    3,
+  );
+  assert.equal(careerReply.subject, "เราได้รับเอกสารสมัครงาน วิศวกรไฟฟ้า ของท่านแล้ว");
+  assert.match(careerReply.html, /ได้รับเอกสารแนบเรียบร้อยแล้ว/);
+
+  const careerEn = buildFormAutoReplyMessage(
+    { ...careers, locale: "en", topic: "Electrical Engineer" },
+    "hrd@waiwai.co.th",
+    "website@waiwai.co.th",
+    1,
+  );
+  assert.equal(careerEn.subject, "We have received your application for Electrical Engineer");
+  assert.match(careerEn.html, /Your application documents have been received\./);
+});
+
+test("email helpers: escapeHtml และ formatEmailDate (เวลาไทย)", () => {
+  assert.equal(escapeHtml(`<a href="x">'&'</a>`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
+  assert.equal(formatEmailDate(new Date("2026-12-16T04:30:00Z")), "16/12/2026 11:30");
 });
 
 test("SMTP From: accepts a display name only when its address matches SMTP_USER", () => {

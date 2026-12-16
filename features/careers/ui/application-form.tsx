@@ -17,9 +17,12 @@ import type { Messages } from "@/lib/i18n/messages/th";
 
 export function ApplicationForm({
   messages,
+  lang = "th",
   positions,
 }: {
   readonly messages: Messages;
+  /** ภาษาของหน้า — ใช้เลือกภาษาอีเมลตอบกลับอัตโนมัติ */
+  readonly lang?: "th" | "en";
   /**
    * รายการตำแหน่งจาก **ฐานข้อมูล** (รอบที่ 265 · มติ D26) — ผู้เรียกที่ต้องการให้ช่องเลือกตำแหน่ง
    * ตรงกับประกาศจริงส่งค่านี้เข้ามา · ไม่ส่ง = ใช้รายการตั้งต้นในโค้ด (`JOBS`) เหมือนเดิม
@@ -31,6 +34,7 @@ export function ApplicationForm({
   return (
     <SubmitForm
       formKind="careers"
+      lang={lang}
       className="mt-8 max-w-3xl"
       strings={{
         submit: m.applySubmit,

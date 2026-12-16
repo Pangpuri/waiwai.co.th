@@ -85,10 +85,10 @@ export default async function AdminInboxPage({
   );
   const counts = await countSubmissionsByStatus();
 
-  /* ไฟล์แนบ (เรซูเม่) แยกอ่านต่อแถว — มีเฉพาะใบสมัครงาน */
+  /* ไฟล์แนบ (ภาพประกอบ/เรซูเม่) แยกอ่านต่อแถว — มีได้ทั้งฟอร์มติดต่อและสมัครงาน */
   const attachments = new Map<number, Awaited<ReturnType<typeof listAttachments>>>();
   for (const row of rows) {
-    if (row.form !== "careers") continue;
+    if (row.form !== "careers" && row.form !== "contact") continue;
     attachments.set(row.id, await listAttachments(row.id));
   }
 

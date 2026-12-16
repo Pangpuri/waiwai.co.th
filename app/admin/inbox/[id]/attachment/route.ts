@@ -2,7 +2,7 @@ import { requireAdminUser } from "@/lib/auth/dal";
 import { findAttachment } from "@/lib/forms/repository";
 
 /**
- * ดาวน์โหลดเรซูเม่ของผู้สมัคร (X1.9 ส่วนที่ 2)
+ * ดาวน์โหลดไฟล์แนบของข้อความ (เรซูเม่ผู้สมัคร / ภาพประกอบฟอร์มติดต่อ)
  *
  * ⚠️ ข้อมูลส่วนบุคคล ⇒ ต้องล็อกอินก่อนเสมอ (ไม่ใช่เส้นทางสาธารณะ)
  * ⚠️ HTTP header ใส่ภาษาไทยไม่ได้ (ByteString) ⇒ ใช้ RFC 5987 `filename*=UTF-8''…`
@@ -26,7 +26,7 @@ export async function GET(_request: Request, context: { readonly params: Promise
     headers: {
       "content-type": file.mime,
       "content-length": String(file.sizeBytes),
-      "content-disposition": `attachment; filename="cv.${file.filename.split(".").pop() ?? "dat"}"; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
+      "content-disposition": `attachment; filename="attachment.${file.filename.split(".").pop() ?? "dat"}"; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
       "cache-control": "private, no-store",
       "x-robots-tag": "noindex",
       "x-content-type-options": "nosniff",

@@ -224,7 +224,7 @@ APP_PORT=8080
 server {
     listen 80;
     server_name www.waiwai.co.th waiwai.co.th;
-    client_max_body_size 8m;   # ให้อัปโหลดภาพ/เรซูเม่ได้ (Server Action ตั้ง 8mb)
+    client_max_body_size 20m;  # รองรับ 3 ไฟล์ × 5MB (Server Action ตั้ง 20mb)
 
     location / {
         proxy_pass http://127.0.0.1:8080;
@@ -336,7 +336,7 @@ docker compose up -d app
 | หน้าเว็บแสดงข้อมูลตัวอย่าง | build ไม่มี DB ตอน build · รัน `./build.sh` ใหม่ หรือรอ ISR ~5 นาที |
 | `port is already allocated` | เปลี่ยน `APP_PORT` หรือหยุด process ที่ใช้ 8080 |
 | DB container restart loop | ตรวจว่า volume mount เป็น `/var/lib/postgresql` (PG18) ไม่ใช่ `/var/lib/postgresql/data` |
-| อัปโหลดภาพ/เรซูเม่ไม่ได้ | reverse proxy ต้องตั้ง `client_max_body_size 8m` |
+| อัปโหลดภาพ/เรซูเม่ไม่ได้ | reverse proxy ต้องตั้ง `client_max_body_size 20m` |
 | build ล้ม `Cannot find module '../lightningcss.linux-x64-musl.node'` | npm ข้าม optional dep ของ Tailwind v4 (Alpine/musl) — Dockerfile ตรวจไบนารีหลัง `npm ci` และติดตั้ง `lightningcss-linux-x64-musl` / `@tailwindcss/oxide-linux-x64-musl` ให้อัตโนมัติแล้ว · ถ้ายังเจอให้ `docker builder prune` แล้ว `./build.sh` ใหม่ |
 | ฟอร์มบันทึกได้แต่ไม่มีอีเมล | ยังไม่ได้ตั้ง `SMTP_*` · ตั้งใน `.env` แล้ว `docker compose up -d app` |
 | ต้องการล้างเซสชันทั้งหมด | `docker compose exec db psql -U waiwai -d waiwai -c "delete from admin_session;"` |

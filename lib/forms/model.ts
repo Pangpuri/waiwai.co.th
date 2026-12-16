@@ -10,6 +10,8 @@ import { isValidEmail } from "@/lib/validate";
 export const FORM_KINDS = ["contact", "newsletter", "careers"] as const;
 export type FormKind = (typeof FORM_KINDS)[number];
 
+export type FormLocale = "th" | "en";
+
 export const MAX_NAME_LENGTH = 120;
 export const MAX_EMAIL_LENGTH = 160;
 export const MAX_PHONE_LENGTH = 40;
@@ -29,6 +31,8 @@ export type FieldIssue = {
 
 export type SubmissionDraft = {
   readonly form: FormKind;
+  /** ภาษาของหน้าที่ส่งฟอร์ม — ใช้เลือกภาษาอีเมลตอบกลับอัตโนมัติ (ค่าเริ่มต้น th) */
+  readonly locale: FormLocale;
   readonly email: string;
   readonly name: string;
   readonly phone: string;
@@ -94,6 +98,7 @@ export function validateSubmission(form: unknown, fields: Readonly<Record<string
 
   const email = read(fields, "email", MAX_EMAIL_LENGTH);
   const name = read(fields, "name", MAX_NAME_LENGTH);
+  const locale: FormLocale = read(fields, "lang", 8) === "en" ? "en" : "th";
   const consent = fields["consent"] === "1" || fields["consent"] === "on" || fields["consent"] === "true";
 
   if (email === "" || !isValidEmail(email)) issues.push({ field: "email", code: "invalid-email" });
@@ -121,7 +126,7 @@ export function validateSubmission(form: unknown, fields: Readonly<Record<string
   /* เก็บฟิลด์เพิ่มเติมของแต่ละฟอร์ม (ไม่เก็บ honeypot) */
   const payload: Record<string, string> = {};
   for (const [key, value] of Object.entries(fields)) {
-    if (key === "website" || key === "consent" || key === "form") continue;
+    if (key === "website" || key === "consent" || key === "form" || key === "lang") continue;
     if (typeof value !== "string") continue;
     if (["email", "name", "phone", "topic", "subject", "message"].includes(key)) continue;
     payload[key.slice(0, 40)] = value.trim().slice(0, 500);
@@ -130,7 +135,7 @@ export function validateSubmission(form: unknown, fields: Readonly<Record<string
   return {
     ok: true,
     spam,
-    value: { form, email, name, phone, topic, subject, message, consent, payload },
+    value: { form, locale, email, name, phone, topic, subject, message, consent, payload },
   };
 }
 

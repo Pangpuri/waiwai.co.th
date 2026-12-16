@@ -551,6 +551,7 @@ function BlockView({
             ) : block.kind === "contact" ? (
               <SubmitForm
                 formKind="contact"
+                lang={language}
                 className="mt-2 max-w-3xl"
                 strings={strings.form.contact.submit}
                 notice={
@@ -562,7 +563,7 @@ function BlockView({
                 <ContactFormFields strings={strings.form.contact.fields} />
               </SubmitForm>
             ) : (
-              <SubmitForm formKind="careers" className="mt-2 max-w-3xl" strings={strings.form.careers.submit}>
+              <SubmitForm formKind="careers" lang={language} className="mt-2 max-w-3xl" strings={strings.form.careers.submit}>
                 <CareerFormFields strings={strings.form.careers.fields} />
               </SubmitForm>
             )}

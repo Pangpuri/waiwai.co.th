@@ -94,6 +94,8 @@ function contactStringsOf(contact: ContactMessages): FormBlockStrings["contact"]
       subjectPlaceholder: contact.subjectPlaceholder,
       detailsLabel: contact.detailsLabel,
       detailsPlaceholder: contact.detailsPlaceholder,
+      fileLabel: contact.fileLabel,
+      fileHint: contact.fileHint,
       requiredNote: contact.requiredNote,
     },
     submit: {
@@ -106,6 +108,7 @@ function contactStringsOf(contact: ContactMessages): FormBlockStrings["contact"]
       rateLimited: contact.formRateLimited,
       unavailable: contact.formUnavailable,
       consentRequired: contact.formConsentRequired,
+      fileInvalid: contact.formFileError,
     },
     notice: contact.note,
   };

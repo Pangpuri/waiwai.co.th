@@ -9,6 +9,20 @@
  */
 
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+/** จำนวนไฟล์แนบสูงสุดต่อการส่ง (ฟอร์มติดต่อ/สมัครงาน) — เจ้าของยืนยัน 2026-12-16 */
+export const MAX_ATTACHMENT_FILES = 3;
+/** เพดานหลังบีบอัดสำหรับไฟล์แนบฟอร์มติดต่อ (รูป JPEG/PDF) */
+export const COMPRESSED_ATTACHMENT_MAX_BYTES = 500 * 1024;
+
+export const CONTACT_ATTACHMENT_MIMES = ["image/jpeg", "image/png", "application/pdf"] as const;
+export const CAREERS_ATTACHMENT_MIMES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "text/plain",
+  "image/jpeg",
+  "image/png",
+] as const;
 
 export type AttachmentInfo = {
   /** MIME ที่เรายอมรับ (ตรวจจากไบต์จริง) */
@@ -32,10 +46,18 @@ function includesAscii(bytes: Uint8Array, needle: string, limit: number): boolea
 
 /**
  * อ่านชนิดไฟล์จากไบต์
- * รองรับ: PDF · Word (.doc, OLE2) · Word (.docx, ZIP ที่มีโฟลเดอร์ word/) · ข้อความล้วน
+ * รองรับ: JPEG · PNG · PDF · Word (.doc, OLE2) · Word (.docx, ZIP ที่มีโฟลเดอร์ word/) · ข้อความล้วน
  */
 export function readAttachmentInfo(bytes: Uint8Array): AttachmentInfo | null {
   if (bytes.length === 0) return null;
+
+  /* JPEG — FF D8 FF */
+  if (startsWith(bytes, [0xff, 0xd8, 0xff])) return { mime: "image/jpeg", extension: "jpg" };
+
+  /* PNG — 89 50 4E 47 0D 0A 1A 0A */
+  if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
+    return { mime: "image/png", extension: "png" };
+  }
 
   /* %PDF */
   if (startsWith(bytes, [0x25, 0x50, 0x44, 0x46])) return { mime: "application/pdf", extension: "pdf" };
@@ -61,13 +83,14 @@ export function readAttachmentInfo(bytes: Uint8Array): AttachmentInfo | null {
   return null;
 }
 
+/** ชนิดที่รับได้สำหรับไฟล์แนบสมัครงาน (เรซูเม่/เอกสารประกอบ) */
 export function isAttachmentAllowed(mime: string): boolean {
-  return (
-    mime === "application/pdf" ||
-    mime === "application/msword" ||
-    mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
-    mime === "text/plain"
-  );
+  return (CAREERS_ATTACHMENT_MIMES as readonly string[]).includes(mime);
+}
+
+/** ชนิดที่รับได้สำหรับภาพประกอบ/ไฟล์แนบฟอร์มติดต่อ — JPG, PNG, PDF เท่านั้น */
+export function isContactAttachmentAllowed(mime: string): boolean {
+  return (CONTACT_ATTACHMENT_MIMES as readonly string[]).includes(mime);
 }
 
 /**

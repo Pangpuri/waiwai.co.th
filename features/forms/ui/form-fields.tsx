@@ -44,6 +44,8 @@ export type ContactFieldStrings = {
   readonly subjectPlaceholder: string;
   readonly detailsLabel: string;
   readonly detailsPlaceholder: string;
+  readonly fileLabel: string;
+  readonly fileHint: string;
   readonly requiredNote: string;
 };
 
@@ -145,6 +147,24 @@ export function ContactFormFields({ strings }: { readonly strings: ContactFieldS
             className={`mt-2 ${FIELD_CLASS}`}
           />
         </div>
+
+        <div className="sm:col-span-2">
+          <label className={LABEL_CLASS} htmlFor="contact-attachments">
+            {strings.fileLabel}
+          </label>
+          <input
+            id="contact-attachments"
+            name="attachments"
+            type="file"
+            multiple
+            accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+            aria-describedby="contact-attachments-hint"
+            className={`mt-2 ${FIELD_CLASS}`}
+          />
+          <p id="contact-attachments-hint" className="text-fg-muted mt-1 text-xs">
+            {strings.fileHint}
+          </p>
+        </div>
       </div>
 
       <p className="text-fg-muted mt-4 text-xs">{strings.requiredNote}</p>
@@ -234,10 +254,14 @@ export function CareerFormFields({ strings }: { readonly strings: CareerFieldStr
           id="apply-resume"
           name="resume"
           type="file"
-          accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+          multiple
+          accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/jpeg,image/png"
+          aria-describedby="apply-resume-hint"
           className={`mt-2 ${FIELD_CLASS}`}
         />
-        <p className="text-fg-muted mt-1 text-xs">{strings.resumeHint}</p>
+        <p id="apply-resume-hint" className="text-fg-muted mt-1 text-xs">
+          {strings.resumeHint}
+        </p>
       </div>
 
       <div className="sm:col-span-2">

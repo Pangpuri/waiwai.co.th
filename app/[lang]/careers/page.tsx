@@ -155,6 +155,7 @@ export default async function CareersPage({ params }: PageProps<"/[lang]/careers
           {/* ช่องเลือกตำแหน่งใช้ **ชุดเดียวกับกระดานที่แสดง** ⇒ ลบ/เพิ่มประกาศแล้วเปลี่ยนตาม */}
           <ApplicationForm
             messages={messages}
+            lang={lang}
             positions={
               databaseReady
                 ? postings.map((posting) => ({ id: posting.id, title: jobTitle(posting, lang) }))

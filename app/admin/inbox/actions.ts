@@ -135,6 +135,7 @@ function submissionDraft(row: NonNullable<Awaited<ReturnType<typeof findSubmissi
   if (row.form === "newsletter") return null;
   return {
     form: row.form,
+    locale: "th" as const,
     email: row.email,
     name: row.name,
     phone: row.phone,
@@ -165,11 +166,11 @@ export async function retrySubmissionNotificationAction(formData: FormData): Pro
   if (draft === null) return;
 
   try {
-    const attachmentRows = row.form === "careers" ? await listAttachments(row.id) : [];
+    const attachmentRows = await listAttachments(row.id);
     const mailAttachments = await Promise.all(
       attachmentRows.map(async (file) => {
         const attachment = await findAttachment(file.id);
-        if (attachment === null) throw new Error("Resume attachment is missing");
+        if (attachment === null) throw new Error("Attachment is missing for notification retry");
         return { filename: attachment.filename, mime: attachment.mime, data: attachment.data };
       }),
     );

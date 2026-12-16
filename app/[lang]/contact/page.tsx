@@ -161,6 +161,7 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
           */}
           <SubmitForm
             formKind="contact"
+            lang={lang}
             className="mt-8 max-w-3xl"
             strings={{
               submit: m.submit,
@@ -172,6 +173,7 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
               rateLimited: m.formRateLimited,
               unavailable: m.formUnavailable,
               consentRequired: m.formConsentRequired,
+              fileInvalid: m.formFileError,
             }}
             notice={
               <p className="border-line bg-surface text-fg-muted rounded-2xl border px-4 py-3 text-xs leading-relaxed">{contactNotice}</p>
@@ -192,6 +194,8 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
                 subjectPlaceholder: m.subjectPlaceholder,
                 detailsLabel: m.detailsLabel,
                 detailsPlaceholder: m.detailsPlaceholder,
+                fileLabel: m.fileLabel,
+                fileHint: m.fileHint,
                 requiredNote: m.requiredNote,
               }}
             />

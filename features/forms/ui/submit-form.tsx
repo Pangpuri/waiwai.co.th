@@ -27,12 +27,13 @@ export type SubmitFormStrings = {
   readonly rateLimited: string;
   readonly unavailable: string;
   readonly consentRequired: string;
-  /** ข้อความเมื่อไฟล์แนบผิดชนิด/ใหญ่เกิน (ใช้เฉพาะฟอร์มที่มีไฟล์) */
+  /** ข้อความเมื่อไฟล์แนบผิดชนิด/ใหญ่เกิน/เกินจำนวน (ใช้เฉพาะฟอร์มที่มีไฟล์) */
   readonly fileInvalid?: string;
 };
 
 export function SubmitForm({
   formKind,
+  lang = "th",
   strings,
   children,
   className,
@@ -40,6 +41,8 @@ export function SubmitForm({
   notice,
 }: {
   readonly formKind: "contact" | "newsletter" | "careers";
+  /** ภาษาของหน้า — ใช้เลือกภาษาอีเมลตอบกลับอัตโนมัติ */
+  readonly lang?: "th" | "en";
   readonly strings: SubmitFormStrings;
   /** ช่องกรอกที่เรนเดอร์จากฝั่งเซิร์ฟเวอร์ */
   readonly children: React.ReactNode;
@@ -64,6 +67,7 @@ export function SubmitForm({
     */
     <form action={formAction} className={className}>
       <input type="hidden" name="form" value={formKind} />
+      <input type="hidden" name="lang" value={lang} />
 
       {/* กับดักบอต — ไม่แสดงให้มนุษย์เห็น แต่บอตมักกรอก */}
       <div aria-hidden="true" className="absolute h-0 w-0 overflow-hidden opacity-0">
@@ -133,7 +137,8 @@ function StatusMessage({
           ? strings.notificationFailed
         : state.status === "unavailable"
           ? strings.unavailable
-          : state.fields.includes("resume") && strings.fileInvalid !== undefined
+          : (state.fields.includes("resume") || state.fields.includes("attachments")) &&
+              strings.fileInvalid !== undefined
             ? strings.fileInvalid
             : state.fields.includes("consent")
               ? strings.consentRequired

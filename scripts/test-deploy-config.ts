@@ -100,6 +100,7 @@ test("Dockerfile: ต้องเป็น standalone, ฟัง port 8080, แ�
   assert.match(dockerfile, /AS\s+runner/, "ต้องมี target runner");
   assert.match(dockerfile, /AS\s+ops/, "ต้องมี target ops สำหรับ migrate/roles");
   assert.match(dockerfile, /--mount=type=secret,id=database_url/, "DATABASE_URL ตอน build ต้องเป็น BuildKit secret");
+  assert.match(dockerfile, /RUN apk add --no-cache ghostscript/, "runner ต้องมี Ghostscript สำหรับบีบ PDF");
 });
 
 test("Dockerfile: ต้องตรวจไบนารีเนทีฟของ Tailwind หลัง npm ci (Alpine/musl)", () => {

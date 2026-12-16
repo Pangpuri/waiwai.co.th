@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatBytes, isAttachmentAllowed, readAttachmentInfo, safeAttachmentName } from "@/lib/forms/attachment";
+import {
+  COMPRESSED_ATTACHMENT_MAX_BYTES,
+  MAX_ATTACHMENT_FILES,
+  formatBytes,
+  isAttachmentAllowed,
+  isContactAttachmentAllowed,
+  readAttachmentInfo,
+  safeAttachmentName,
+} from "@/lib/forms/attachment";
 import { CSV_BOM, toCsv } from "@/lib/forms/csv";
 import {
   MAX_SUBMISSIONS_PER_WINDOW,
@@ -173,11 +181,48 @@ test("readAttachmentInfo: ข้อความล้วนผ่าน · ไ�
   assert.equal(readAttachmentInfo(new Uint8Array([])), null);
 });
 
-test("isAttachmentAllowed: ยอมรับเฉพาะ 4 ชนิดที่ประกาศ", () => {
+test("readAttachmentInfo: รู้จัก JPEG และ PNG จากไบต์จริง", () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+  assert.deepEqual(readAttachmentInfo(jpeg), { mime: "image/jpeg", extension: "jpg" });
+
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+  assert.deepEqual(readAttachmentInfo(png), { mime: "image/png", extension: "png" });
+
+  /* GIF/WebP ยังไม่รับ (มีไบต์ศูนย์ ⇒ ไม่ใช่ข้อความล้วน) */
+  assert.equal(readAttachmentInfo(new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x00])), null);
+});
+
+test("isAttachmentAllowed / isContactAttachmentAllowed: เพดานชนิดไฟล์ตามฟอร์ม", () => {
   assert.equal(isAttachmentAllowed("application/pdf"), true);
   assert.equal(isAttachmentAllowed("text/plain"), true);
+  assert.equal(isAttachmentAllowed("image/jpeg"), true);
+  assert.equal(isAttachmentAllowed("image/png"), true);
   assert.equal(isAttachmentAllowed("application/x-msdownload"), false);
-  assert.equal(isAttachmentAllowed("image/png"), false);
+  assert.equal(isAttachmentAllowed("image/webp"), false);
+
+  assert.equal(isContactAttachmentAllowed("application/pdf"), true);
+  assert.equal(isContactAttachmentAllowed("image/jpeg"), true);
+  assert.equal(isContactAttachmentAllowed("image/png"), true);
+  assert.equal(isContactAttachmentAllowed("text/plain"), false);
+  assert.equal(isContactAttachmentAllowed("application/msword"), false);
+});
+
+test("ไฟล์แนบ: เพดาน 3 ไฟล์ และเป้าหมายบีบอัด ≤ 500KB", () => {
+  assert.equal(MAX_ATTACHMENT_FILES, 3);
+  assert.equal(COMPRESSED_ATTACHMENT_MAX_BYTES, 500 * 1024);
+});
+
+test("validateSubmission: เก็บ locale th/en และไม่ปน lang ลง payload", () => {
+  const english = validateSubmission("contact", { ...contactFields, lang: "en" });
+  assert.equal(english.ok, true);
+  if (english.ok) {
+    assert.equal(english.value.locale, "en");
+    assert.equal("lang" in english.value.payload, false);
+  }
+
+  const thai = validateSubmission("contact", contactFields);
+  assert.equal(thai.ok, true);
+  if (thai.ok) assert.equal(thai.value.locale, "th");
 });
 
 test("safeAttachmentName: ชื่อไทยล้วน/เครื่องหมายประหลาด → ชื่อ ASCII ปลอดภัย", () => {

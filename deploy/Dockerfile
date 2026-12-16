@@ -43,7 +43,9 @@ ENV NODE_ENV=production
 ENV PORT=8080
 ENV HOSTNAME=0.0.0.0
 
-RUN addgroup --system --gid 1001 nodejs \
+# Ghostscript ใช้บีบอัด PDF ที่อัปโหลดจากฟอร์มติดต่อ (best-effort ≤500KB)
+RUN apk add --no-cache ghostscript \
+ && addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs
 
 COPY --from=builder /app/public ./public
