@@ -146,6 +146,18 @@
   --site-palette-subtle-fg: var(--theme-palette-5-fg);
   --site-palette-white-bg: var(--theme-palette-6-bg);
   --site-palette-white-fg: var(--theme-palette-6-fg);
+
+  /*
+    สีปุ่ม navbar — ใช้ค่าคงที่ของพาเลตต์ (ไม่ผูกกับ --fg ของแถบเมนู)
+    เพื่อไม่ให้สีตัวอักษร/พื้นของปุ่มถูก override โดยธีมของพื้นหลังแถบเมนู
+    และในโหมดมืดยังอ่านออก (seasonal override อยู่เฉพาะ html:not(.dark))
+  */
+  --nav-button-palette-1: var(--palette-base-red);
+  --nav-button-palette-2: var(--palette-base-red-light);
+  --nav-button-palette-3: var(--palette-base-yellow);
+  --nav-button-palette-4: var(--palette-base-cream);
+  --nav-button-palette-5: var(--palette-base-subtle);
+  --nav-button-palette-6: var(--palette-base-white);
 }
 
 /*
@@ -190,6 +202,13 @@ html:not(.dark)[data-site-theme="christmas"] {
   --theme-palette-5-fg: #153c32;
   --theme-palette-6-bg: var(--christmas-white);
   --theme-palette-6-fg: #153c32;
+
+  --nav-button-palette-1: var(--christmas-green);
+  --nav-button-palette-2: var(--christmas-green-light);
+  --nav-button-palette-3: var(--christmas-red);
+  --nav-button-palette-4: var(--christmas-red-light);
+  --nav-button-palette-5: var(--christmas-cream);
+  --nav-button-palette-6: var(--christmas-white);
 
   --block-theme-surface: var(--christmas-green);
   --block-theme-on-surface: var(--christmas-white);
@@ -247,6 +266,13 @@ html:not(.dark)[data-site-theme="forest-gold"] {
   --theme-palette-5-fg: var(--forest-gold-green-deep);
   --theme-palette-6-bg: var(--forest-gold-white);
   --theme-palette-6-fg: var(--forest-gold-green-deep);
+
+  --nav-button-palette-1: var(--forest-gold-green);
+  --nav-button-palette-2: var(--forest-gold-green-deep);
+  --nav-button-palette-3: var(--forest-gold-gold);
+  --nav-button-palette-4: var(--forest-gold-gold-light);
+  --nav-button-palette-5: var(--forest-gold-cream);
+  --nav-button-palette-6: var(--forest-gold-white);
 
   --block-theme-surface: var(--forest-gold-green);
   --block-theme-on-surface: var(--forest-gold-white);
@@ -621,6 +647,30 @@ html[data-site-dim="strong"] [data-site-dim-overlay] {
 .theme-text-palette-4 { --theme-text-color: var(--theme-palette-4-bg); }
 .theme-text-palette-5 { --theme-text-color: var(--theme-palette-5-bg); }
 .theme-text-palette-6 { --theme-text-color: var(--theme-palette-6-bg); }
+
+/*
+  สีปุ่ม navbar — แยกคลาสเฉพาะไม่ให้กฎ inherit ของพื้นแถบเมนู (.site-theme-palette-*)
+  หรือ --fg มาทับสีพื้น/สีตัวอักษรของปุ่ม
+  - พื้นใช้ --theme-palette-*-bg (ปรับตามโหมดมืดเหมือนพื้นอื่น)
+  - ตัวอักษรแบบเลือกเองใช้ --nav-button-palette-* (สีตรงกับสวอตช์และไม่พลิกเป็นพื้นมืดในโหมดมืด)
+  - auto ใช้คู่ bg/fg ของพื้นปุ่มนั้น ๆ
+*/
+.nav-button-bg-palette-1 { background-color: var(--theme-palette-1-bg); --nav-button-auto-fg: var(--theme-palette-1-fg); border-color: transparent; }
+.nav-button-bg-palette-2 { background-color: var(--theme-palette-2-bg); --nav-button-auto-fg: var(--theme-palette-2-fg); border-color: transparent; }
+.nav-button-bg-palette-3 { background-color: var(--theme-palette-3-bg); --nav-button-auto-fg: var(--theme-palette-3-fg); border-color: transparent; }
+.nav-button-bg-palette-4 { background-color: var(--theme-palette-4-bg); --nav-button-auto-fg: var(--theme-palette-4-fg); border-color: transparent; }
+.nav-button-bg-palette-5 { background-color: var(--theme-palette-5-bg); --nav-button-auto-fg: var(--theme-palette-5-fg); border-color: transparent; }
+.nav-button-bg-palette-6 { background-color: var(--theme-palette-6-bg); --nav-button-auto-fg: var(--theme-palette-6-fg); border-color: transparent; }
+.nav-button-bg-ink { background-color: var(--ink); --nav-button-auto-fg: var(--on-brand); border-color: transparent; }
+.nav-button-bg-outline { background-color: transparent; border-color: currentColor; }
+
+.nav-button-text-auto { color: var(--nav-button-auto-fg, inherit); }
+.nav-button-text-palette-1 { color: var(--nav-button-palette-1); }
+.nav-button-text-palette-2 { color: var(--nav-button-palette-2); }
+.nav-button-text-palette-3 { color: var(--nav-button-palette-3); }
+.nav-button-text-palette-4 { color: var(--nav-button-palette-4); }
+.nav-button-text-palette-5 { color: var(--nav-button-palette-5); }
+.nav-button-text-palette-6 { color: var(--nav-button-palette-6); }
 
 .theme-text-size-sm { --theme-text-scale: 0.9; }
 .theme-text-size-md { --theme-text-scale: 1; }

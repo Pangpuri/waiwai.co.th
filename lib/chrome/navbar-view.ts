@@ -2,14 +2,15 @@ import { localePath, type Locale } from "@/lib/i18n/config";
 import type { Messages } from "@/lib/i18n/messages/th";
 import type {
   NavIconKey,
+  NavbarBackground,
+  NavbarButtonBackground,
+  NavbarButtonTextColor,
   NavbarConfig,
   NavbarHeight,
-  NavbarBackground,
-  NavbarButtonTone,
   NavbarTopbar,
   TopbarBackground,
 } from "@/lib/chrome/navbar";
-import { textSurfaceForNavbarBackground } from "@/lib/chrome/navbar";
+import { navbarButtonClassName, textSurfaceForNavbarBackground } from "@/lib/chrome/navbar";
 import { DEFAULT_LOGO_SIZE, NAVBAR_LOGO_HEIGHTS, logoHeightClass } from "@/lib/chrome/logo-size";
 import {
   isDarkThemePaletteSlot,
@@ -35,7 +36,8 @@ export type NavbarButtonView = {
   readonly label: string;
   readonly href: string;
   readonly icon: NavIconKey;
-  readonly tone: NavbarButtonTone;
+  readonly background: NavbarButtonBackground;
+  readonly textColor: NavbarButtonTextColor;
   readonly className: string;
 };
 
@@ -223,24 +225,6 @@ function topbarStyleOf(background: TopbarBackground, siteTheme: SiteThemeId) {
   };
 }
 
-const BUTTON_TONES: Readonly<Record<NavbarButtonTone, string>> = {
-  brand: "rounded-full bg-brand-red px-5 py-2.5 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90",
-  contrast: "rounded-full bg-fg px-5 py-2.5 text-sm font-semibold text-bg transition-opacity hover:opacity-90",
-  outline: "rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-fg transition-colors hover:bg-bg-subtle",
-};
-
-/**
- * ปุ่มบนพื้นเข้ม/พื้นแดง (รอบที่ 313 · เคสจริงจากเจ้าของ: "ตัวอักษรจม")
- * - พื้นแดง: ปุ่มแดง (`bg-brand-red`) จะกลืนหายไปกับพื้น ⇒ กลับด้านเป็นปุ่มขาว + ตัวอักษรแดง (4.8:1)
- * - พื้นดำ (`ink`): ตัวอักษร/เส้นขอบต้องเป็น on-brand ไม่ใช่ `text-fg`
- */
-const BUTTON_TONES_ON_DARK: Readonly<Record<NavbarButtonTone, string>> = {
-  brand: "rounded-full bg-on-brand px-5 py-2.5 text-sm font-semibold text-brand-red transition-opacity hover:opacity-90",
-  contrast: "rounded-full bg-on-brand px-5 py-2.5 text-sm font-semibold text-ink transition-opacity hover:opacity-90",
-  outline:
-    "rounded-full border border-on-brand/50 px-5 py-2.5 text-sm font-semibold text-on-brand transition-colors hover:bg-on-brand/10",
-};
-
 /** แปลงปลายทาง: ลิงก์ในเว็บต้องเติม prefix ภาษา · ลิงก์นอก/mailto/tel/anchor คงเดิม */
 export function resolveHref(locale: Locale, href: string): string {
   if (!href.startsWith("/")) return href;
@@ -329,8 +313,9 @@ export function resolveNavbarView(
           label: fallbackCta.label,
           href: fallbackCta.href,
           icon: "none",
-          tone: "brand",
-          className: BUTTON_TONES.brand,
+          background: "palette-1",
+          textColor: "auto",
+          className: navbarButtonClassName({ background: "palette-1", textColor: "auto" }),
         },
       ],
       mobileButtons: [
@@ -339,8 +324,9 @@ export function resolveNavbarView(
           label: fallbackCta.label,
           href: fallbackCta.href,
           icon: "none",
-          tone: "brand",
-          className: BUTTON_TONES.brand,
+          background: "palette-1",
+          textColor: "auto",
+          className: navbarButtonClassName({ background: "palette-1", textColor: "auto" }),
         },
       ],
     };
@@ -370,16 +356,14 @@ export function resolveNavbarView(
     };
   });
 
-  /* บนพื้นเข้ม/พื้นแดงต้องใช้ชุดคลาสกลับด้าน ไม่งั้นปุ่มแดงจมไปกับพื้น */
-  const tones = onDark ? BUTTON_TONES_ON_DARK : BUTTON_TONES;
-
   const toButton = (button: NavbarConfig["buttons"][number]): NavbarButtonView => ({
     id: button.id,
     label: button.label[locale].trim() === "" ? button.label.th : button.label[locale],
     href: resolveHref(locale, button.href),
     icon: button.icon,
-    tone: button.tone,
-    className: tones[button.tone],
+    background: button.background,
+    textColor: button.textColor,
+    className: navbarButtonClassName(button),
   });
 
   const all = config.buttons.map(toButton);

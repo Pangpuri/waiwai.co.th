@@ -128,14 +128,41 @@ export const NAVBAR_HEIGHTS: readonly { readonly value: NavbarHeight; readonly l
   { value: "tall", label: "สูง" },
 ];
 
-/** โทนปุ่มบนแถบเมนู — เลือกจากชุดสีแบรนด์เท่านั้น */
-export type NavbarButtonTone = "brand" | "outline" | "contrast";
+/**
+ * สีพื้นปุ่มบนแถบเมนู — 6 ตำแหน่งของพาเลตต์ตามธีมที่เลือก + ตัวเลือกพิเศษ
+ * - `palette-1..6` ใช้สีตามธีมเว็บ (แบรนด์ / คริสต์มาส / Forest & Gold)
+ * - `ink` = ดำ (คงที่ทั้งสองโหมด) · `outline` = โปร่งใส + เส้นขอบสีเดียวกับตัวอักษร
+ */
+export type NavbarButtonBackground = ThemePaletteSlot | "ink" | "outline";
+export type NavbarButtonTextColor = "auto" | ThemePaletteSlot;
 
-export const NAVBAR_BUTTON_TONES: readonly { readonly value: NavbarButtonTone; readonly label: string }[] = [
-  { value: "brand", label: "แดงแบรนด์ (เด่น)" },
-  { value: "contrast", label: "ดำ" },
-  { value: "outline", label: "เส้นขอบ" },
-];
+export const NAVBAR_BUTTON_BACKGROUNDS = [...THEME_PALETTE_SLOTS, "ink", "outline"] as const;
+export const NAVBAR_BUTTON_TEXT_COLORS = ["auto", ...THEME_PALETTE_SLOTS] as const;
+
+export function isNavbarButtonBackground(value: unknown): value is NavbarButtonBackground {
+  return typeof value === "string" && (NAVBAR_BUTTON_BACKGROUNDS as readonly string[]).includes(value);
+}
+
+export function isNavbarButtonTextColor(value: unknown): value is NavbarButtonTextColor {
+  return typeof value === "string" && (NAVBAR_BUTTON_TEXT_COLORS as readonly string[]).includes(value);
+}
+
+/** ตัวเลือกพื้นปุ่ม: 6 สีของธีมที่เลือก + ดำ/เส้นขอบ (ไม่ปนสีของธีมอื่น) */
+export function navbarButtonBackgroundChoices(siteTheme: SiteThemeId) {
+  return [
+    ...themePaletteOptions(siteTheme),
+    { value: "ink" as const, label: "ดำ", swatchClass: "site-color-swatch-ink" },
+    { value: "outline" as const, label: "เส้นขอบ", swatchClass: "site-color-swatch-none" },
+  ];
+}
+
+/** ตัวเลือกสีตัวอักษรปุ่ม: อัตโนมัติ + 6 สีของธีมที่เลือก */
+export function navbarButtonTextColorOptions(siteTheme: SiteThemeId, autoLabel: string) {
+  return [
+    { value: "auto" as const, label: autoLabel, swatchClass: "site-color-swatch-none" },
+    ...themePaletteOptions(siteTheme),
+  ];
+}
 
 export type NavbarButtonPosition = "left" | "right";
 
@@ -206,9 +233,31 @@ export type NavbarButton = {
   readonly label: LocalizedValue;
   readonly href: string;
   readonly icon: NavIconKey;
-  readonly tone: NavbarButtonTone;
+  readonly background: NavbarButtonBackground;
+  readonly textColor: NavbarButtonTextColor;
   readonly position: NavbarButtonPosition;
 };
+
+/**
+ * คลาสสีปุ่ม navbar — ใช้ CSS vars เฉพาะ (`nav-button-*`) เพื่อไม่ให้ `--fg`/text utilities
+ * ของแถบเมนู (พื้น/สีตัวอักษรตามธีม) มาทับสีพื้นหรือสีตัวอักษรของปุ่ม
+ */
+export const NAVBAR_BUTTON_BASE_CLASS =
+  "rounded-full border px-5 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90";
+
+export function navbarButtonBackgroundClass(background: NavbarButtonBackground): string {
+  return `nav-button-bg-${background}`;
+}
+
+export function navbarButtonTextColorClass(textColor: NavbarButtonTextColor): string {
+  return textColor === "auto" ? "nav-button-text-auto" : `nav-button-text-${textColor}`;
+}
+
+export function navbarButtonClassName(
+  button: Pick<NavbarButton, "background" | "textColor">,
+): string {
+  return `${NAVBAR_BUTTON_BASE_CLASS} ${navbarButtonBackgroundClass(button.background)} ${navbarButtonTextColorClass(button.textColor)}`;
+}
 
 /** แถบประกาศบนสุด — ข้อความ/ลิงก์/พื้น ปรับได้จากหน้าจอส่วนกลางของเว็บ */
 export type NavbarTopbar = {
@@ -249,7 +298,8 @@ export function defaultNavbarConfig(messages: Messages): NavbarConfig {
       label: { th: messages.nav[HEADER_CTA.labelKey], en: messages.nav[HEADER_CTA.labelKey] },
       href: HEADER_CTA.anchor === undefined ? HEADER_CTA.path : `${HEADER_CTA.path}#${HEADER_CTA.anchor}`,
       icon: "cart",
-      tone: "brand",
+      background: "palette-1",
+      textColor: "auto",
       position: "right",
     },
   ];
@@ -388,12 +438,18 @@ export function parseNavbarConfig(raw: unknown, messages: Messages): NavbarParse
       problems.push(`buttons[${index}]: ต้องเป็นออบเจ็กต์`);
       return;
     }
+    /* ค่าเก่า `tone` (brand/contrast/outline) → แปลงเป็นสีพื้น/สีตัวอักษรเพื่อไม่ให้ข้อมูลเดิมพัง */
+    const legacyTone = typeof entry["tone"] === "string" ? entry["tone"] : "";
+    const legacyBackground: NavbarButtonBackground =
+      legacyTone === "contrast" ? "ink" : legacyTone === "outline" ? "outline" : "palette-1";
+
     buttons.push({
       id: typeof entry["id"] === "string" && entry["id"] !== "" ? entry["id"] : `button-${index + 1}`,
       label: toText(entry["label"], { th: "", en: "" }),
       href: typeof entry["href"] === "string" ? entry["href"].trim() : "",
       icon: isNavIconKey(entry["icon"]) ? entry["icon"] : "none",
-      tone: toChoice(entry["tone"], ["brand", "contrast", "outline"] as const, "brand"),
+      background: isNavbarButtonBackground(entry["background"]) ? entry["background"] : legacyBackground,
+      textColor: isNavbarButtonTextColor(entry["textColor"]) ? entry["textColor"] : "auto",
       position: toChoice(entry["position"], ["left", "right"] as const, "right"),
     });
   });

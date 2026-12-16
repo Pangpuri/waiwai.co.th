@@ -59,6 +59,11 @@ export default async function ChromePage({
 
   const messages = await getMessagesFor("th");
   const strings = messages.admin;
+  const navbarStrings = {
+    ...strings,
+    navbarButtonTextColor: messages.adminTheme.navbarButtonTextColor,
+    navbarButtonTextColorAuto: messages.adminTheme.navbarButtonTextColorAuto,
+  };
 
   /*
     แท็บเริ่มต้นมาจาก URL (รอบที่ 178 — ฟีดแบ็กเจ้าของ: "ทำแท็บไหน รีเฟรชควรยังเป็นแท็บนั้นต่อ")
@@ -293,7 +298,7 @@ export default async function ChromePage({
             draftUpdatedAt={navbarDraftRow?.updatedAt ?? null}
             draftVersion={navbarDraftRow?.version ?? null}
             publishedAt={navbarPublishedRow?.publishedAt ?? null}
-            strings={strings}
+            strings={navbarStrings}
           />
         }
         footerEditor={

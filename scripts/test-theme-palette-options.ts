@@ -4,7 +4,12 @@ import { test } from "node:test";
 import { blockBackgroundChoices } from "@/lib/blocks/style";
 import { marketplaceCardToneChoices } from "@/lib/blocks/marketplace-links";
 import { footerBackgroundChoices } from "@/lib/chrome/footer";
-import { navbarBackgroundChoices, topbarBackgroundChoices } from "@/lib/chrome/navbar";
+import {
+  navbarBackgroundChoices,
+  navbarButtonBackgroundChoices,
+  navbarButtonTextColorOptions,
+  topbarBackgroundChoices,
+} from "@/lib/chrome/navbar";
 import {
   SITE_THEMES,
   THEME_PALETTE_SLOTS,
@@ -22,6 +27,8 @@ const choicesByArea = {
   block: (theme: (typeof SITE_THEMES)[number]["value"]) => blockBackgroundChoices(theme),
   marketplace: (theme: (typeof SITE_THEMES)[number]["value"]) => marketplaceCardToneChoices(theme),
   navbar: (theme: (typeof SITE_THEMES)[number]["value"]) => navbarBackgroundChoices(theme),
+  buttonBackground: (theme: (typeof SITE_THEMES)[number]["value"]) => navbarButtonBackgroundChoices(theme),
+  buttonText: (theme: (typeof SITE_THEMES)[number]["value"]) => navbarButtonTextColorOptions(theme, "auto"),
   topbar: (theme: (typeof SITE_THEMES)[number]["value"]) => topbarBackgroundChoices(theme),
   footer: (theme: (typeof SITE_THEMES)[number]["value"]) => footerBackgroundChoices(theme),
   pageHeader: (theme: (typeof SITE_THEMES)[number]["value"]) => pageHeaderBackgroundChoices(theme),
@@ -54,6 +61,8 @@ test("special color choices remain available without leaking legacy palette labe
     block: ["none", "theme"],
     marketplace: ["ink", "theme"],
     navbar: ["ink", "transparent", "theme"],
+    buttonBackground: ["ink", "outline"],
+    buttonText: ["auto"],
     topbar: ["auto", "ink", "theme"],
     footer: ["ink", "theme"],
     pageHeader: ["ink", "theme", "none"],

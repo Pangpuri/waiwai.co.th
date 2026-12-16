@@ -16,9 +16,14 @@ import {
   MAX_TOPBAR_LINK_LABEL_LENGTH,
   MAX_TOPBAR_MESSAGE_LENGTH,
   navbarBackgroundChoices,
+  navbarButtonBackgroundChoices,
+  navbarButtonBackgroundClass,
+  navbarButtonTextColorClass,
+  navbarButtonTextColorOptions,
+  isNavbarButtonBackground,
+  isNavbarButtonTextColor,
   textSurfaceForNavbarBackground,
   NAVBAR_BUTTON_POSITIONS,
-  NAVBAR_BUTTON_TONES,
   NAVBAR_HEIGHTS,
   NAV_ICON_KEYS,
   topbarBackgroundChoices,
@@ -87,6 +92,8 @@ type NavbarStrings = {
   readonly navbarButtons: string;
   readonly navbarAddButton: string;
   readonly navbarButtonTone: string;
+  readonly navbarButtonTextColor: string;
+  readonly navbarButtonTextColorAuto: string;
   readonly navbarButtonPosition: string;
   readonly navbarMoveUp: string;
   readonly navbarMoveDown: string;
@@ -134,6 +141,8 @@ function asStrings(raw: Props["strings"]): NavbarStrings {
     navbarButtons: str(raw["navbarButtons"]),
     navbarAddButton: str(raw["navbarAddButton"]),
     navbarButtonTone: str(raw["navbarButtonTone"]),
+    navbarButtonTextColor: str(raw["navbarButtonTextColor"]),
+    navbarButtonTextColorAuto: str(raw["navbarButtonTextColorAuto"]),
     navbarButtonPosition: str(raw["navbarButtonPosition"]),
     navbarMoveUp: str(raw["navbarMoveUp"]),
     navbarMoveDown: str(raw["navbarMoveDown"]),
@@ -164,6 +173,8 @@ export function NavbarEditor({
   const { themeConfig } = useAdminSiteTheme();
   const navbarBackgroundOptions = navbarBackgroundChoices(themeConfig.siteTheme);
   const topbarBackgroundOptions = topbarBackgroundChoices(themeConfig.siteTheme);
+  const buttonBackgroundOptions = navbarButtonBackgroundChoices(themeConfig.siteTheme);
+  const buttonTextColorOptions = navbarButtonTextColorOptions(themeConfig.siteTheme, strings.navbarButtonTextColorAuto);
   const [config, setConfig] = useState<NavbarConfig>(initial);
   const textColorOptions = themeTextColorOptions(
     themeConfig.siteTheme,
@@ -250,7 +261,7 @@ export function NavbarEditor({
       ...config,
       buttons: [
         ...config.buttons,
-        { id, label: { th: "", en: "" }, href: "/", icon: "none", tone: "brand", position: "right" },
+        { id, label: { th: "", en: "" }, href: "/", icon: "none", background: "palette-1", textColor: "auto", position: "right" },
       ],
     });
     setOpenButtonId(id);
@@ -261,6 +272,14 @@ export function NavbarEditor({
     const removed = config.buttons[index];
     update({ ...config, buttons: config.buttons.filter((_entry, position) => position !== index) });
     if (removed !== undefined && openButtonId === removed.id) setOpenButtonId(null);
+  };
+
+  /** แก้ฟิลด์ของปุ่มรายการเดียว (สีพื้น/สีตัวอักษร ฯลฯ) */
+  const updateButton = (index: number, patch: Partial<NavbarConfig["buttons"][number]>): void => {
+    update({
+      ...config,
+      buttons: config.buttons.map((entry, position) => (position === index ? { ...entry, ...patch } : entry)),
+    });
   };
 
   const statusLine = (state: BuilderState): string | null => {
@@ -623,7 +642,9 @@ export function NavbarEditor({
                     aria-expanded={open}
                     className="focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-2 rounded-lg text-left focus-visible:ring-2 focus-visible:outline-none"
                   >
-                    <span className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold ${button.tone === "outline" ? "border-line border text-fg" : "bg-brand-red text-on-brand"}`}>
+                    <span
+                      className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-semibold ${navbarButtonBackgroundClass(button.background)} ${navbarButtonTextColorClass(button.textColor)}`}
+                    >
                       <NavIcon name={button.icon} />
                       <span className="truncate">
                         {button.label.th === "" ? str(rawStrings["untitledLabel"], "") : button.label.th}
@@ -680,27 +701,28 @@ export function NavbarEditor({
                     </label>
 
                     <div className="grid gap-2 sm:grid-cols-2">
-                      <label className="flex flex-col gap-1">
-                        <span className={LABEL_CLASS}>{strings.navbarButtonTone}</span>
-                        <select
-                          value={button.tone}
-                          onChange={(event) =>
-                            update({
-                              ...config,
-                              buttons: config.buttons.map((entry, position) =>
-                                position === index ? { ...entry, tone: event.target.value as NavbarConfig["buttons"][number]["tone"] } : entry,
-                              ),
-                            })
-                          }
-                          className={FIELD_CLASS}
-                        >
-                          {NAVBAR_BUTTON_TONES.map((entry) => (
-                            <option key={entry.value} value={entry.value}>
-                              {entry.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      <div>
+                        <ColorSwatchSelect
+                          id={`navbar-button-background-${button.id}`}
+                          label={strings.navbarButtonTone}
+                          options={buttonBackgroundOptions}
+                          value={button.background}
+                          onChange={(value) => {
+                            if (isNavbarButtonBackground(value)) updateButton(index, { background: value });
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <ColorSwatchSelect
+                          id={`navbar-button-text-${button.id}`}
+                          label={strings.navbarButtonTextColor}
+                          options={buttonTextColorOptions}
+                          value={button.textColor}
+                          onChange={(value) => {
+                            if (isNavbarButtonTextColor(value)) updateButton(index, { textColor: value });
+                          }}
+                        />
+                      </div>
                       <label className="flex flex-col gap-1">
                         <span className={LABEL_CLASS}>{strings.navbarButtonPosition}</span>
                         <select

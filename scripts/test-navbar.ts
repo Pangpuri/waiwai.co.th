@@ -12,10 +12,13 @@ import {
   NAV_ICON_KEYS,
   NAVBAR_PAGE_KEY,
   defaultNavbarConfig,
+  navbarButtonBackgroundChoices,
+  navbarButtonTextColorOptions,
   navbarErrorsOf,
   parseNavbarConfig,
   validateNavbarConfig,
 } from "@/lib/chrome/navbar";
+import { SITE_THEMES, THEME_PALETTE_SLOTS, themePaletteOptions } from "@/lib/chrome/theme";
 
 /** เทสต์ตั้งค่าแถบเมนู (ผู้ใช้สั่ง รอบที่ 53) — ต้องไม่เปลี่ยนพฤติกรรมเดิมเมื่อยังไม่ตั้งค่า */
 
@@ -28,7 +31,8 @@ test("navbar: ค่าเริ่มต้น = เมนูปัจจุบ
   assert.equal(config.items[0]?.label.th, th.nav.home);
 
   assert.equal(config.buttons.length, 1, "ปุ่ม CTA เดิมยังอยู่");
-  assert.equal(config.buttons[0]?.tone, "brand");
+  assert.equal(config.buttons[0]?.background, "palette-1");
+  assert.equal(config.buttons[0]?.textColor, "auto");
   assert.equal(config.buttons[0]?.position, "right");
 
   assert.equal(config.logo, null, "ยังไม่มีไฟล์โลโก้ ⇒ ใช้ wordmark เดิม");
@@ -71,8 +75,69 @@ test("navbar: อ่านค่าที่แก้จากหน้าจอ
   assert.equal(outcome.config.topbar.message.th, "ประกาศใหม่");
   assert.equal(outcome.config.logo?.path, "/media/logo1");
   assert.equal(outcome.config.items[0]?.icon, "star");
-  assert.equal(outcome.config.buttons[0]?.tone, "contrast");
+  assert.equal(outcome.config.buttons[0]?.background, "ink", "tone เก่า contrast ต้องแปลงเป็นพื้นดำ");
+  assert.equal(outcome.config.buttons[0]?.textColor, "auto");
   assert.equal(outcome.config.buttons[0]?.position, "left");
+});
+
+test("navbar buttons: เลือกสีพื้น/สีตัวอักษรตามพาเลตต์ของธีมที่เลือก", () => {
+  for (const { value: siteTheme } of SITE_THEMES) {
+    const palette = themePaletteOptions(siteTheme);
+
+    const backgrounds = navbarButtonBackgroundChoices(siteTheme);
+    const backgroundPalette = backgrounds.filter((option) =>
+      THEME_PALETTE_SLOTS.includes(option.value as (typeof THEME_PALETTE_SLOTS)[number]),
+    );
+    assert.deepEqual(backgroundPalette, palette, `${siteTheme}: สีพื้นปุ่มต้องตรงกับ 6 สีของธีม`);
+    assert.deepEqual(
+      backgrounds
+        .filter((option) => !THEME_PALETTE_SLOTS.includes(option.value as (typeof THEME_PALETTE_SLOTS)[number]))
+        .map((option) => option.value),
+      ["ink", "outline"],
+      `${siteTheme}: ตัวเลือกพิเศษต้องมีแค่ดำ/เส้นขอบ`,
+    );
+
+    const textColors = navbarButtonTextColorOptions(siteTheme, "auto");
+    assert.deepEqual(textColors.map((option) => option.value), ["auto", ...THEME_PALETTE_SLOTS]);
+    assert.deepEqual(textColors.slice(1).map((option) => option.label), palette.map((option) => option.label));
+    assert.deepEqual(textColors.slice(1).map((option) => option.swatchClass), palette.map((option) => option.swatchClass));
+  }
+
+  const parsed = parseNavbarConfig(
+    {
+      buttons: [
+        {
+          id: "shop-online",
+          label: { th: "สั่งซื้อสินค้าออนไลน์", en: "Online Shop" },
+          href: "/#where-to-buy",
+          icon: "cart",
+          background: "palette-3",
+          textColor: "palette-6",
+          position: "right",
+        },
+      ],
+    },
+    th,
+  );
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) {
+    assert.equal(parsed.config.buttons[0]?.background, "palette-3");
+    assert.equal(parsed.config.buttons[0]?.textColor, "palette-6");
+  }
+
+  const invalid = parseNavbarConfig(
+    {
+      buttons: [
+        { id: "x", label: { th: "ปุ่ม", en: "" }, href: "/", icon: "none", background: "palette-99", textColor: "neon" },
+      ],
+    },
+    th,
+  );
+  assert.equal(invalid.ok, true);
+  if (invalid.ok) {
+    assert.equal(invalid.config.buttons[0]?.background, "palette-1", "ค่าสีพื้นไม่ถูกต้อง ⇒ ตำแหน่งสีเริ่มต้น");
+    assert.equal(invalid.config.buttons[0]?.textColor, "auto", "ค่าสีตัวอักษรไม่ถูกต้อง ⇒ อัตโนมัติ");
+  }
 });
 
 test("navbar: ค่าที่ไม่รู้จักถูกแทนด้วยค่าเริ่มต้น (ไม่พังทั้งก้อน)", () => {
@@ -158,7 +223,8 @@ test("navbar: เมนู/ปุ่ม ถูกตัดตามเพดา�
     label: { th: `ปุ่ม ${index}`, en: "" },
     href: "/y",
     icon: "none",
-    tone: "brand",
+    background: "palette-1",
+    textColor: "auto",
     position: "right",
   }));
 

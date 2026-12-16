@@ -17,4 +17,6 @@ export const adminTheme = {
   themePublished: "เผยแพร่แล้ว — หน้าเว็บจะอัปเดตในไม่ช้า",
   themeConflict: "ข้อมูลถูกแก้จากที่อื่น — โหลดหน้าใหม่ก่อนบันทึก",
   themePublishedHint: "ค่าที่เผยแพร่แล้วมีผลกับหน้าเว็บทุกหน้า",
+  navbarButtonTextColor: "สีตัวอักษรปุ่ม",
+  navbarButtonTextColorAuto: "อัตโนมัติ (ตามสีพื้นปุ่ม)",
 };

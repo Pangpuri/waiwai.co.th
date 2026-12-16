@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { buildFooterColumns, buildHeaderCta, buildPrimaryNav } from "@/features/shell/nav";
 import { defaultFooterConfig } from "@/lib/chrome/footer";
 import { resolveFooterView } from "@/lib/chrome/footer-view";
-import { defaultNavbarConfig } from "@/lib/chrome/navbar";
+import { defaultNavbarConfig, navbarButtonClassName } from "@/lib/chrome/navbar";
 import { resolveNavbarView } from "@/lib/chrome/navbar-view";
 import { th } from "@/lib/i18n/messages/th";
 import { SITE } from "@/lib/site";
@@ -105,7 +105,7 @@ const footerFallback = () => ({
   contact: { address: SITE.contact.address, phone: SITE.contact.phone, email: SITE.contact.email },
 });
 
-test("navbar: พื้น 'แดงแบรนด์' ต้องสลับปุ่มเป็นขาว (ไม่ใช่แดงบนแดง) + ลิงก์เป็น on-brand", () => {
+test("navbar: ปุ่มใช้คลาสสีเฉพาะตามพาเลตต์ ไม่ถูกกฎ inherit ของพื้นแถบเมนูทับ", () => {
   const base = defaultNavbarConfig(th);
   const fallback = navbarFallback();
 
@@ -121,11 +121,32 @@ test("navbar: พื้น 'แดงแบรนด์' ต้องสลั�
 
   const brandButton = view.buttonsRight[0];
   assert.ok(brandButton !== undefined);
-  assert.ok(brandButton.className.includes("bg-on-brand"), "ปุ่มหลักบนพื้นแดงต้องเป็นพื้นขาว");
-  assert.ok(!brandButton.className.includes("bg-brand-red"), "ห้ามเป็นแดงบนแดง (ปุ่มจะหายไปกับพื้น)");
+  assert.match(brandButton.className, /nav-button-bg-palette-1/);
+  assert.match(brandButton.className, /nav-button-text-auto/);
+  assert.doesNotMatch(
+    brandButton.className,
+    /\b(bg-brand-red|text-on-brand|text-fg|bg-fg)\b/,
+    "ห้ามใช้คลาสเดิมที่ถูกกฎ inherit/--fg ของพื้นแถบเมนู override (ต้นเหตุอักษรแดงจมพื้นแดง)",
+  );
+
+  const explicit = resolveNavbarView(
+    {
+      ...base,
+      background: "palette-3",
+      buttons: base.buttons.map((button) => ({ ...button, background: "palette-3" as const, textColor: "palette-6" as const })),
+    },
+    "th",
+    th,
+    fallback.links,
+    fallback.cta,
+  );
+  const explicitButton = explicit.buttonsRight[0];
+  assert.ok(explicitButton !== undefined);
+  assert.match(explicitButton.className, /nav-button-bg-palette-3/);
+  assert.match(explicitButton.className, /nav-button-text-palette-6/);
 });
 
-test("navbar: พื้นสว่างยังใช้ชุดคลาสเดิม (ไม่กระทบหน้าตาที่ใช้อยู่)", () => {
+test("navbar: พื้นสว่างยังใช้ปุ่มเริ่มต้น palette-1 + auto (คลาสเฉพาะ)", () => {
   const base = defaultNavbarConfig(th);
   const fallback = navbarFallback();
 
@@ -134,7 +155,10 @@ test("navbar: พื้นสว่างยังใช้ชุดคลาส
   assert.equal(view.onDark, false);
   const button = view.buttonsRight[0];
   assert.ok(button !== undefined);
-  assert.ok(button.className.includes("bg-brand-red"), "พื้นสว่างต้องคงปุ่มแดงเดิม");
+  assert.equal(button.background, "palette-1");
+  assert.equal(button.textColor, "auto");
+  assert.match(button.className, /nav-button-bg-palette-1/);
+  assert.match(button.className, /nav-button-text-auto/);
 });
 
 test("★ navbar/footer พื้น 'ดำ': ใช้ token คงที่ (ไม่พลิกเป็นขาวในโหมดมืด) และปุ่มขาวอ่านออก", () => {
@@ -151,10 +175,10 @@ test("★ navbar/footer พื้น 'ดำ': ใช้ token คงที่ (
 
   const base = defaultNavbarConfig(th);
   const fallback = navbarFallback();
-  const contrastButtons = base.buttons.map((button) => ({ ...button, tone: "contrast" as const }));
+  const whiteButtons = base.buttons.map((button) => ({ ...button, background: "palette-6" as const, textColor: "auto" as const }));
 
   const inkNav = resolveNavbarView(
-    { ...base, background: "ink", buttons: contrastButtons },
+    { ...base, background: "ink", buttons: whiteButtons },
     "th",
     th,
     fallback.links,
@@ -168,9 +192,17 @@ test("★ navbar/footer พื้น 'ดำ': ใช้ token คงที่ (
 
   const inkButton = inkNav.buttonsRight[0];
   assert.ok(inkButton !== undefined);
-  assert.match(inkButton.className, /bg-on-brand/);
-  assert.match(inkButton.className, /text-ink/, "ปุ่มขาวบนพื้นดำต้องใช้ตัวอักษรดำคงที่");
-  assert.doesNotMatch(inkButton.className, /text-fg/, "ห้ามใช้ --fg บนปุ่มขาว (โหมดมืดจะเป็นขาวบนขาว)");
+  assert.match(inkButton.className, /nav-button-bg-palette-6/, "ปุ่มขาวบนพื้นดำใช้คลาสพาเลตต์ตามที่เลือก");
+  assert.match(inkButton.className, /nav-button-text-auto/);
+  assert.doesNotMatch(inkButton.className, /\b(bg-on-brand|text-ink|text-fg|bg-fg)\b/, "ห้ามใช้คลาสเก่าที่โดน --fg override");
+  assert.ok(
+    CSS.includes(".nav-button-bg-palette-6 { background-color: var(--theme-palette-6-bg); --nav-button-auto-fg: var(--theme-palette-6-fg);"),
+    "ปุ่มสีขาวต้องใช้คู่ bg/fg ของ slot 6 (อ่านออกทั้งสองโหมด)",
+  );
+  assert.ok(
+    CSS.includes(".nav-button-bg-ink { background-color: var(--ink); --nav-button-auto-fg: var(--on-brand);"),
+    "ปุ่มดำต้องใช้พื้น ink คงที่ + ตัวอักษร on-brand",
+  );
 
   const inkFooter = resolveFooterView({ ...defaultFooterConfig(th), background: "ink" }, "th", th, footerFallback());
   assert.equal(inkFooter.onDark, true);
@@ -178,9 +210,10 @@ test("★ navbar/footer พื้น 'ดำ': ใช้ token คงที่ (
   assert.doesNotMatch(inkFooter.footerClass, /bg-fg/, "ท้ายเว็บพื้นดำต้องไม่ใช้ --fg");
   assert.equal(inkFooter.curveTone, "site-ink", "เนินขอบบนต้องดำตาม footer (เดิมเป็นครีมตายตัว)");
 
-  /* edge: พื้นสว่างยังใช้ชุดเดิม (ปุ่ม contrast กลับด้านตามธีมได้ตามเดิม) */
+  /* edge: พื้นสว่าง + ปุ่มดำที่เลือกเองต้องได้คลาสปุ่มดำ ไม่ใช่ bg-fg */
+  const inkButtons = base.buttons.map((button) => ({ ...button, background: "ink" as const, textColor: "auto" as const }));
   const lightNav = resolveNavbarView(
-    { ...base, background: "surface", buttons: contrastButtons },
+    { ...base, background: "surface", buttons: inkButtons },
     "th",
     th,
     fallback.links,
@@ -188,7 +221,40 @@ test("★ navbar/footer พื้น 'ดำ': ใช้ token คงที่ (
   );
   assert.doesNotMatch(lightNav.headerClass, /bg-ink/);
   assert.equal(lightNav.curveTone, "site-white");
-  assert.match(lightNav.buttonsRight[0]?.className ?? "", /bg-fg/);
+  assert.match(lightNav.buttonsRight[0]?.className ?? "", /nav-button-bg-ink/);
+  assert.match(lightNav.buttonsRight[0]?.className ?? "", /nav-button-text-auto/);
+  assert.doesNotMatch(lightNav.buttonsRight[0]?.className ?? "", /\bbg-fg\b/);
+});
+
+test("navbar buttons: CSS ครบทุก slot · seasonal override เฉพาะโหมดสว่าง · ไม่ใช้คลาสที่โดน inherit", () => {
+  for (const slot of [1, 2, 3, 4, 5, 6] as const) {
+    assert.ok(
+      CSS.includes(`.nav-button-bg-palette-${slot} { background-color: var(--theme-palette-${slot}-bg); --nav-button-auto-fg: var(--theme-palette-${slot}-fg);`),
+      `ต้องมีคลาสพื้นปุ่ม palette-${slot} ที่ไม่ผูกกับ --fg ของแถบเมนู`,
+    );
+    assert.ok(
+      CSS.includes(`.nav-button-text-palette-${slot} { color: var(--nav-button-palette-${slot}); }`),
+      `ต้องมีคลาสสีตัวอักษรปุ่ม palette-${slot}`,
+    );
+    assert.ok(CSS.includes(`--nav-button-palette-${slot}:`), `ต้องมีตัวแปรสีตัวอักษรปุ่ม palette-${slot}`);
+  }
+  assert.ok(CSS.includes(".nav-button-bg-outline { background-color: transparent; border-color: currentColor; }"));
+  assert.ok(CSS.includes(".nav-button-text-auto { color: var(--nav-button-auto-fg, inherit); }"));
+
+  /* สี seasonal ต้องอยู่ใต้ html:not(.dark) เท่านั้น — โหมดมืดไม่รับสีเทศกาล */
+  const christmasBlock = /html:not\(\.dark\)\[data-site-theme="christmas"\]\s*\{([\s\S]*?)\n\}/.exec(CSS)?.[1] ?? "";
+  const forestBlock = /html:not\(\.dark\)\[data-site-theme="forest-gold"\]\s*\{([\s\S]*?)\n\}/.exec(CSS)?.[1] ?? "";
+  assert.match(christmasBlock, /--nav-button-palette-1:\s*var\(--christmas-green\)/);
+  assert.match(forestBlock, /--nav-button-palette-1:\s*var\(--forest-gold-green\)/);
+  const darkBlock = /\.dark\s*\{([\s\S]*?)\n\}/.exec(CSS)?.[1] ?? "";
+  assert.doesNotMatch(darkBlock, /--nav-button-palette-/, "โหมดมืดห้าม override สีปุ่มด้วยสี seasonal");
+  assert.doesNotMatch(CSS, /html\.dark\[data-site-theme="(?:christmas|forest-gold)"\]\s*\{[^}]*--nav-button-palette-/);
+
+  /* regression: ปุ่มต้องไม่ใช้คลาส text/bg ที่กฎ inherit ของพื้นแถบเมนูยึดไปแล้ว */
+  const bugClass = navbarButtonClassName({ background: "palette-3", textColor: "palette-6" });
+  assert.match(bugClass, /nav-button-bg-palette-3/);
+  assert.match(bugClass, /nav-button-text-palette-6/);
+  assert.doesNotMatch(bugClass, /\b(bg-fg|text-bg|text-fg|text-on-brand|bg-brand-red)\b/);
 });
 
 test("★ เนินขอบ navbar/footer เปลี่ยนตามพื้นจริง (ไม่ใช่ครีมตายตัว)", () => {
