@@ -40,9 +40,80 @@ export const SUPPORTED_LANGS = ["th", "en"] as const;
  * 4. หน้าเว็บเดิมของ waiwai.co.th (CMS เก่า): `/th/pages/<id>-<slug>` → หน้าหมวดสินค้าใหม่
  *    (6 หมวดที่ map source_id ได้จาก `scripts/import-products.ts`) เช่น
  *    `/th/pages/40599-ไวไว-1` = หมวดบะหมี่กึ่งสำเร็จรูป → `/th/products/instant-noodles`
+ *    · 15154 = หน้าหมวดส่งออกบะหมี่กึ่งสำเร็จรูป (`workplan11_11.txt`) → instant-noodles
+ *    · 11561 = หน้าบริษัท (`scripts/import-about.ts`) → `/about`
+ *    · 39625 = นโยบายความเป็นส่วนตัวเดิม → `/privacy`
+ *    · หน้า detail สินค้าในประเทศทุกชิ้น (`source_id` ในตาราง `product`) → หน้าหมวดของสินค้านั้น
  * 5. หน้าเว็บเดิมอื่น ๆ ที่ไม่มีคู่ในเว็บใหม่: `/pages/*` → หน้าแรก (กัน AI/Google เจอ 404)
  *    และบทความเมนูอาหารเดิม `/articles/*` → `/recipes`
  */
+
+/**
+ * หน้า detail สินค้าเว็บเดิม (`/th/pages/<source_id>-<slug>`) → หน้าหมวดสินค้าใหม่
+ *
+ * ที่มา: คอลัมน์ `source_id` ของตาราง `product` (ตลาดในประเทศ = เลขหน้าเว็บเดิมจริง
+ * ตรวจจาก `source_url` เช่น `/th/pages/16473-…`) — หน้าเว็บใหม่ไม่มีหน้าสินค้ารายชิ้น
+ * จึงพาไปหน้าหมวดที่มีสินค้าชิ้นนั้นอยู่ (ตรงกับหน้าที่ Google ควรส่งผู้ใช้ต่อ)
+ *
+ * ⚠️ สินค้าส่งออก (`x<pageId><seq>`) อ้างหน้าหมวดเดิมอยู่แล้ว ⇒ ไม่ต้องมีกฎรายชิ้น
+ */
+export const LEGACY_PRODUCT_PAGE_IDS: Readonly<Record<string, readonly string[]>> = {
+  "dried-vermicelli": ["16473", "19215", "19216", "19217", "19219", "43531"],
+  "instant-noodles": [
+    "14704",
+    "14707",
+    "14716",
+    "14717",
+    "14737",
+    "14739",
+    "14809",
+    "14849",
+    "14850",
+    "14853",
+    "14874",
+    "14879",
+    "19520",
+    "20476",
+    "27913",
+    "27922",
+    "42228",
+    "46111",
+    "46112",
+    "46704",
+    "46705",
+    "46706",
+  ],
+  noodie: ["19218", "40514", "42709"],
+  "quick-zabb": [
+    "15131",
+    "15134",
+    "15135",
+    "15136",
+    "15244",
+    "15246",
+    "15247",
+    "15248",
+    "15250",
+    "15253",
+  ],
+  "rod-ded": ["15369", "15401", "15414", "15415"],
+  serda: ["15263", "15338", "15341", "15344", "15346", "15349", "15353", "19072", "44007"],
+};
+
+function legacyProductPageRedirects(): readonly LegacyRedirect[] {
+  const entries: LegacyRedirect[] = [];
+  for (const [categoryId, ids] of Object.entries(LEGACY_PRODUCT_PAGE_IDS)) {
+    for (const id of ids) {
+      entries.push({
+        from: `/pages/:slug(${id}-.*)`,
+        to: `/products/${categoryId}`,
+        reason: `หน้า detail สินค้าเว็บเดิม ${id} → หมวด ${categoryId} (source_id จากตาราง product)`,
+      });
+    }
+  }
+  return entries;
+}
+
 export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   {
     from: "/where-to-buy",
@@ -89,6 +160,23 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
     to: "/products/rod-ded",
     reason: "หน้าเว็บเดิม 15361 = หมวดผงปรุงสำเร็จ → หน้าหมวดสินค้าใหม่",
   },
+  /* ── หน้าเว็บเดิม /pages/<id>-… ที่ map ได้จากข้อมูลจริง (static + product detail) ── */
+  {
+    from: "/pages/:slug(11561-.*)",
+    to: "/about",
+    reason: "หน้าเว็บเดิม 11561 = บริษัท → /about (scripts/import-about.ts)",
+  },
+  {
+    from: "/pages/:slug(39625-.*)",
+    to: "/privacy",
+    reason: "หน้าเว็บเดิม 39625 = นโยบายความเป็นส่วนตัวเดิม → /privacy",
+  },
+  {
+    from: "/pages/:slug(15154-.*)",
+    to: "/products/instant-noodles",
+    reason: "หน้าเว็บเดิม 15154 = หมวดบะหมี่กึ่งสำเร็จรูป (หน้าส่งออก) → หน้าหมวดใหม่",
+  },
+  ...legacyProductPageRedirects(),
   {
     from: "/pages/:slug*",
     to: "/",

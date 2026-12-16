@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { LEGACY_REDIRECTS, SUPPORTED_LANGS, legacyRedirectRules, localizedPath } from "@/lib/routing/redirects";
+import {
+  LEGACY_PRODUCT_PAGE_IDS,
+  LEGACY_REDIRECTS,
+  SUPPORTED_LANGS,
+  legacyRedirectRules,
+  localizedPath,
+} from "@/lib/routing/redirects";
 
 /**
  * เทสต์ "URL เก่า → 301" (X2.7 ส่วนที่ 2 · รอบที่ 150)
@@ -109,5 +115,78 @@ test("redirects: พาธเว็บเดิมที่ Googlebot ยัง�
       assert.ok(rule, `ต้องมีกฎ /${lang}${from}`);
       assert.equal(rule.destination, `/${lang}${to === "/" ? "" : to}`);
     }
+  }
+});
+
+test("redirects: หน้าเว็บเดิม /pages/<id>-… ของบริษัท ความเป็นส่วนตัว และสินค้าส่งออกไปหน้าถูกต้อง", () => {
+  const rules = legacyRedirectRules();
+  const expected: readonly (readonly [string, string])[] = [
+    ["11561", "/about"],
+    ["39625", "/privacy"],
+    ["15154", "/products/instant-noodles"],
+  ];
+
+  for (const [sourceId, destination] of expected) {
+    for (const lang of SUPPORTED_LANGS) {
+      const rule = rules.find((item) => item.source === `/${lang}/pages/:slug(${sourceId}-.*)`);
+      assert.ok(rule, `ต้องมีกฎของ ${sourceId} ภาษา ${lang}`);
+      assert.equal(rule.destination, `/${lang}${destination}`, `ปลายทางของ ${sourceId} ภาษา ${lang}`);
+      assert.equal(rule.permanent, true);
+    }
+  }
+
+  /* ต้องมาก่อน catch-all ไม่งั้น /pages/<id>-… จะตกไปหน้าแรก */
+  for (const lang of SUPPORTED_LANGS) {
+    const catchAllIndex = rules.findIndex((item) => item.source === `/${lang}/pages/:slug*`);
+    assert.ok(catchAllIndex >= 0, `ต้องมี catch-all ของภาษา ${lang}`);
+    for (const [sourceId] of expected) {
+      const ruleIndex = rules.findIndex((item) => item.source === `/${lang}/pages/:slug(${sourceId}-.*)`);
+      assert.ok(ruleIndex >= 0 && ruleIndex < catchAllIndex, `กฎ ${sourceId} ภาษา ${lang} ต้องอยู่ก่อน catch-all`);
+    }
+  }
+});
+
+test("redirects: หน้า detail สินค้าเว็บเดิมทุกชิ้น → หน้าหมวดสินค้าที่มีสินค้านั้น", () => {
+  const rules = legacyRedirectRules();
+  const entries = Object.entries(LEGACY_PRODUCT_PAGE_IDS);
+  const totalIds = entries.reduce((sum, [, ids]) => sum + ids.length, 0);
+  assert.equal(totalIds, 54, "ต้องครอบคลุมสินค้าในประเทศ 54 ชิ้นจากตาราง product");
+  assert.equal(new Set(entries.flatMap(([, ids]) => ids)).size, totalIds, "source_id ต้องไม่ซ้ำกัน");
+
+  for (const [categoryId, ids] of entries) {
+    for (const id of ids) {
+      for (const lang of SUPPORTED_LANGS) {
+        const rule = rules.find((item) => item.source === `/${lang}/pages/:slug(${id}-.*)`);
+        assert.ok(rule, `ต้องมีกฎของสินค้า ${id} ภาษา ${lang}`);
+        assert.equal(rule.destination, `/${lang}/products/${categoryId}`, `ปลายทางของสินค้า ${id}`);
+        assert.equal(rule.permanent, true);
+      }
+    }
+  }
+
+  /* ต้องมาก่อน catch-all */
+  for (const lang of SUPPORTED_LANGS) {
+    const catchAllIndex = rules.findIndex((item) => item.source === `/${lang}/pages/:slug*`);
+    assert.ok(catchAllIndex >= 0, `ต้องมี catch-all ของภาษา ${lang}`);
+    for (const [, ids] of entries) {
+      for (const id of ids) {
+        const ruleIndex = rules.findIndex((item) => item.source === `/${lang}/pages/:slug(${id}-.*)`);
+        assert.ok(ruleIndex >= 0 && ruleIndex < catchAllIndex, `กฎสินค้า ${id} ภาษา ${lang} ต้องอยู่ก่อน catch-all`);
+      }
+    }
+  }
+
+  /* ตัวอย่างจริงจาก source_url ในตาราง product */
+  const sample: readonly (readonly [string, string])[] = [
+    ["16473", "dried-vermicelli"],
+    ["14704", "instant-noodles"],
+    ["19218", "noodie"],
+    ["15136", "quick-zabb"],
+    ["15369", "rod-ded"],
+    ["15263", "serda"],
+  ];
+  for (const [id, categoryId] of sample) {
+    const rule = rules.find((item) => item.source === `/th/pages/:slug(${id}-.*)`);
+    assert.equal(rule?.destination, `/th/products/${categoryId}`, `ตัวอย่างสินค้า ${id}`);
   }
 });
