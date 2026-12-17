@@ -1,6 +1,14 @@
-import { SITE } from "@/lib/site";
 import type { Locale } from "@/lib/i18n/config";
 import type { SiteSettings } from "@/lib/site-settings/model";
+import {
+  breadcrumbListJsonLd,
+  newsArticleJsonLd,
+  organizationJsonLd,
+  websiteJsonLd,
+  type BreadcrumbSchemaItem,
+  type JsonLdObject,
+  type NewsArticleSchemaInput,
+} from "@/lib/seo/structured-data";
 
 /**
  * ข้อมูลโครงสร้าง (JSON-LD) สำหรับเครื่องค้นหา (X1.4)
@@ -14,70 +22,45 @@ import type { SiteSettings } from "@/lib/site-settings/model";
  *
  * ⚠️ ข้อมูลต้องมาจากค่าที่ตรวจแล้วเท่านั้น — ไม่ใส่ค่าที่ผู้ใช้อิสระกรอกลงไปโดยไม่ผ่าน parse
  *    และต้องไม่ทำให้หน้าเว็บพังถ้าค่าหาย (ประกอบออบเจ็กต์แบบ "มีก็ใส่ ไม่มีก็ไม่ใส่")
+ * ⚠️ ตรรกะประกอบ payload อยู่ใน `lib/seo/structured-data.ts` (pure · มีเทสต์)
  */
 
-type JsonLd = Readonly<Record<string, unknown>>;
+function organizationPayload(locale: Locale, settings: SiteSettings): readonly JsonLdObject[] {
+  const pick = (value: { readonly th: string; readonly en: string }): string =>
+    locale === "en" && value.en.trim() !== "" ? value.en : value.th;
+  const siteName = locale === "en" && settings.name.en.trim() !== "" ? settings.name.en : settings.name.th;
 
-function organizationJsonLd(locale: Locale, settings: SiteSettings): JsonLd {
-  const pick = (value: { readonly th: string; readonly en: string }): string => (locale === "en" && value.en.trim() !== "" ? value.en : value.th);
-  const legalName = pick(settings.organization.legalName);
-  const address = pick(settings.organization.address);
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: settings.name.th,
-    ...(legalName === "" ? {} : { legalName }),
-    url: SITE.url,
-    ...(address === "" ? {} : { address: { "@type": "PostalAddress", streetAddress: address, addressCountry: "TH" } }),
-    ...(settings.organization.phone === "" ? {} : { telephone: settings.organization.phone }),
-    ...(settings.organization.email === "" ? {} : { email: settings.organization.email }),
-    ...(settings.socials.length === 0 ? {} : { sameAs: settings.socials }),
-  };
-}
-
-function websiteJsonLd(locale: Locale, settings: SiteSettings): JsonLd {
-  return {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: settings.name.th,
-    url: SITE.url,
-    inLanguage: locale === "th" ? "th-TH" : "en",
-  };
-}
-
-export type BreadcrumbItem = {
-  readonly name: string;
-  readonly path: string;
-};
-
-function breadcrumbJsonLd(items: readonly BreadcrumbItem[]): JsonLd {
-  return {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: items.map((item, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: item.name,
-      item: `${SITE.url}${item.path}`,
-    })),
-  };
+  return [
+    organizationJsonLd({
+      name: siteName,
+      legalName: pick(settings.organization.legalName),
+      address: pick(settings.organization.address),
+      phone: settings.organization.phone,
+      email: settings.organization.email,
+      socials: settings.socials,
+    }),
+    websiteJsonLd({ siteName, locale }),
+  ];
 }
 
 /**
  * วาง JSON-LD ลงหน้าเว็บ
  * - `kind="organization"` = องค์กร + เว็บไซต์ (ใช้ที่หน้าแรก)
- * - `kind="breadcrumb"` = เส้นทางหน้า (ใช้ที่หน้าย่อย)
+ * - `kind="breadcrumb"` = เส้นทางหน้า (ใช้ที่หน้าย่อย — ออกให้อัตโนมัติจาก `Breadcrumb`)
+ * - `kind="newsArticle"` = บทความข่าว (`/news/[id]`)
  */
 export function JsonLd(
   props:
     | { readonly kind: "organization"; readonly locale: Locale; readonly settings: SiteSettings }
-    | { readonly kind: "breadcrumb"; readonly items: readonly BreadcrumbItem[] },
+    | { readonly kind: "breadcrumb"; readonly items: readonly BreadcrumbSchemaItem[] }
+    | { readonly kind: "newsArticle"; readonly article: NewsArticleSchemaInput },
 ) {
-  const payload: JsonLd[] =
+  const payload: readonly JsonLdObject[] =
     props.kind === "organization"
-      ? [organizationJsonLd(props.locale, props.settings), websiteJsonLd(props.locale, props.settings)]
-      : [breadcrumbJsonLd(props.items)];
+      ? organizationPayload(props.locale, props.settings)
+      : props.kind === "newsArticle"
+        ? [newsArticleJsonLd(props.article)]
+        : [breadcrumbListJsonLd(props.items)];
 
   return (
     <>

@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { JsonLd } from "./json-ld";
+
 /**
  * แถบนำทาง (breadcrumb) ที่ใช้ร่วมกันหลายหน้า
  *
@@ -22,37 +24,47 @@ type BreadcrumbProps = {
 };
 
 export function Breadcrumb({ items, ariaLabel }: BreadcrumbProps) {
+  /*
+    Structured data (BreadcrumbList) ออกให้อัตโนมัติจากรายการเดียวกับที่ผู้ใช้เห็น
+    - รายการที่มี `href` → ใส่ URL เต็ม (โดเมน canonical อยู่ที่ `lib/seo/structured-data.ts`)
+    - รายการสุดท้าย (หน้าปัจจุบัน) ไม่มี `href` → ไม่ต้องมี `item` ตามแนวทาง Google
+  */
+  const schemaItems = items.map((item) => ({ name: item.label, path: item.href ?? "" }));
+
   return (
-    <nav aria-label={ariaLabel}>
-      <ol className="flex flex-wrap items-center gap-2 text-xs font-medium text-fg-muted">
-        {items.map((item, index) => {
-          const isLast = index === items.length - 1;
-          const showLink = !isLast && item.href !== undefined;
+    <>
+      <nav aria-label={ariaLabel}>
+        <ol className="flex flex-wrap items-center gap-2 text-xs font-medium text-fg-muted">
+          {items.map((item, index) => {
+            const isLast = index === items.length - 1;
+            const showLink = !isLast && item.href !== undefined;
 
-          return (
-            <li key={`${index}-${item.label}`} className="flex items-center gap-2">
-              {index > 0 ? (
-                <span aria-hidden="true" className="text-line-strong">
-                  /
-                </span>
-              ) : null}
+            return (
+              <li key={`${index}-${item.label}`} className="flex items-center gap-2">
+                {index > 0 ? (
+                  <span aria-hidden="true" className="text-line-strong">
+                    /
+                  </span>
+                ) : null}
 
-              {showLink ? (
-                <Link
-                  href={item.href}
-                  className="transition-colors hover:text-accent hover:underline"
-                >
-                  {item.label}
-                </Link>
-              ) : (
-                <span aria-current="page" className="font-semibold text-fg">
-                  {item.label}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
+                {showLink ? (
+                  <Link
+                    href={item.href}
+                    className="transition-colors hover:text-accent hover:underline"
+                  >
+                    {item.label}
+                  </Link>
+                ) : (
+                  <span aria-current="page" className="font-semibold text-fg">
+                    {item.label}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+      <JsonLd kind="breadcrumb" items={schemaItems} />
+    </>
   );
 }

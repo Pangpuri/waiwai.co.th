@@ -91,7 +91,16 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       ⚠️ รอบที่ 328: ใช้ `HomeBlockPage` ตัวเดียวกับลิงก์พรีวิวชั่วคราว
       (เดิมลิงก์พรีวิวไม่มี hero + ไม่ส่งข้อมูลบล็อกไดนามิก ⇒ พรีวิวดูเหมือนหน้าเปล่า)
     */
-    return <HomeBlockPage locale={lang} messages={messages} document={liveDocument} view={homeHero} />;
+    /*
+      ⚠️ JSON-LD ต้องอยู่ในเส้นทางนี้ด้วย — production ใช้ live document
+      (เดิมวางไว้แค่เส้นทาง fallback ด้านล่าง ⇒ หน้าแรกจริงไม่มี Organization/WebSite เลย)
+    */
+    return (
+      <>
+        <JsonLd kind="organization" locale={lang} settings={await loadSiteSettings(lang)} />
+        <HomeBlockPage locale={lang} messages={messages} document={liveDocument} view={homeHero} />
+      </>
+    );
   }
 
   /*

@@ -4,6 +4,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { NewsBody } from "@/features/news/ui/news-body";
 import { Breadcrumb } from "@/features/shell/ui/breadcrumb";
+import { JsonLd } from "@/features/shell/ui/json-ld";
+import { BRAND_LOGO } from "@/lib/brand/assets";
 import { buildAlternates, isLocale, localePath, type Locale } from "@/lib/i18n/config";
 import { getMessages, getMessagesFor } from "@/lib/i18n/dictionaries";
 import { loadMediaSizes } from "@/lib/media/repository";
@@ -105,9 +107,24 @@ export default async function NewsDetailPage({ params }: PageProps<"/[lang]/news
   const date = formatNewsDate(record.publishedLocal, lang, true);
   const viewLabel = fillTemplate(m.dbViewCount, { count: formatViewCount(record.viewCount, lang) });
   const sizes = await loadMediaSizes(newsBodyImageIds(record.body));
+  const articlePath = localePath(lang, newsPathOfSourceId(record.sourceId));
+  const articleImagePath = record.seo.ogImagePath.trim() !== "" ? record.seo.ogImagePath : record.coverPath;
 
   return (
     <>
+      <JsonLd
+        kind="newsArticle"
+        article={{
+          headline: title,
+          description: excerptOf(record, lang),
+          path: articlePath,
+          imagePath: articleImagePath,
+          publishedLocal: record.publishedLocal,
+          language: lang,
+          publisherName: messages.meta.siteName,
+          publisherLogoPath: BRAND_LOGO.path,
+        }}
+      />
       <section className="site-theme-palette-5 border-b border-line">
         <div className="container-site py-10 lg:py-14">
           <Breadcrumb
