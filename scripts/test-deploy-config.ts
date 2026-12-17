@@ -171,6 +171,19 @@ test("OpenResty HTTPS: proxy ไป 8080 + ACME + certbot renewal", () => {
     https.includes("ssl_certificate /usr/local/openresty/nginx/conf/ssl/__DOMAIN__/fullchain.pem"),
     "HTTPS vhost ต้องชี้ cert ที่ติดตั้งโดย script",
   );
+
+  /* canonical host = www (__DOMAIN__) — apex (__ALT__) ต้อง 301 ไป www ไม่ใช่ให้ทั้งสองโฮสต์เสิร์ฟซ้ำ */
+  assert.ok(
+    https.includes("return 301 https://__DOMAIN__$request_uri;"),
+    "HTTP และ HTTPS apex ต้อง 301 ไป https://__DOMAIN__ (คง path/query เดิม)",
+  );
+  assert.ok(!https.includes("return 301 https://$host$request_uri;"), "ห้าม redirect กลับไป host เดิม (apex จะไม่ถูกยุบไป www)");
+  assert.ok(https.includes("server_name __ALT__;"), "ต้องมี server block แยกของ apex (__ALT__)");
+  assert.ok(https.includes("server_name __DOMAIN__;"), "ต้องมี server block ของ canonical host (__DOMAIN__)");
+  assert.ok(
+    https.indexOf("server_name __DOMAIN__;") < https.indexOf("server_name __ALT__;"),
+    "server block ของ canonical host ต้องมาก่อน apex (default server ฝั่ง 443)",
+  );
   assert.ok(script.includes("certbot certonly --webroot"), "script ต้องขอ cert ด้วย certbot webroot");
   assert.ok(script.includes("ADMIN_COOKIE_INSECURE"), "script ต้องปิด cookie insecure หลังเปิด HTTPS");
   assert.ok(script.includes("APP_BIND=127.0.0.1"), "script ต้องผูก app ไว้ที่ 127.0.0.1");
