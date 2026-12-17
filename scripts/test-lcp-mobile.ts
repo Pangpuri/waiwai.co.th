@@ -68,3 +68,11 @@ test("LCP: โลโก้ที่อัปโหลด (header/footer) ต้�
   assert.ok(header.includes("fetchPriority=\"low\""), "โลโก้ header ต้องเป็น fetchPriority low");
   assert.ok(footer.includes("loading=\"lazy\""), "โลโก้ footer ต้อง lazy (อยู่ใต้จอแรก)");
 });
+
+test("LCP: แกลเลอรีบล็อก (หน้าตรวจสอบ/ใบรับรอง) มือถือต้องไม่ขอภาพ 1200w", () => {
+  const gallery = read("features/blocks/ui/gallery-lightbox.tsx");
+  assert.ok(gallery.includes("2: \"(max-width: 640px) 78vw, 50vw\""));
+  assert.ok(gallery.includes("3: \"(max-width: 640px) 78vw, (max-width: 1024px) 50vw, 33vw\""));
+  assert.ok(gallery.includes("4: \"(max-width: 640px) 78vw, (max-width: 1024px) 50vw, 25vw\""));
+  assert.ok(!gallery.includes("640px) 100vw"), "ห้ามเหลือ sizes 100vw บนมือถือ");
+});
