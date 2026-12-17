@@ -1062,14 +1062,16 @@ html[data-hero-card="shown"] [data-hero-card-panel] {
   - วิธีนี้ใช้เวลา (ตอนนี้ 900ms + หน่วง 90ms) จึงเห็นชัด และใช้ได้ทุกเบราว์เซอร์ที่มี IntersectionObserver
 
   กติกา
-  - ครอบทุก section ใน main ยกเว้น section แรก (hero/หัวหน้าเพจ) · จะยกเว้นเพิ่ม → ใส่ `data-reveal="off"`
+  - ครอบ section ใน main **ตั้งแต่ section ที่ 3** เป็นต้นไป · จะยกเว้นเพิ่ม → ใส่ `data-reveal="off"`
+    (2 section แรก = hero/หัวหน้าเพจ + เนื้อหาหลักที่เห็นในจอแรก ต้องเห็นทันที ไม่รอ JS hydrate
+     เพราะการซ่อนไว้ทำให้ LCP มือถือช้าเมื่อ JS ยังโหลดไม่เสร็จ — รอบ 410)
   - ใช้เฉพาะ opacity/transform → ไม่มี layout shift และเนื้อหายังอยู่ใน a11y tree ตามปกติ
   - ผู้ใช้ขอ reduced-motion → สคริปต์ไม่เปิดสวิตช์เลย → เนื้อหาแสดงปกติ 100%
 
   รอบที่ 21: การตลาดขอ "เพิ่ม motion delay ตอนเลื่อนเพจลงอีกนิด" → 700ms → 900ms + หน่วง 90ms
   ค่าต้องตรงกับ REVEAL_DURATION_MS / REVEAL_DELAY_MS / REVEAL_ROOT_MARGIN ใน lib/scroll-reveal.ts
 */
-[data-reveal="ready"] main > section:where(:not(:first-of-type):not([data-reveal="off"])) {
+[data-reveal="ready"] main > section:where(:not(:first-of-type):not(:nth-of-type(2)):not([data-reveal="off"])) {
   opacity: 0;
   transform: translateY(2.5rem);
   transition:

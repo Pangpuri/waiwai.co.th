@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -81,4 +82,22 @@ test("จังหวะการจาง: จุดที่เริ่มจ
   const bottom = Number(/-(\d+)%/.exec(REVEAL_ROOT_MARGIN)?.[1]);
   assert.ok(bottom > 0, "ต้องเป็นค่าลบด้านล่าง (เริ่มจางหลังเลื่อนผ่านไปแล้ว)");
   assert.ok(bottom >= 12, "ต้องไม่เริ่มจางเร็วไปกว่ารอบก่อน (−12%)");
+});
+
+test("LCP: 2 section แรกต้องไม่ถูกซ่อนก่อน JS hydrate (selector CSS ตรงกับ observer)", async () => {
+  const css = await readStrippedCss();
+  const component = readFileSync("features/shell/ui/scroll-reveal.tsx", "utf8");
+
+  /* รอบ 410: เดิมซ่อนทุก section ยกเว้น section แรก ⇒ เนื้อหาหลักในจอแรก (section 2) รอ JS
+     กว่าจะจางเข้า ⇒ LCP มือถือ >4 วินาทีบนหน้าที่ LCP เป็นข้อความ/ภาพใน section 2 */
+  assert.ok(
+    css.includes(
+      '[data-reveal="ready"] main > section:where(:not(:first-of-type):not(:nth-of-type(2)):not([data-reveal="off"]))',
+    ),
+    "CSS ต้องยกเว้น section ที่ 2 จากการซ่อน",
+  );
+  assert.ok(
+    component.includes('const SELECTOR = "main > section:not(:first-of-type):not(:nth-of-type(2))";'),
+    "observer ต้องตรวจเฉพาะ section ตั้งแต่ตัวที่ 3 (ตรงกับ CSS)",
+  );
 });

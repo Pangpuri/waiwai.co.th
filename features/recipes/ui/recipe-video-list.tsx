@@ -84,7 +84,7 @@ export function RecipeVideoList({
         <p className="mt-2 text-sm text-fg-muted">{fillTemplate(strings.count, { count: recipes.length })}</p>
 
         <ul className="recipe-card-grid mt-8 grid list-none gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
-          {recipes.map((recipe) => {
+          {recipes.map((recipe, index) => {
             const computedTitle = recipeTitleOf(recipe.titleTh, recipe.titleEn, language);
             const title = computedTitle === "" && titlePlaceholder !== undefined ? titlePlaceholder : computedTitle;
             const published = formatRecipeDate(recipe.publishedOn, language);
@@ -103,6 +103,7 @@ export function RecipeVideoList({
                   coverAlt={title}
                   playLabel={strings.play}
                   unavailableLabel={strings.noCover}
+                  eager={index === 0}
                   analyticsEvent={trackClicks ? { type: "recipe_click", targetId: recipe.id, source: "recipes" } : undefined}
                 />
 

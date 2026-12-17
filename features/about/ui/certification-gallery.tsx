@@ -100,6 +100,8 @@ export function CertificationGallery({ cards, labels }: CertificationGalleryProp
                   width={card.width}
                   height={card.height}
                   sizes="(min-width: 1024px) 28vw, (min-width: 640px) 44vw, 88vw"
+                  loading={index === 0 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : "auto"}
                   className="h-full w-full object-contain"
                 />
               </span>

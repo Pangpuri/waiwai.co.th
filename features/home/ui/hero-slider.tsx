@@ -50,10 +50,49 @@ type HeroSliderProps = {
   /** การ์ดแคมเปญของแต่ละสไลด์ (คีย์ = id สไลด์ · ข้อความแปลภาษาแล้ว) — รอบที่ 188 */
 };
 
+/** ถ้าภาพแรกยังไม่มา ภายในเวลานี้ให้เนื้อหาสไลด์อื่นเริ่มโหลดต่อ (กันค้างไม่มีรูปถ้าภาพแรก error) */
+const DEFERRED_SLIDES_FALLBACK_MS = 6000;
+
 export function HeroSlider({ slides, labels, effect = "fade", intervalMs = HERO_SLIDE_INTERVAL_MS, }: HeroSliderProps) {
   const total = slides.length;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  /*
+    LCP: ภาพ hero ใบแรกต้องแย่ง bandwidth กับสไลด์อื่นน้อยที่สุด
+    ⇒ ภาพใบอื่นจะยังไม่ถูก mount จนกว่าภาพแรกจะโหลดเสร็จ (หรือครบ fallback)
+    เดิม `loading="lazy"` ไม่ช่วย เพราะทุกสไลด์ซ้อน absolute อยู่ใน viewport ⇒ เบราว์เซอร์โหลดทุกใบพร้อมกัน
+  */
+  const [othersReady, setOthersReady] = useState(false);
+
+  useEffect(() => {
+    if (total <= 1) return;
+
+    const first = document.querySelector<HTMLImageElement>(
+      '[data-hero-slide][data-state="active"] img',
+    );
+    let cancelled = false;
+    const ready = () => {
+      if (!cancelled) setOthersReady(true);
+    };
+
+    if (first !== null && first.complete) {
+      ready();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    first?.addEventListener("load", ready, { once: true });
+    first?.addEventListener("error", ready, { once: true });
+    const timer = window.setTimeout(ready, DEFERRED_SLIDES_FALLBACK_MS);
+
+    return () => {
+      cancelled = true;
+      first?.removeEventListener("load", ready);
+      first?.removeEventListener("error", ready);
+      window.clearTimeout(timer);
+    };
+  }, [total]);
 
   useEffect(() => {
     // ภาพเดียว = ไม่มีอะไรต้องเลื่อน
@@ -87,23 +126,25 @@ export function HeroSlider({ slides, labels, effect = "fade", intervalMs = HERO_
               aria-hidden={!isActive}
               className="absolute inset-0"
             >
-              <Image
-                src={slide.src}
-                alt={slide.alt}
-                fill
-                sizes="100vw"
-                style={{ objectPosition: slide.objectPosition }}
-                className="object-cover"
-                /*
-                  GIF = โหลดไฟล์ต้นฉบับตรง ๆ (ไม่ผ่าน /_next/image)
-                  เคสจริงบนเซิร์ฟเวอร์: optimizer cache ค้างที่ w=1920&q=75 ของ en-hero.gif → พื้นเทา
-                  ภาพอื่นยังใช้ optimizer ตามปกติ
-                */
-                unoptimized={isGifSource(slide.src)}
-                // ภาพแรกต้องมาถึงก่อน (Next 16 deprecate `priority` แล้ว)
-                loading={position === 0 ? "eager" : "lazy"}
-                fetchPriority={position === 0 ? "high" : "auto"}
-              />
+              {position === 0 || othersReady || isActive ? (
+                <Image
+                  src={slide.src}
+                  alt={slide.alt}
+                  fill
+                  sizes="100vw"
+                  style={{ objectPosition: slide.objectPosition }}
+                  className="object-cover"
+                  /*
+                    GIF = โหลดไฟล์ต้นฉบับตรง ๆ (ไม่ผ่าน /_next/image)
+                    เคสจริงบนเซิร์ฟเวอร์: optimizer cache ค้างที่ w=1920&q=75 ของ en-hero.gif → พื้นเทา
+                    ภาพอื่นยังใช้ optimizer ตามปกติ
+                  */
+                  unoptimized={isGifSource(slide.src)}
+                  // ภาพแรกต้องมาถึงก่อน (Next 16 deprecate `priority` แล้ว)
+                  loading={position === 0 ? "eager" : "lazy"}
+                  fetchPriority={position === 0 ? "high" : "auto"}
+                />
+              ) : null}
 
               {/*
                 ป้าย "ภาพตัวอย่างรออนุมัติ" (รอบที่ 108) — แสดงเฉพาะภาพที่ยังไม่ผ่าน

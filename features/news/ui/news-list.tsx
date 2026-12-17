@@ -55,10 +55,13 @@ export function NewsCard({
   record,
   language,
   strings,
+  eager = false,
 }: {
   readonly record: NewsRecord;
   readonly language: Locale;
   readonly strings: NewsListStrings;
+  /** การ์ดแรกในรายการ = ผู้สมัคร LCP → โหลดก่อน */
+  readonly eager?: boolean;
 }) {
   const title = titleOf(record, language);
   const published = formatNewsDate(record.publishedLocal, language);
@@ -87,6 +90,8 @@ export function NewsCard({
             width={record.coverWidth ?? 400}
             height={record.coverHeight ?? 300}
             sizes="(max-width: 640px) 92vw, 380px"
+            loading={eager ? "eager" : "lazy"}
+            fetchPriority={eager ? "high" : "auto"}
             className="aspect-[4/3] h-auto w-full object-cover"
           />
         )}
@@ -132,9 +137,9 @@ export function NewsList({
 
   return (
     <ul className="grid list-none gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((record) => (
+      {items.map((record, index) => (
         <li key={record.id} className="h-full">
-          <NewsCard record={record} language={language} strings={strings} />
+          <NewsCard record={record} language={language} strings={strings} eager={index === 0} />
         </li>
       ))}
     </ul>

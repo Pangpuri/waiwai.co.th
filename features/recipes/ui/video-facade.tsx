@@ -32,6 +32,7 @@ export function VideoFacade({
   playLabel,
   unavailableLabel,
   analyticsEvent,
+  eager = false,
 }: {
   readonly videoId: string;
   readonly title: string;
@@ -42,6 +43,8 @@ export function VideoFacade({
   readonly playLabel: string;
   readonly unavailableLabel: string;
   readonly analyticsEvent?: ClickEvent;
+  /** ภาพปกแรกในรายการ = ผู้สมัคร LCP → โหลดก่อน */
+  readonly eager?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
 
@@ -81,6 +84,8 @@ export function VideoFacade({
           width={coverWidth ?? 400}
           height={coverHeight ?? 300}
           sizes="(max-width: 640px) 90vw, 360px"
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : "auto"}
           className="h-full w-full object-cover"
         />
       )}

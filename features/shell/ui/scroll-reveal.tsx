@@ -12,9 +12,10 @@ import {
 
 /**
  * section ที่จะจางเข้า (ตรงกับ selector เดียวกันใน app/globals.css)
- * section แรก (hero/หัวหน้าเพจ) ยกเว้น — ต้องเห็นทันทีตั้งแต่เฟรมแรก
+ * **2 section แรก** (hero/หัวหน้าเพจ + เนื้อหาหลักในจอแรก) ยกเว้น — ต้องเห็นทันทีตั้งแต่เฟรมแรก
+ * ไม่ให้ LCP รอ JS hydrate (รอบ 410)
  */
-const SELECTOR = "main > section:not(:first-of-type)";
+const SELECTOR = "main > section:not(:first-of-type):not(:nth-of-type(2))";
 
 /** ปุ่ม/เนื้อหาที่มี section อยู่ข้างในไหม — ใช้กรอง MutationObserver ไม่ให้สแกนมั่ว */
 function containsSection(node: Node): boolean {
