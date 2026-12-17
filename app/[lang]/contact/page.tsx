@@ -5,6 +5,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 
 import { BlockDocumentView } from "@/features/blocks/block-renderer";
+import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
 
 import { CONTACT_PLANTS, MAP_IMAGE } from "@/features/contact/content";
@@ -87,6 +88,7 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
         language={lang}
         heading={messages.contactPage.title}
         contactNotice={contactNotice}
+        mediaSizes={await loadBlockMediaSizes(liveDocument)}
       />
     );
   }

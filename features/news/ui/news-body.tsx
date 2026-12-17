@@ -29,6 +29,9 @@ export function NewsBody({
    */
   readonly captionPlaceholder?: string;
 }) {
+  /* ภาพแรกของเนื้อหา = ผู้สมัคร LCP ของหน้าข่าว ⇒ โหลด eager + ความสำคัญสูง */
+  const firstImageIndex = blocks.findIndex((block) => block.type === "image");
+
   return (
     <div className="space-y-5">
       {blocks.map((block, index) => {
@@ -47,6 +50,8 @@ export function NewsBody({
                 height={size?.height ?? FALLBACK_HEIGHT}
                 sizes="(max-width: 768px) 92vw, 720px"
                 quality={NEWS_IMAGE_QUALITY}
+                loading={index === firstImageIndex ? "eager" : "lazy"}
+                fetchPriority={index === firstImageIndex ? "high" : "auto"}
                 className="h-auto w-full rounded-xl border border-line"
               />
               {caption !== "" ? (

@@ -13,6 +13,7 @@ import type { RecipeShowcaseData } from "@/lib/blocks/recipe-showcase-data";
 import { WHERE_TO_BUY_ANCHOR, marketplaceLinksView } from "@/lib/blocks/marketplace-links";
 import { newsShowcaseView } from "@/lib/blocks/news-showcase";
 import type { NewsShowcaseData } from "@/lib/blocks/news-showcase-data";
+import { firstMediaBlockId, type BlockMediaSizes, type MediaDimensions } from "@/lib/blocks/media-size";
 
 import { blockRenderStringsFor, type BlockRenderStrings } from "@/features/blocks/render-strings";
 import { GalleryLightbox } from "@/features/blocks/ui/gallery-lightbox";
@@ -81,15 +82,50 @@ function hasText(value: { th: string; en: string }): boolean {
   return value.th.trim() !== "" || value.en.trim() !== "";
 }
 
-function image(media: BlockMedia | null, language: Language, className: string, sizes = "(min-width: 1024px) 640px, 100vw") {
+function image(
+  media: BlockMedia | null,
+  language: Language,
+  className: string,
+  sizes = "(min-width: 1024px) 640px, 100vw",
+  mediaSizes?: BlockMediaSizes,
+  eager = false,
+) {
   if (media === null || media.path === "") return null;
   const alt = language === "en" ? (media.altEn.trim() === "" ? media.altTh : media.altEn) : media.altTh;
+  const dimensions: MediaDimensions | undefined = mediaSizes?.[media.path];
+
+  /*
+    มีขนาดจริง (โหลดไว้ที่เซิร์ฟเวอร์) ⇒ next/image
+    - `width`/`height` ทำให้เบราว์เซอร์กันพื้นที่/สัดส่วนไว้ก่อนภาพมา (กัน CLS)
+    - `sizes` ทำให้เบราว์เซอร์เลือกไฟล์เล็กลงบนมือถือผ่าน srcset (ช่วย LCP)
+    - ภาพแรกของหน้า/แถบ hero ใช้ eager + fetchPriority high (ไม่หน่วงด้วย lazy)
+    ⚠️ ไม่มีขนาด (พรีวิวหลังบ้าน/ไฟล์หาย) ⇒ ถอยไปใช้ <img> ธรรมดาเหมือนเดิม
+  */
+  if (dimensions !== undefined && dimensions.width > 0 && dimensions.height > 0) {
+    return (
+      <Image
+        src={media.path}
+        alt={alt}
+        width={dimensions.width}
+        height={dimensions.height}
+        sizes={sizes}
+        className={className}
+        loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : "auto"}
+      />
+    );
+  }
 
   return (
-    /* ใช้ <img> ธรรมดา (ไม่ใช่ next/image) เพราะพาธมาจากหลังบ้านและยังไม่มีข้อมูลขนาดทุกกรณี
-       — เก็บ width/height ไว้ในคลังภาพแล้ว จึงเปลี่ยนเป็น next/image ได้เมื่อพร้อม */
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={media.path} alt={alt} className={className} loading="lazy" sizes={sizes} />
+    <img
+      src={media.path}
+      alt={alt}
+      className={className}
+      sizes={sizes}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+    />
   );
 }
 
@@ -121,17 +157,28 @@ function CardView({
   index,
   language,
   editable,
+  mediaSizes,
+  eager = false,
 }: {
   readonly card: BlockCard;
   readonly index: number;
   readonly language: Language;
   readonly editable: boolean;
+  readonly mediaSizes?: BlockMediaSizes;
+  readonly eager?: boolean;
 }) {
   const body = (
     <>
       {card.image === null ? null : (
         <span {...editAttrs(editable, "image", { cardIndex: index, media: true })}>
-          {image(card.image, language, "block-theme-raised aspect-[4/3] w-full rounded-xl object-cover")}
+          {image(
+            card.image,
+            language,
+            "block-theme-raised aspect-[4/3] w-full rounded-xl object-cover",
+            "(min-width: 1024px) 640px, 100vw",
+            mediaSizes,
+            eager,
+          )}
         </span>
       )}
       {hasText(card.title) ? (
@@ -178,6 +225,9 @@ function BlockView({
   productData = null,
   recipeData = null,
   newsData = null,
+  mediaSizes,
+  eager = false,
+  eagerBlockId = null,
 }: {
   readonly block: Block;
   readonly language: Language;
@@ -187,6 +237,12 @@ function BlockView({
   readonly strings: BlockRenderStrings;
   /** true = บล็อกนี้อยู่ในคอลัมน์ของ "แถว" (X1.1) ⇒ ไม่ใส่ระยะขอบข้างซ้ำ */
   readonly nested?: boolean;
+  /** ขนาดภาพจริง (พาธ → width/height) — โหลดที่เซิร์ฟเวอร์ ใช้กัน CLS + ทำ srcset */
+  readonly mediaSizes?: BlockMediaSizes;
+  /** true = บล็อกนี้มีภาพแรกของหน้าจอ ⇒ ภาพแรกโหลดแบบ eager/fetchPriority high */
+  readonly eager?: boolean;
+  /** id ของบล็อกแรกที่มีภาพในเอกสาร (ส่งต่อให้บล็อกลูกในแถวรู้ว่าตนคือภาพแรกหรือไม่) */
+  readonly eagerBlockId?: string | null;
   /**
    * ข้อมูลจริงของบล็อกไดนามิก (คีย์ = id ของบล็อก) — โหลดที่เซิร์ฟเวอร์ด้วย `loadProductShowcasesFor()`
    * · ว่าง/ไม่มีคีย์ = บล็อกนั้นไม่เรนเดอร์ (รอบที่ 213)
@@ -221,6 +277,8 @@ function BlockView({
           */
           `bg-bg-subtle w-full rounded-2xl object-cover max-sm:h-auto max-sm:min-h-0 max-sm:object-contain ${heroHeightClass(block.style)}`,
           "100vw",
+          mediaSizes,
+          eager,
         );
         /*
           สไลด์หลายภาพ (รอบที่ 183 · เฟส (ข)) — มีสไลด์ที่เลือกภาพแล้ว ≥1 ใบ ⇒ หมุนให้เองด้วย **CSS ล้วน ไม่มี JS**
@@ -246,7 +304,7 @@ function BlockView({
                   /* ⚠️ CSS variable ไม่มีในชนิดของ React ⇒ cast เป็น CSSProperties (ไม่ใช่ `any`) */
                   style={heroSlideVars(index, slideMedia.length, slide) as CSSProperties}
                 >
-                  {image(slide.image, language, "h-full w-full object-cover", "100vw")}
+                  {image(slide.image, language, "h-full w-full object-cover", "100vw", mediaSizes, eager && index === 0)}
                 </span>
               ))}
             </span>
@@ -331,6 +389,8 @@ function BlockView({
           language,
           "border-line bg-bg-subtle h-auto w-full rounded-2xl border",
           "(min-width: 1152px) 1120px, 100vw",
+          mediaSizes,
+          eager,
         );
         return (
           <div className={container}>
@@ -341,7 +401,14 @@ function BlockView({
       }
 
       case "imageText": {
-        const media = image(block.image, language, "bg-bg-subtle aspect-[4/3] w-full rounded-2xl object-cover");
+        const media = image(
+          block.image,
+          language,
+          "bg-bg-subtle aspect-[4/3] w-full rounded-2xl object-cover",
+          "(min-width: 1024px) 640px, 100vw",
+          mediaSizes,
+          eager,
+        );
         return (
           <div className={`${container} grid items-center gap-6 md:grid-cols-2`}>
             <div className={block.side === "left" ? "md:order-1" : "md:order-2"}>
@@ -389,7 +456,15 @@ function BlockView({
             </div>
             <div className={gridClass}>
               {block.items.map((card, index) => (
-                <CardView key={`${card.href}-${index}`} card={card} index={index} language={language} editable={editable} />
+                <CardView
+                  key={`${card.href}-${index}`}
+                  card={card}
+                  index={index}
+                  language={language}
+                  editable={editable}
+                  mediaSizes={mediaSizes}
+                  eager={eager && index === 0}
+                />
               ))}
             </div>
           </div>
@@ -494,7 +569,14 @@ function BlockView({
 
       /* ── แผนที่ (รอบที่ 86) — ภาพแผนที่ + คำบรรยาย + ลิงก์เปิดแผนที่ (ไม่ฝัง iframe/พิกัด) ── */
       case "map": {
-        const media = image(block.image, language, "border-line bg-bg-subtle w-full rounded-2xl border object-cover");
+        const media = image(
+          block.image,
+          language,
+          "border-line bg-bg-subtle w-full rounded-2xl border object-cover",
+          "(min-width: 1024px) 640px, 100vw",
+          mediaSizes,
+          eager,
+        );
         return (
           <div className={`${container} flex flex-col gap-3`}>
             {hasText(block.heading) ? (
@@ -593,7 +675,7 @@ function BlockView({
               </h2>
             ) : null}
             {visible.length === 0 ? null : (
-              <GalleryLightbox items={visible} columns={block.columns} shape={block.imageShape} strings={strings.gallery} />
+              <GalleryLightbox items={visible} columns={block.columns} shape={block.imageShape} strings={strings.gallery} eagerFirst={eager} />
             )}
           </div>
         );
@@ -623,11 +705,18 @@ function BlockView({
 
             {block.members.length === 0 ? null : (
               <ul className={`grid gap-4 ${cols}`}>
-                {block.members.map((member) => (
+                {block.members.map((member, index) => (
                   <li key={member.id} className="block-theme-card block-theme-border flex flex-col gap-3 rounded-2xl border p-4">
                     {member.image === null
                       ? null
-                      : image(member.image, language, "block-theme-raised aspect-[3/4] w-full rounded-xl object-cover")}
+                      : image(
+                          member.image,
+                          language,
+                          "block-theme-raised aspect-[3/4] w-full rounded-xl object-cover",
+                          "(min-width: 1024px) 640px, 100vw",
+                          mediaSizes,
+                          eager && index === 0,
+                        )}
                     <div>
                       <p className="text-fg text-base font-semibold">{text(member.name, language)}</p>
                       {hasText(member.role) ? (
@@ -947,7 +1036,14 @@ function BlockView({
                 >
                   {item.image === null ? null : (
                     <span {...editAttrs(editable, "image", { cardIndex: index, media: true })}>
-                      {image(item.image, language, "block-theme-raised aspect-[4/3] w-full rounded-xl object-cover")}
+                      {image(
+                        item.image,
+                        language,
+                        "block-theme-raised aspect-[4/3] w-full rounded-xl object-cover",
+                        "(min-width: 1024px) 640px, 100vw",
+                        mediaSizes,
+                        eager && index === 0,
+                      )}
                     </span>
                   )}
 
@@ -1013,10 +1109,13 @@ function BlockView({
                     language={language}
                     editable={editable}
                     selectedBlockId={selectedBlockId}
-        productData={productData}
-        recipeData={recipeData}
-        newsData={newsData}
+                    productData={productData}
+                    recipeData={recipeData}
+                    newsData={newsData}
                     strings={strings}
+                    mediaSizes={mediaSizes}
+                    eager={child.id === eagerBlockId}
+                    eagerBlockId={eagerBlockId}
                     nested
                   />
                 ))}
@@ -1060,6 +1159,7 @@ export function BlockDocumentView({
   productData,
   recipeData,
   newsData,
+  mediaSizes,
 }: {
   readonly document: BlockDocument;
   readonly language?: Language;
@@ -1068,6 +1168,11 @@ export function BlockDocumentView({
   readonly selectedBlockId?: string | null;
   /** ชื่อหน้าสำหรับ <h1> (a11y · รอบที่ 149) — ว่าง = ไม่มี h1 */
   readonly heading?: string;
+  /**
+   * ขนาดจริงของภาพในเอกสาร (โหลดที่เซิร์ฟเวอร์ด้วย `loadBlockMediaSizes()`)
+   * — ไม่ส่ง = ใช้ `<img>` ธรรมดา (พรีวิวหลังบ้านยังทำงานได้)
+   */
+  readonly mediaSizes?: BlockMediaSizes;
   /**
    * ข้อความใต้ฟอร์มติดต่อที่ผู้ดูแลแก้จาก `/admin/settings` (รอบ 337)
    * ไม่ส่ง/ว่าง = ใช้ข้อความเดิมจากพจนานุกรม (ไม่กระทบหน้าอื่นที่ไม่มีฟอร์มติดต่อ)
@@ -1095,6 +1200,9 @@ export function BlockDocumentView({
   /* เลย์เอาต์อ่านตามภาษาของหน้านี้ (X1.8 ต่อ · รอบที่ 92) — หน้าอังกฤษแยกเลย์เอาต์ได้ */
   const layout = layoutOf(document, language);
 
+  /* ภาพแรกที่ผู้ชมเห็นจริง = บล็อกแรกที่มีภาพ (ข้ามบล็อกหัวข้อ/ข้อความที่ไม่มีภาพ) */
+  const eagerBlockId = firstMediaBlockId(document.blocks);
+
   const renderBlocks = (blocks: readonly Block[]) =>
     blocks.map((block) => (
       <BlockView
@@ -1107,6 +1215,9 @@ export function BlockDocumentView({
         recipeData={recipeData}
         newsData={newsData}
         strings={strings}
+        mediaSizes={mediaSizes}
+        eager={block.id === eagerBlockId}
+        eagerBlockId={eagerBlockId}
       />
     ));
 

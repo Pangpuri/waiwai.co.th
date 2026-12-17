@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -14,6 +15,8 @@ export function RecipeImageLightbox({
   src,
   alt,
   labels,
+  width = null,
+  height = null,
 }: {
   readonly src: string;
   readonly alt: string;
@@ -22,6 +25,9 @@ export function RecipeImageLightbox({
     readonly close: string;
     readonly dialog: string;
   };
+  /** ขนาดจริงของภาพจากฐานข้อมูล — ส่งมาเมื่อมี จะกัน CLS และใช้ srcset */
+  readonly width?: number | null;
+  readonly height?: number | null;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -68,8 +74,19 @@ export function RecipeImageLightbox({
         onClick={() => setOpen(true)}
         className="focus-visible:ring-ring block w-full overflow-hidden rounded-xl border border-line bg-bg-subtle p-1 focus-visible:ring-2 focus-visible:outline-none"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={alt} loading="lazy" className="h-auto w-full rounded-lg object-contain" />
+        {width !== null && height !== null && width > 0 && height > 0 ? (
+          <Image
+            src={src}
+            alt={alt}
+            width={width}
+            height={height}
+            sizes="(max-width: 640px) 90vw, 360px"
+            className="h-auto w-full rounded-lg object-contain"
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt={alt} loading="lazy" decoding="async" className="h-auto w-full rounded-lg object-contain" />
+        )}
       </button>
 
       {open

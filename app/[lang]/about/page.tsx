@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BlockDocumentView } from "@/features/blocks/block-renderer";
+import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
 
 import { AboutHero } from "@/features/about/ui/about-hero";
@@ -64,9 +65,14 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
   */
   const liveDocument = await loadLiveBlockDocument("about");
   if (liveDocument !== null) {
-    return <BlockDocumentView
-          heading={messages.about.meta.title}
-          document={liveDocument} language={lang} />;
+    return (
+      <BlockDocumentView
+        heading={messages.about.meta.title}
+        document={liveDocument}
+        language={lang}
+        mediaSizes={await loadBlockMediaSizes(liveDocument)}
+      />
+    );
   }
 
   return (

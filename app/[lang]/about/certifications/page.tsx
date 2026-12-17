@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BlockDocumentView } from "@/features/blocks/block-renderer";
+import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
 
 import { buildCertificationCards } from "@/features/about/certifications";
@@ -62,7 +63,14 @@ export default async function CertificationsPage({
   if (liveDocument !== null) {
     /* ⚠️ ต้องส่ง `heading` ⇒ ตัวเรนเดอร์ใส่ `<h1 class="sr-only">` ให้ (a11y · มติเจ้าของ 2026-10-10:
        หน้าเหลือแต่ภาพ ไม่มีหัวข้อบนจอ ⇒ h1 สำหรับโปรแกรมอ่านหน้าจอยังต้องมี — บทเรียนรอบ 258/259) */
-    return <BlockDocumentView document={liveDocument} language={lang} heading={messages.about.certifications.meta.title} />;
+    return (
+      <BlockDocumentView
+        document={liveDocument}
+        language={lang}
+        heading={messages.about.certifications.meta.title}
+        mediaSizes={await loadBlockMediaSizes(liveDocument)}
+      />
+    );
   }
 
   const m = messages.about.certifications;

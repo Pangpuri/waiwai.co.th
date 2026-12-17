@@ -129,6 +129,8 @@ export function RecipeVideoList({
                         <RecipeImageLightbox
                           src={recipe.recipeImagePath}
                           alt={title}
+                          width={recipe.recipeImageWidth}
+                          height={recipe.recipeImageHeight}
                           labels={{
                             open: strings.imageOpen,
                             close: strings.imageClose,

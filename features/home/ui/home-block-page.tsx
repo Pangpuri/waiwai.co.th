@@ -1,5 +1,6 @@
 import { BlockDocumentView } from "@/features/blocks/block-renderer";
 import { Hero } from "@/features/home/ui/hero";
+import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadNewsShowcaseData } from "@/lib/blocks/news-showcase-data";
 import { loadProductShowcaseData } from "@/lib/blocks/product-showcase-data";
 import { loadRecipeShowcaseData } from "@/lib/blocks/recipe-showcase-data";
@@ -41,6 +42,7 @@ export async function HomeBlockPage({
       <BlockDocumentView
         document={document}
         language={locale}
+        mediaSizes={await loadBlockMediaSizes(document)}
         productData={await loadProductShowcaseData(document)}
         recipeData={await loadRecipeShowcaseData(document)}
         newsData={await loadNewsShowcaseData(document)}

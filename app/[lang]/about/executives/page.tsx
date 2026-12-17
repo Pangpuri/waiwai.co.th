@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 
 import { BlockDocumentView } from "@/features/blocks/block-renderer";
+import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
 
 import { MANAGEMENT_TEAM_IMAGE } from "@/features/about/executives";
@@ -67,7 +68,14 @@ export default async function ExecutivesPage({ params }: PageProps<"/[lang]/abou
   if (liveDocument !== null) {
     /* ⚠️ ต้องส่ง `heading` ⇒ ตัวเรนเดอร์ใส่ `<h1 class="sr-only">` ให้ (a11y · รอบที่ 258)
        ไม่งั้นหน้าที่เรนเดอร์จากบล็อกจะไม่มี h1 เลย (บทเรียนเดียวกับหน้า /about) */
-    return <BlockDocumentView document={liveDocument} language={lang} heading={messages.about.executives.meta.title} />;
+    return (
+      <BlockDocumentView
+        document={liveDocument}
+        language={lang}
+        heading={messages.about.executives.meta.title}
+        mediaSizes={await loadBlockMediaSizes(liveDocument)}
+      />
+    );
   }
 
   const m = messages.about.executives;

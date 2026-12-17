@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { GalleryStrings } from "@/features/blocks/render-strings";
@@ -37,9 +38,16 @@ const GRID_CLASS: Record<2 | 3 | 4, string> = {
  *   (ภาพใบรับรองของบริษัทเป็น A4 ตั้งทุกใบ ⇒ เต็มกรอบพอดี ไม่มีแถบว่าง)
  * ⚠️ ห้ามใช้ `object-cover` กับโหมด portrait เด็ดขาด — ใบรับรองถูกตัดขอบ = ข้อมูลบนเอกสารหาย
  */
-const CELL_CLASS: Record<GalleryImageShape, string> = {
-  landscape: "bg-bg-subtle aspect-[4/3] w-full object-cover",
-  portrait: "bg-bg-cream aspect-[1/1.414] w-full object-contain",
+const CELL_CLASS: Record<GalleryImageShape, { readonly box: string; readonly image: string }> = {
+  landscape: { box: "bg-bg-subtle aspect-[4/3]", image: "object-cover" },
+  portrait: { box: "bg-bg-cream aspect-[1/1.414]", image: "object-contain" },
+};
+
+/** `sizes` ต้องตรงกับจำนวนคอลัมน์จริง เพื่อให้มือถือโหลดภาพเล็กลง (LCP) โดยไม่เบลอ */
+const CELL_SIZES: Record<2 | 3 | 4, string> = {
+  2: "(max-width: 640px) 100vw, 50vw",
+  3: "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
+  4: "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw",
 };
 
 export function GalleryLightbox({
@@ -47,12 +55,15 @@ export function GalleryLightbox({
   columns,
   shape = "landscape",
   strings,
+  eagerFirst = false,
 }: {
   readonly items: readonly GalleryLightboxItem[];
   readonly columns: 2 | 3 | 4;
   /** สัดส่วนช่องภาพ (ค่าเริ่มต้น = แนวนอนแบบเดิม ⇒ แกลเลอรีเดิมไม่เปลี่ยนหน้าตา) */
   readonly shape?: GalleryImageShape;
   readonly strings: GalleryStrings;
+  /** true = ช่องแรกอยู่ในจอแรก ⇒ โหลดก่อน (ไม่หน่วงด้วย lazy) */
+  readonly eagerFirst?: boolean;
 }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -109,13 +120,21 @@ export function GalleryLightbox({
                 }}
                 className="group focus-visible:ring-ring border-line bg-surface hover:border-line-strong block w-full overflow-hidden rounded-2xl border p-0 focus-visible:ring-2 focus-visible:outline-none"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.path}
-                  alt={item.alt}
-                  loading="lazy"
-                  className={`${CELL_CLASS[shape]} transition-transform group-hover:scale-[1.02]`}
-                />
+                {/*
+                  ใช้ next/image แบบ fill ในกรอบที่กำหนดสัดส่วนไว้ล่วงหน้า
+                  ⇒ ไม่เกิด layout shift และมือถือโหลดไฟล์ขนาดพอดีจอผ่าน srcset
+                */}
+                <span className={`relative block w-full ${CELL_CLASS[shape].box}`}>
+                  <Image
+                    src={item.path}
+                    alt={item.alt}
+                    fill
+                    sizes={CELL_SIZES[columns]}
+                    loading={eagerFirst && index === 0 ? "eager" : "lazy"}
+                    fetchPriority={eagerFirst && index === 0 ? "high" : "auto"}
+                    className={`${CELL_CLASS[shape].image} transition-transform group-hover:scale-[1.02]`}
+                  />
+                </span>
                 {item.caption.trim() === "" ? null : (
                   <span className="text-fg-muted block px-3 py-2 text-left text-xs">{item.caption}</span>
                 )}

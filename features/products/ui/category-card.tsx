@@ -21,6 +21,8 @@ export type ProductCategoryCardProps = {
   readonly imageAlt: string;
   /** `null` = ไม่เป็นลิงก์ (ใช้ในพรีวิวหลังบ้าน) */
   readonly href: string | null;
+  /** true = การ์ดแรกในจอ ⇒ โหลดภาพก่อน (ไม่หน่วงด้วย lazy) */
+  readonly eager?: boolean;
 };
 
 /** ขนาดภาพการ์ด 3 คอลัมน์ — ใช้ค่าเดียวกับหน้าเว็บจริง */
@@ -37,6 +39,8 @@ export function ProductCategoryCard(props: ProductCategoryCardProps) {
           width={props.imageWidth}
           height={props.imageHeight}
           sizes={IMAGE_SIZES}
+          loading={props.eager === true ? "eager" : "lazy"}
+          fetchPriority={props.eager === true ? "high" : "auto"}
           className="h-full w-auto max-w-full object-contain"
         />
       </span>

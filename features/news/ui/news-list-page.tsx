@@ -5,6 +5,7 @@ import { BlockDocumentView } from "@/features/blocks/block-renderer";
 import { NewsFilter, newsFilterStringsOf } from "@/features/news/ui/news-filter";
 import { NewsList, NewsListHeader, NewsPagination, newsListStringsOf } from "@/features/news/ui/news-list";
 import { Breadcrumb } from "@/features/shell/ui/breadcrumb";
+import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
 import { buildAlternates, localePath, type Locale } from "@/lib/i18n/config";
 import { getMessages, getMessagesFor } from "@/lib/i18n/dictionaries";
@@ -117,7 +118,12 @@ export async function NewsListViewPage({ lang, view }: { readonly lang: Locale; 
   if (liveDocument !== null) {
     return (
       <>
-        <BlockDocumentView document={liveDocument} language={lang} heading={title} />
+        <BlockDocumentView
+          document={liveDocument}
+          language={lang}
+          heading={title}
+          mediaSizes={await loadBlockMediaSizes(liveDocument)}
+        />
         {listSection}
       </>
     );

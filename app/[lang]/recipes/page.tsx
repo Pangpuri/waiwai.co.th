@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { BlockDocumentView } from "@/features/blocks/block-renderer";
 import { RecipeVideoList, recipeVideoListStringsOf } from "@/features/recipes/ui/recipe-video-list";
+import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
 
 import { Breadcrumb } from "@/features/shell/ui/breadcrumb";
@@ -83,7 +84,11 @@ export default async function RecipesPage({ params }: PageProps<"/[lang]/recipes
   if (liveDocument !== null) {
     return (
       <>
-        <BlockDocumentView document={liveDocument} language={lang} />
+        <BlockDocumentView
+          document={liveDocument}
+          language={lang}
+          mediaSizes={await loadBlockMediaSizes(liveDocument)}
+        />
         <RecipeVideoList recipes={recipes} language={lang} strings={listStrings} trackClicks />
       </>
     );

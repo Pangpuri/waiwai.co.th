@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BlockDocumentView } from "@/features/blocks/block-renderer";
+import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
 
 import { CATALOG_ITEMS } from "@/features/products/catalog";
@@ -63,7 +64,13 @@ export default async function ProductsPage({ params }: PageProps<"/[lang]/produc
   */
   const liveDocument = await loadLiveBlockDocument("products");
   if (liveDocument !== null) {
-    return <BlockDocumentView document={liveDocument} language={lang} />;
+    return (
+      <BlockDocumentView
+        document={liveDocument}
+        language={lang}
+        mediaSizes={await loadBlockMediaSizes(liveDocument)}
+      />
+    );
   }
 
   const m = messages.productsPage;
@@ -122,9 +129,10 @@ export default async function ProductsPage({ params }: PageProps<"/[lang]/produc
       <section className="container-site py-16 lg:py-24">
         {/* `category-card-grid` = คลาสเดียวกับพรีวิวหลังบ้านใช้บังคับ 1 คอลัมน์ (ดู app/globals.css) */}
         <ul className="category-card-grid grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {categories.map((category) => (
+          {categories.map((category, index) => (
             <li key={category.slug}>
               <ProductCategoryCard
+                eager={index === 0}
                 name={siteCategoryName(category, lang)}
                 imageSrc={category.logoSrc}
                 imageWidth={category.logoWidth}

@@ -8,6 +8,7 @@ import { catalogSlugs, findCatalogItem, type CatalogItem } from "@/features/prod
 import { ProductMarketSection, type ProductMarketTabsStrings } from "@/features/products/ui/product-market-tabs";
 import { productListStringsOf } from "@/features/products/ui/product-list";
 import { Breadcrumb } from "@/features/shell/ui/breadcrumb";
+import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
 import { productDetailPageId } from "@/lib/blocks/product-detail";
 import { buildAlternates, isLocale, localePath } from "@/lib/i18n/config";
@@ -292,7 +293,12 @@ export default async function ProductCategoryPage({
           ⚠️ ต้องส่ง `heading` (a11y · 1 h1 ต่อหน้า) — เอกสารบล็อกไม่มี h1 ในตัวเอง
           (เคสจริงแบบเดียวกับหน้า /contact รอบ 267) · ตารางสินค้ายังต่อท้ายเสมอ (ไม่ใช่บล็อก)
         */}
-        <BlockDocumentView document={liveDocument} language={lang} heading={displayName} />
+        <BlockDocumentView
+          document={liveDocument}
+          language={lang}
+          heading={displayName}
+          mediaSizes={await loadBlockMediaSizes(liveDocument)}
+        />
         <ProductMarketSection
           domestic={domesticProducts}
           exported={exportProducts}
