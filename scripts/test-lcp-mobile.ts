@@ -58,7 +58,7 @@ test("LCP: การ์ดแรกของ recipes / news / certifications ต
 
 test("LCP: ภาพข่าวมือถือเลือก 828w ไม่ใช่ 1080w (ประหยัด bandwidth)", () => {
   const body = read("features/news/ui/news-body.tsx");
-  assert.ok(body.includes('sizes="(max-width: 480px) 78vw, (max-width: 768px) 92vw, 720px"'));
+  assert.ok(body.includes('sizes="(max-width: 480px) 70vw, (max-width: 768px) 92vw, 720px"'));
 });
 
 test("LCP: โลโก้ที่อัปโหลด (header/footer) ต้องไม่แย่ง bandwidth กับภาพ LCP", () => {
@@ -71,8 +71,8 @@ test("LCP: โลโก้ที่อัปโหลด (header/footer) ต้�
 
 test("LCP: แกลเลอรีบล็อก (หน้าตรวจสอบ/ใบรับรอง) มือถือต้องไม่ขอภาพ 1200w", () => {
   const gallery = read("features/blocks/ui/gallery-lightbox.tsx");
-  assert.ok(gallery.includes("2: \"(max-width: 640px) 78vw, 50vw\""));
-  assert.ok(gallery.includes("3: \"(max-width: 640px) 78vw, (max-width: 1024px) 50vw, 33vw\""));
-  assert.ok(gallery.includes("4: \"(max-width: 640px) 78vw, (max-width: 1024px) 50vw, 25vw\""));
+  assert.ok(gallery.includes("2: \"(max-width: 640px) 70vw, 50vw\""));
+  assert.ok(gallery.includes("3: \"(max-width: 640px) 70vw, (max-width: 1024px) 50vw, 33vw\""));
+  assert.ok(gallery.includes("4: \"(max-width: 640px) 70vw, (max-width: 1024px) 50vw, 25vw\""));
   assert.ok(!gallery.includes("640px) 100vw"), "ห้ามเหลือ sizes 100vw บนมือถือ");
 });

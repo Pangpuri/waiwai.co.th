@@ -46,12 +46,12 @@ const CELL_CLASS: Record<GalleryImageShape, { readonly box: string; readonly ima
 /**
  * `sizes` ต้องตรงกับจำนวนคอลัมน์จริง เพื่อให้มือถือโหลดภาพเล็กลง (LCP) โดยไม่เบลอ
  * รอบ 412: มือถือ 1 คอลัมน์ใน container-site กว้าง ~92vw ⇒ เดิมใช้ 100vw ทำให้จอ 390px ขอภาพ 1200w
- * ⇒ ใช้ 78vw (≈304px × DPR3 = 912 → เลือก 828w) ยังคม >2.3x ของขนาดที่แสดงจริง
+ * ⇒ ใช้ 70vw (≈273px × DPR3 = 819 → เลือก 828w) ยังคม >2.3x ของขนาดที่แสดงจริง
  */
 const CELL_SIZES: Record<2 | 3 | 4, string> = {
-  2: "(max-width: 640px) 78vw, 50vw",
-  3: "(max-width: 640px) 78vw, (max-width: 1024px) 50vw, 33vw",
-  4: "(max-width: 640px) 78vw, (max-width: 1024px) 50vw, 25vw",
+  2: "(max-width: 640px) 70vw, 50vw",
+  3: "(max-width: 640px) 70vw, (max-width: 1024px) 50vw, 33vw",
+  4: "(max-width: 640px) 70vw, (max-width: 1024px) 50vw, 25vw",
 };
 
 export function GalleryLightbox({
