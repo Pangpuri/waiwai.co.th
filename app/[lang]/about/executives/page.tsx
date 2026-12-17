@@ -7,7 +7,7 @@ import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
 
 import { MANAGEMENT_TEAM_IMAGE } from "@/features/about/executives";
-import { Breadcrumb } from "@/features/shell/ui/breadcrumb";
+import { Breadcrumb, BreadcrumbBar } from "@/features/shell/ui/breadcrumb";
 import { buildAlternates, isLocale, localePath } from "@/lib/i18n/config";
 import { getMessages, getMessagesFor } from "@/lib/i18n/dictionaries";
 import { loadPageSeo } from "@/lib/pages/repository";
@@ -69,12 +69,22 @@ export default async function ExecutivesPage({ params }: PageProps<"/[lang]/abou
     /* ⚠️ ต้องส่ง `heading` ⇒ ตัวเรนเดอร์ใส่ `<h1 class="sr-only">` ให้ (a11y · รอบที่ 258)
        ไม่งั้นหน้าที่เรนเดอร์จากบล็อกจะไม่มี h1 เลย (บทเรียนเดียวกับหน้า /about) */
     return (
-      <BlockDocumentView
-        document={liveDocument}
-        language={lang}
-        heading={messages.about.executives.meta.title}
-        mediaSizes={await loadBlockMediaSizes(liveDocument)}
-      />
+      <>
+        <BreadcrumbBar
+          ariaLabel={messages.a11y.breadcrumb}
+          items={[
+            { label: messages.nav.home, href: localePath(lang, "/") },
+            { label: messages.nav.about, href: localePath(lang, "/about") },
+            { label: messages.about.executives.breadcrumb },
+          ]}
+        />
+        <BlockDocumentView
+          document={liveDocument}
+          language={lang}
+          heading={messages.about.executives.meta.title}
+          mediaSizes={await loadBlockMediaSizes(liveDocument)}
+        />
+      </>
     );
   }
 

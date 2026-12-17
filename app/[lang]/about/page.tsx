@@ -15,7 +15,8 @@ import { CompanyPeople } from "@/features/about/ui/company-people";
 import { CompanyProducts } from "@/features/about/ui/company-products";
 import { CompanyResearch } from "@/features/about/ui/company-research";
 import { CompanyStory } from "@/features/about/ui/company-story";
-import { buildAlternates, isLocale } from "@/lib/i18n/config";
+import { BreadcrumbBar } from "@/features/shell/ui/breadcrumb";
+import { buildAlternates, isLocale, localePath } from "@/lib/i18n/config";
 import { getMessages, getMessagesFor } from "@/lib/i18n/dictionaries";
 import { loadPageSeo } from "@/lib/pages/repository";
 import { withPageSeo } from "@/lib/seo/page-seo";
@@ -66,12 +67,21 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
   const liveDocument = await loadLiveBlockDocument("about");
   if (liveDocument !== null) {
     return (
-      <BlockDocumentView
-        heading={messages.about.meta.title}
-        document={liveDocument}
-        language={lang}
-        mediaSizes={await loadBlockMediaSizes(liveDocument)}
-      />
+      <>
+        <BreadcrumbBar
+          ariaLabel={messages.a11y.breadcrumb}
+          items={[
+            { label: messages.nav.home, href: localePath(lang, "/") },
+            { label: messages.nav.about },
+          ]}
+        />
+        <BlockDocumentView
+          heading={messages.about.meta.title}
+          document={liveDocument}
+          language={lang}
+          mediaSizes={await loadBlockMediaSizes(liveDocument)}
+        />
+      </>
     );
   }
 

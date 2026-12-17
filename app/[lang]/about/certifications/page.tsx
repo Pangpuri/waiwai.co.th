@@ -7,7 +7,7 @@ import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
 
 import { buildCertificationCards } from "@/features/about/certifications";
 import { CertificationGallery } from "@/features/about/ui/certification-gallery";
-import { Breadcrumb } from "@/features/shell/ui/breadcrumb";
+import { Breadcrumb, BreadcrumbBar } from "@/features/shell/ui/breadcrumb";
 import { buildAlternates, isLocale, localePath } from "@/lib/i18n/config";
 import { getMessages, getMessagesFor } from "@/lib/i18n/dictionaries";
 import { loadPageSeo } from "@/lib/pages/repository";
@@ -64,12 +64,22 @@ export default async function CertificationsPage({
     /* ⚠️ ต้องส่ง `heading` ⇒ ตัวเรนเดอร์ใส่ `<h1 class="sr-only">` ให้ (a11y · มติเจ้าของ 2026-10-10:
        หน้าเหลือแต่ภาพ ไม่มีหัวข้อบนจอ ⇒ h1 สำหรับโปรแกรมอ่านหน้าจอยังต้องมี — บทเรียนรอบ 258/259) */
     return (
-      <BlockDocumentView
-        document={liveDocument}
-        language={lang}
-        heading={messages.about.certifications.meta.title}
-        mediaSizes={await loadBlockMediaSizes(liveDocument)}
-      />
+      <>
+        <BreadcrumbBar
+          ariaLabel={messages.a11y.breadcrumb}
+          items={[
+            { label: messages.nav.home, href: localePath(lang, "/") },
+            { label: messages.nav.about, href: localePath(lang, "/about") },
+            { label: messages.about.certifications.breadcrumb },
+          ]}
+        />
+        <BlockDocumentView
+          document={liveDocument}
+          language={lang}
+          heading={messages.about.certifications.meta.title}
+          mediaSizes={await loadBlockMediaSizes(liveDocument)}
+        />
+      </>
     );
   }
 

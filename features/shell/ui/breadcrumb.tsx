@@ -68,3 +68,16 @@ export function Breadcrumb({ items, ariaLabel }: BreadcrumbProps) {
     </>
   );
 }
+
+/**
+ * แถบ breadcrumb สำหรับหน้า live-block ที่ไม่มี section หัวหน้าเป็นของตัวเอง
+ * — จัดระยะให้ตรงกับหน้า fallback (`container-site` + เว้นบนเล็กน้อย)
+ * — มาพร้อม `BreadcrumbList` JSON-LD อัตโนมัติจาก `Breadcrumb`
+ */
+export function BreadcrumbBar({ items, ariaLabel }: BreadcrumbProps) {
+  return (
+    <div className="container-site pt-6">
+      <Breadcrumb items={items} ariaLabel={ariaLabel} />
+    </div>
+  );
+}

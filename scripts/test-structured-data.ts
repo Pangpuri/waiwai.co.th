@@ -157,3 +157,24 @@ test("structured-data: หน้าแรกต้องมี Organization ใ�
   const news = readFileSync(path.join(ROOT, "app/[lang]/news/[id]/page.tsx"), "utf8");
   assert.ok(news.includes('kind="newsArticle"'), "หน้าข่าวต้องออก NewsArticle JSON-LD");
 });
+
+test("structured-data: หน้า live-block 4 หน้ามี BreadcrumbBar ในเส้นทาง live document (ได้ BreadcrumbList ตรงกับ UI)", () => {
+  const files = [
+    "app/[lang]/about/page.tsx",
+    "app/[lang]/about/certifications/page.tsx",
+    "app/[lang]/about/executives/page.tsx",
+    "app/[lang]/contact/page.tsx",
+  ];
+
+  for (const file of files) {
+    const source = readFileSync(path.join(ROOT, file), "utf8");
+    assert.ok(source.includes("<BreadcrumbBar"), `${file}: ต้องมี BreadcrumbBar`);
+    const liveBranch = source.indexOf("if (liveDocument !== null)");
+    assert.ok(liveBranch >= 0, `${file}: ต้องมีเส้นทาง live document`);
+    assert.ok(liveBranch < source.indexOf("<BreadcrumbBar"), `${file}: BreadcrumbBar ต้องอยู่ในเส้นทาง live document`);
+  }
+
+  const breadcrumb = readFileSync(path.join(ROOT, "features/shell/ui/breadcrumb.tsx"), "utf8");
+  assert.ok(breadcrumb.includes("export function BreadcrumbBar"), "ต้องมี BreadcrumbBar สำหรับหน้า live-block");
+  assert.ok(breadcrumb.includes("container-site"), "BreadcrumbBar ต้องจัดระยะด้วย container-site");
+});

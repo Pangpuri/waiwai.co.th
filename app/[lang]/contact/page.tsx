@@ -9,7 +9,7 @@ import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
 
 import { CONTACT_PLANTS, MAP_IMAGE } from "@/features/contact/content";
-import { Breadcrumb } from "@/features/shell/ui/breadcrumb";
+import { Breadcrumb, BreadcrumbBar } from "@/features/shell/ui/breadcrumb";
 import { buildAlternates, isLocale, localePath } from "@/lib/i18n/config";
 import { getMessages, getMessagesFor } from "@/lib/i18n/dictionaries";
 import { loadPageSeo } from "@/lib/pages/repository";
@@ -83,13 +83,22 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
       เคสจริงรอบที่ 267: เผยแพร่แล้วหน้า /contact **ไม่มี h1 เลย** เพราะไม่ได้ส่งค่านี้
     */
     return (
-      <BlockDocumentView
-        document={liveDocument}
-        language={lang}
-        heading={messages.contactPage.title}
-        contactNotice={contactNotice}
-        mediaSizes={await loadBlockMediaSizes(liveDocument)}
-      />
+      <>
+        <BreadcrumbBar
+          ariaLabel={messages.a11y.breadcrumb}
+          items={[
+            { label: messages.nav.home, href: localePath(lang, "/") },
+            { label: messages.nav.contact },
+          ]}
+        />
+        <BlockDocumentView
+          document={liveDocument}
+          language={lang}
+          heading={messages.contactPage.title}
+          contactNotice={contactNotice}
+          mediaSizes={await loadBlockMediaSizes(liveDocument)}
+        />
+      </>
     );
   }
 
