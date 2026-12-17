@@ -90,6 +90,12 @@ export function SiteFooter({
                 src={view.logo.path}
                 alt={locale === "th" ? view.logo.altTh : view.logo.altEn.trim() === "" ? view.logo.altTh : view.logo.altEn}
                 data-site-logo=""
+                /*
+                  LCP (รอบ 411): โลโก้ท้ายเว็บอยู่ใต้จอแรกและไฟล์ต้นฉบับ 68KB
+                  ⇒ lazy ไม่ให้ถูกโหลด/แย่ง bandwidth กับภาพ LCP ตอนเปิดหน้า
+                */
+                loading="lazy"
+                decoding="async"
                 /* กันล้นมือถือ: โลโก้ท้ายเว็บอยู่แถวของตัวเอง แต่ยังกันไฟล์ที่กว้างผิดปกติ (46% ของจอ) */
                 className={`${view.logoHeightClass} w-auto max-w-[46vw] object-contain object-left`}
               />

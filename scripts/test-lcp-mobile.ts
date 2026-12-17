@@ -54,3 +54,11 @@ test("LCP: การ์ดแรกของ recipes / news / certifications ต
   assert.ok(gallery.includes("loading={index === 0 ? \"eager\" : \"lazy\"}"));
   assert.ok(gallery.includes("fetchPriority={index === 0 ? \"high\" : \"auto\"}"));
 });
+
+test("LCP: โลโก้ที่อัปโหลด (header/footer) ต้องไม่แย่ง bandwidth กับภาพ LCP", () => {
+  const header = read("features/shell/ui/site-header.tsx");
+  const footer = read("features/shell/ui/site-footer.tsx");
+
+  assert.ok(header.includes("fetchPriority=\"low\""), "โลโก้ header ต้องเป็น fetchPriority low");
+  assert.ok(footer.includes("loading=\"lazy\""), "โลโก้ footer ต้อง lazy (อยู่ใต้จอแรก)");
+});

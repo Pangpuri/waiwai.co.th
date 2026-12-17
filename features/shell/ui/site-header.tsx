@@ -93,6 +93,12 @@ export function SiteHeader({ locale, messages, navbar = null, siteTheme = "brand
                 src={view.logo.path}
                 alt={locale === "th" ? view.logo.altTh : view.logo.altEn.trim() === "" ? view.logo.altTh : view.logo.altEn}
                 data-site-logo=""
+                /*
+                  LCP (รอบ 411): โลโก้ไม่ใช่ผู้สมัคร LCP (มีภาพ hero/ข่าวที่ใหญ่กว่า) แต่ไฟล์ต้นฉบับ 46–68KB
+                  ⇒ ลดความสำคัญลงเพื่อไม่ให้แย่ง bandwidth กับภาพ LCP (รูปยังโหลดทันทีเพราะอยู่บนหัวเว็บ)
+                */
+                fetchPriority="low"
+                decoding="async"
                 /* กันล้นมือถือเหมือนโลโก้ในโค้ด (BrandMark) — จำกัดความกว้างไม่เกิน 46% ของจอ + ย่อทั้งรูปโดยไม่ยืดสัดส่วน */
                 className={`${view.logoHeightClass} w-auto max-w-[46vw] object-contain object-left`}
               />
