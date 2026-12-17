@@ -48,7 +48,11 @@ export function NewsBody({
                 alt={block.alt}
                 width={size?.width ?? FALLBACK_WIDTH}
                 height={size?.height ?? FALLBACK_HEIGHT}
-                sizes="(max-width: 768px) 92vw, 720px"
+                /*
+                  LCP (รอบ 412): มือถือจอ 390px ไม่ต้องใช้ภาพ 1080w (146KB) — 78vw×DPR3 = 912
+                  ⇒ เบราว์เซอร์เลือก 828w (ประหยัด ~30KB) แต่ยังคมเกิน 2.3x ของขนาดที่แสดงจริง
+                */
+                sizes="(max-width: 480px) 78vw, (max-width: 768px) 92vw, 720px"
                 quality={NEWS_IMAGE_QUALITY}
                 loading={index === firstImageIndex ? "eager" : "lazy"}
                 fetchPriority={index === firstImageIndex ? "high" : "auto"}

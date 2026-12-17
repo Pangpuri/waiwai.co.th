@@ -53,6 +53,12 @@ test("LCP: การ์ดแรกของ recipes / news / certifications ต
   const gallery = read("features/about/ui/certification-gallery.tsx");
   assert.ok(gallery.includes("loading={index === 0 ? \"eager\" : \"lazy\"}"));
   assert.ok(gallery.includes("fetchPriority={index === 0 ? \"high\" : \"auto\"}"));
+  assert.ok(gallery.includes("70vw"), "การ์ดใบรับรองมือถือต้องไม่ขอภาพ 1200w");
+});
+
+test("LCP: ภาพข่าวมือถือเลือก 828w ไม่ใช่ 1080w (ประหยัด bandwidth)", () => {
+  const body = read("features/news/ui/news-body.tsx");
+  assert.ok(body.includes('sizes="(max-width: 480px) 78vw, (max-width: 768px) 92vw, 720px"'));
 });
 
 test("LCP: โลโก้ที่อัปโหลด (header/footer) ต้องไม่แย่ง bandwidth กับภาพ LCP", () => {

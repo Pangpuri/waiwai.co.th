@@ -99,7 +99,9 @@ export function CertificationGallery({ cards, labels }: CertificationGalleryProp
                   alt={card.title}
                   width={card.width}
                   height={card.height}
-                  sizes="(min-width: 1024px) 28vw, (min-width: 640px) 44vw, 88vw"
+                  /* LCP (รอบ 412): การ์ดมือถือแสดงกว้าง ~311px (ในกรอบ 88vw หัก padding)
+                     ⇒ 70vw×DPR3 = 819 → เลือก 828w แทน 1200w (ภาพยังคม >2.6x · lightbox ใช้ขนาดเต็มแยก) */
+                  sizes="(min-width: 1024px) 28vw, (min-width: 640px) 44vw, 70vw"
                   loading={index === 0 ? "eager" : "lazy"}
                   fetchPriority={index === 0 ? "high" : "auto"}
                   className="h-full w-full object-contain"
