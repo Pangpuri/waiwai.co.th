@@ -73,11 +73,22 @@ export function Breadcrumb({ items, ariaLabel }: BreadcrumbProps) {
  * แถบ breadcrumb สำหรับหน้า live-block ที่ไม่มี section หัวหน้าเป็นของตัวเอง
  * — จัดระยะให้ตรงกับหน้า fallback (`container-site` + เว้นบนเล็กน้อย)
  * — มาพร้อม `BreadcrumbList` JSON-LD อัตโนมัติจาก `Breadcrumb`
+ *
+ * รอบ 413: รับ `surfaceClassName` เพิ่ม — พื้นของแถบต้องเป็นสีเดียวกับ "บล็อกแรก"
+ * ที่อยู่ติดลงไป (เช่น บล็อกพื้นเหลือง/ดำ) ไม่ใช่พื้นหน้าเว็บสีขาวคั่นกลาง
+ * · ผู้เรียกคำนวณจาก `firstBlockSurfaceClass(liveDocument.blocks)` ⇒ ย้ายบล็อกแล้วสีตามเอง
+ * · แถบต้องเต็มความกว้างจอ (พื้นทอดไปถึงขอบ) ส่วนข้อความยังอยู่ใน `container-site`
  */
-export function BreadcrumbBar({ items, ariaLabel }: BreadcrumbProps) {
+type BreadcrumbBarProps = BreadcrumbProps & {
+  readonly surfaceClassName?: string;
+};
+
+export function BreadcrumbBar({ items, ariaLabel, surfaceClassName = "" }: BreadcrumbBarProps) {
   return (
-    <div className="container-site pt-6">
-      <Breadcrumb items={items} ariaLabel={ariaLabel} />
+    <div className={surfaceClassName === "" ? undefined : surfaceClassName}>
+      <div className="container-site pt-6">
+        <Breadcrumb items={items} ariaLabel={ariaLabel} />
+      </div>
     </div>
   );
 }

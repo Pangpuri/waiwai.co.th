@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { BlockDocumentView } from "@/features/blocks/block-renderer";
 import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
+import { firstBlockSurfaceClass } from "@/lib/blocks/style";
 
 import { MANAGEMENT_TEAM_IMAGE } from "@/features/about/executives";
 import { Breadcrumb, BreadcrumbBar } from "@/features/shell/ui/breadcrumb";
@@ -77,6 +78,8 @@ export default async function ExecutivesPage({ params }: PageProps<"/[lang]/abou
             { label: messages.nav.about, href: localePath(lang, "/about") },
             { label: messages.about.executives.breadcrumb },
           ]}
+          /* พื้นแถบ breadcrumb = พื้นของบล็อกแรกที่อยู่ติดลงไป (รอบ 413) */
+          surfaceClassName={firstBlockSurfaceClass(liveDocument.blocks)}
         />
         <BlockDocumentView
           document={liveDocument}

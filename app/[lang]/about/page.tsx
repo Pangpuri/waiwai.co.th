@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BlockDocumentView } from "@/features/blocks/block-renderer";
 import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
+import { firstBlockSurfaceClass } from "@/lib/blocks/style";
 
 import { AboutHero } from "@/features/about/ui/about-hero";
 import { CompanyAwards } from "@/features/about/ui/company-awards";
@@ -74,6 +75,8 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
             { label: messages.nav.home, href: localePath(lang, "/") },
             { label: messages.nav.about },
           ]}
+          /* พื้นแถบ breadcrumb = พื้นของบล็อกแรกที่อยู่ติดลงไป (รอบ 413) */
+          surfaceClassName={firstBlockSurfaceClass(liveDocument.blocks)}
         />
         <BlockDocumentView
           heading={messages.about.meta.title}

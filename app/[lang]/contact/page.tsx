@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { BlockDocumentView } from "@/features/blocks/block-renderer";
 import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
+import { firstBlockSurfaceClass } from "@/lib/blocks/style";
 
 import { CONTACT_PLANTS, MAP_IMAGE } from "@/features/contact/content";
 import { Breadcrumb, BreadcrumbBar } from "@/features/shell/ui/breadcrumb";
@@ -90,6 +91,8 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
             { label: messages.nav.home, href: localePath(lang, "/") },
             { label: messages.nav.contact },
           ]}
+          /* พื้นแถบ breadcrumb = พื้นของบล็อกแรกที่อยู่ติดลงไป (รอบ 413) */
+          surfaceClassName={firstBlockSurfaceClass(liveDocument.blocks)}
         />
         <BlockDocumentView
           document={liveDocument}

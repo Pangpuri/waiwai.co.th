@@ -13,6 +13,7 @@ import { BLOCK_THEME_CLASSES } from "@/lib/blocks/theme-colors";
 import {
   isThemePaletteSlot,
   themePaletteOptions,
+  themeTextColorClass,
   type SiteThemeId,
   type ThemePaletteSlot,
   type ThemeTextSurface,
@@ -114,6 +115,47 @@ const HERO_HEIGHT: Record<BlockSize, string> = {
 /** คลาสของ "เปลือก" บล็อก (พื้นหลัง + ระยะห่างแนวตั้ง) */
 export function shellClass(style: BlockStyle): string {
   return [BACKGROUND[style.background], SPACING[style.spacing]].filter((value) => value !== "").join(" ");
+}
+
+/**
+ * โทนของเนินโค้งที่ต้องใช้เมื่อบล็อกนี้อยู่ติดกับเนิน (`SectionCurve`)
+ *
+ * เนินต้องเป็น "สีเดียวกับพื้นของสิ่งที่อยู่ฝั่งตรงข้าม" ไม่ใช่อ่านค่าพื้นหน้าเว็บตายตัว
+ * - `none` → พื้นหน้าเว็บ (`bg`)
+ * - `theme` → พื้นตามธีมเว็บ (`theme`)
+ * - palette/สีเดิม → ช่องพาเลตต์เดียวกัน (`palette-1..6`)
+ * ⇒ เปลี่ยนสีพื้นบล็อกแรกเป็นสีเข้ม/สีใด ๆ เนินก็กลืนไปกับบล็อกนั้น (ไม่เหลือแถบสีพื้นหน้าเว็บคั่น)
+ */
+export type BlockCurveTone = "bg" | "theme" | ThemePaletteSlot;
+
+export function blockCurveTone(background: BlockBackground): BlockCurveTone {
+  const surface = textSurfaceForBlockBackground(background);
+  if (surface === null) return "bg";
+  if (surface === "theme" || isThemePaletteSlot(surface)) return surface;
+  return "bg";
+}
+
+/**
+ * คลาสพื้น/สีตัวอักษรสำหรับ "แถบที่ต้องกลืนไปกับบล็อกแรก" เช่น แถบ breadcrumb ของหน้า live-block
+ * - ใช้คลาสพื้นชุดเดียวกับ `shellClass` ⇒ สีตรงกับบล็อกจริงทั้งโหมดสว่าง/มืดและธีมเทศกาล
+ * - `background: none` → `bg-bg` (พื้นหน้าเว็บ)
+ * - ยังส่ง `themeTextColorClass` ไปด้วยเพื่อให้ตัวอักษร breadcrumb เปลี่ยนตามสีข้อความที่บล็อกเลือก
+ */
+export function blockSurfaceClass(style: BlockStyle | undefined): string {
+  if (style === undefined) return "bg-bg";
+  const background = BACKGROUND[style.background];
+  return [background === "" ? "bg-bg" : background, themeTextColorClass(style.textColor)].join(" ");
+}
+
+/** โทนเนินของบล็อกแรกในเอกสาร (ไม่มีบล็อก = พื้นหน้าเว็บ) */
+export function firstBlockCurveTone(blocks: readonly { readonly style: BlockStyle }[]): BlockCurveTone {
+  const first = blocks[0];
+  return first === undefined ? "bg" : blockCurveTone(first.style.background);
+}
+
+/** คลาสพื้นของบล็อกแรกในเอกสาร (ไม่มีบล็อก = พื้นหน้าเว็บ) — ใช้กับแถบ breadcrumb */
+export function firstBlockSurfaceClass(blocks: readonly { readonly style: BlockStyle }[]): string {
+  return blockSurfaceClass(blocks[0]?.style);
 }
 
 /**

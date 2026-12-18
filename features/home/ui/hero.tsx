@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { heroTextsDefaults, type HeroTexts } from "@/lib/content/home-hero";
-import { SectionCurve } from "@/features/shell/ui/section-curve";
+import { SectionCurve, type SectionCurveTone } from "@/features/shell/ui/section-curve";
 import { localePath, type Locale } from "@/lib/i18n/config";
 import type { Messages } from "@/lib/i18n/messages/th";
 
@@ -32,6 +32,12 @@ type HeroProps = {
    * ไม่ส่งมา = พจนานุกรมล้วน (พฤติกรรมเดิมเป๊ะ)
    */
   readonly texts?: HeroTexts;
+  /**
+   * โทนของเนินโค้งใต้อภาพ hero — ต้องเป็นสีพื้นของ "สิ่งที่อยู่ถัดลงไป"
+   * (รอบ 413): ถ้าไม่มีชั้นข้อความ hero สิ่งถัดไปคือบล็อกแรก ⇒ ผู้เรียกส่งโทนของบล็อกแรกมา
+   * ไม่ส่ง = `bg` (พื้นหน้าเว็บเหมือนเดิม)
+   */
+  readonly curveTone?: SectionCurveTone;
 };
 
 /**
@@ -56,6 +62,7 @@ export function Hero({
   heroSetting = DEFAULT_HERO_SETTING,
   heroCard,
   texts: heroTexts,
+  curveTone = "bg",
 }: HeroProps) {
   const m = messages.hero;
   /* ข้อความ: ค่าที่ส่งมา (จากหลังบ้าน) หรือค่าเริ่มต้นจากพจนานุกรม (รอบที่ 250) */
@@ -67,6 +74,12 @@ export function Hero({
   */
   const hasHeading = texts.title !== "" || texts.titleAccent !== "";
   const hasTextBlock = texts.eyebrow !== "" || hasHeading || texts.body !== "" || texts.ctaLabel !== "";
+  /*
+    เนินโค้งต้องเป็นสีของ "สิ่งที่อยู่ใต้แถบภาพ" จริง ๆ
+    - มีชั้นข้อความ hero ⇒ ชั้นข้อความอยู่บน `bg-bg` ⇒ เนินเป็น `bg`
+    - ไม่มีชั้นข้อความ ⇒ บล็อกแรกของเอกสารอยู่ติดใต้แถบภาพ ⇒ เนินใช้สีของบล็อกแรก (`curveTone`)
+  */
+  const curveToneForNext: SectionCurveTone = hasTextBlock ? "bg" : curveTone;
   /* เนื้อหาการ์ด: ค่าที่ส่งมา (จากหลังบ้าน) หรือค่าเริ่มต้นจากพจนานุกรม */
   const card = heroCard ?? heroCardDefaults(messages);
 
@@ -135,8 +148,8 @@ export function Hero({
           </div>
         ) : null}
 
-        {/* ขอบล่างโค้งนุ่ม — สีพื้นของส่วนถัดไป (พื้นหน้าเว็บ) */}
-        <SectionCurve tone="bg" edge="bottom" />
+        {/* ขอบล่างโค้งนุ่ม — สีพื้นของส่วนถัดไป (พื้นหน้าเว็บ หรือสีพื้นบล็อกแรก) */}
+        <SectionCurve tone={curveToneForNext} edge="bottom" />
       </div>
 
       {/*

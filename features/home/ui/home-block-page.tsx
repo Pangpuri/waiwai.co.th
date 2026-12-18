@@ -4,6 +4,7 @@ import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadNewsShowcaseData } from "@/lib/blocks/news-showcase-data";
 import { loadProductShowcaseData } from "@/lib/blocks/product-showcase-data";
 import { loadRecipeShowcaseData } from "@/lib/blocks/recipe-showcase-data";
+import { firstBlockCurveTone } from "@/lib/blocks/style";
 import type { BlockDocument } from "@/lib/blocks/types";
 import type { HomeHeroView } from "@/features/home/home-hero-view";
 import type { Locale } from "@/lib/i18n/config";
@@ -38,6 +39,8 @@ export async function HomeBlockPage({
         heroSetting={view.heroSetting}
         heroCard={view.heroCard}
         texts={view.heroTexts}
+        /* เนินใต้ภาพ hero ต้องกลืนกับพื้นของบล็อกแรก (รอบ 413) — ถ้ามีชั้นข้อความ hero เองจะใช้ bg */
+        curveTone={firstBlockCurveTone(document.blocks)}
       />
       <BlockDocumentView
         document={document}

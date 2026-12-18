@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BlockDocumentView } from "@/features/blocks/block-renderer";
 import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
+import { firstBlockSurfaceClass } from "@/lib/blocks/style";
 
 import { buildCertificationCards } from "@/features/about/certifications";
 import { CertificationGallery } from "@/features/about/ui/certification-gallery";
@@ -72,6 +73,8 @@ export default async function CertificationsPage({
             { label: messages.nav.about, href: localePath(lang, "/about") },
             { label: messages.about.certifications.breadcrumb },
           ]}
+          /* พื้นแถบ breadcrumb = พื้นของบล็อกแรกที่อยู่ติดลงไป (รอบ 413) */
+          surfaceClassName={firstBlockSurfaceClass(liveDocument.blocks)}
         />
         <BlockDocumentView
           document={liveDocument}
