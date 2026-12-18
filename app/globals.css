@@ -497,6 +497,22 @@ html:not(.dark)[data-site-theme="forest-gold"] {
   --fg: #f8f3e6;
   --fg-muted: #bab099;
 
+  /*
+    พาเลตต์ของ "พื้นสีที่ผู้ใช้เลือก" ในโหมดมืด (รอบ 414)
+    - โหมดสว่างใช้ --theme-palette-*-bg/fg ตามธีมที่เลือก (ไม่เปลี่ยน)
+    - โหมดมืดไม่ควรเอาเหลือง/ครีม/ขาวมาวางทับทั้งหน้า ⇒ ใช้เฉดเข้มของช่องเดียวกัน
+    - ตัวอักษร/เส้นเป็นชุดเดียวกันทั้ง 6 ช่อง เพื่อไม่ให้เส้นกับพื้นตีกัน
+  */
+  --dark-palette-fg: #f8f3e6;
+  --dark-palette-fg-muted: #cfc6b2;
+  --dark-palette-line: rgb(248 243 230 / 0.14);
+  --dark-palette-1-bg: #3a1216;
+  --dark-palette-2-bg: #2f1b1f;
+  --dark-palette-3-bg: #332a12;
+  --dark-palette-4-bg: #2a2418;
+  --dark-palette-5-bg: #25211b;
+  --dark-palette-6-bg: #1c1811;
+
   /* บนพื้นมืดต้องสว่างขึ้น ไม่ใช่แดงเดิม (แดง #e60012 บนพื้นมืดได้ ~3.9:1) */
   --accent: #ff6b6b;
   --accent-on-yellow: #7a0a1c; /* ยังใช้คู่กับพื้นเหลืองเหมือนเดิม */
@@ -630,6 +646,63 @@ html[data-site-dim="strong"] [data-site-dim-overlay] {
   border-color: var(--block-theme-border);
 }
 
+/*
+  ── โหมดมืด: พื้น색ที่ผู้ใช้เลือกจากพาเลตต์ต้องเป็นเฉดเข้ม ไม่ใช่สีสว่างทับทั้งหน้า ──
+  ครอบคลุม: navbar · topbar · footer · หัวหน้าหน้า (PageCopy/static) · บล็อก · การ์ดร้านค้า
+  ⚠️ ใช้ `:where(...)` ให้ specificity เท่าเดิม (0,1,0) และวางก่อน `.theme-text-palette-*`
+     ⇒ ถ้าผู้ใช้เลือก "สีตัวอักษร" เอง (`theme-text-palette-N`) สีนั้นยังชนะเหมือนเดิม
+  ⚠️ ห้าม override `--theme-palette-*-bg` ใน `.dark` เพราะตัวแปรนั้นถูกใช้เป็น "สีตัวอักษร"
+     ของ `.theme-text-palette-N` ด้วย — ถ้าแก้ จะทำให้ตัวอักษรที่เลือกไว้กลายเป็นสีเข้มบนพื้นเข้ม
+  ⚠️ `border-color` เป็นเส้นบางเฉดเดียวกันทั้ง 6 ช่อง ⇒ ไม่มีเส้นสว่างตัดกับพื้นมืด
+*/
+.dark :where(.site-theme-palette-1, .block-theme-palette-1, .block-palette-red, .site-color-brand, .site-theme-accent) {
+  background-color: var(--dark-palette-1-bg);
+  color: var(--dark-palette-fg);
+  --fg: var(--dark-palette-fg);
+  --fg-muted: var(--dark-palette-fg-muted);
+  border-color: var(--dark-palette-line);
+}
+
+.dark :where(.site-theme-palette-2, .block-theme-palette-2, .block-palette-brand) {
+  background-color: var(--dark-palette-2-bg);
+  color: var(--dark-palette-fg);
+  --fg: var(--dark-palette-fg);
+  --fg-muted: var(--dark-palette-fg-muted);
+  border-color: var(--dark-palette-line);
+}
+
+.dark :where(.site-theme-palette-3, .block-theme-palette-3, .block-palette-yellow, .site-picked-yellow) {
+  background-color: var(--dark-palette-3-bg);
+  color: var(--dark-palette-fg);
+  --fg: var(--dark-palette-fg);
+  --fg-muted: var(--dark-palette-fg-muted);
+  border-color: var(--dark-palette-line);
+}
+
+.dark :where(.site-theme-palette-4, .block-theme-palette-4, .block-palette-cream, .site-color-cream) {
+  background-color: var(--dark-palette-4-bg);
+  color: var(--dark-palette-fg);
+  --fg: var(--dark-palette-fg);
+  --fg-muted: var(--dark-palette-fg-muted);
+  border-color: var(--dark-palette-line);
+}
+
+.dark :where(.site-theme-palette-5, .block-theme-palette-5, .block-palette-subtle, .site-color-subtle) {
+  background-color: var(--dark-palette-5-bg);
+  color: var(--dark-palette-fg);
+  --fg: var(--dark-palette-fg);
+  --fg-muted: var(--dark-palette-fg-muted);
+  border-color: var(--dark-palette-line);
+}
+
+.dark :where(.site-theme-palette-6, .block-theme-palette-6, .block-palette-white, .site-picked-white, .site-theme-surface, .block-theme-surface) {
+  background-color: var(--dark-palette-6-bg);
+  color: var(--dark-palette-fg);
+  --fg: var(--dark-palette-fg);
+  --fg-muted: var(--dark-palette-fg-muted);
+  border-color: var(--dark-palette-line);
+}
+
 .theme-text-palette-1,
 .theme-text-palette-2,
 .theme-text-palette-3,
@@ -647,6 +720,19 @@ html[data-site-dim="strong"] [data-site-dim-overlay] {
 .theme-text-palette-4 { --theme-text-color: var(--theme-palette-4-bg); }
 .theme-text-palette-5 { --theme-text-color: var(--theme-palette-5-bg); }
 .theme-text-palette-6 { --theme-text-color: var(--theme-palette-6-bg); }
+
+/*
+  สีตัวอักษรที่ผู้ใช้เลือกเองในโหมดมืด — ต้องไม่ใช้ค่า --theme-palette-*-bg ตรง ๆ
+  เพราะบางช่อง (4/5/6) ชี้ไปที่ --bg-cream/--bg-muted/--surface ที่พลิกเป็นสีเข้มใน `.dark`
+  ⇒ ตัวอักษรจะกลายเป็นสีเข้มบนพื้นเข้ม (เคสจริง: เลือก "ขาว" แล้วตัวอักษรหาย)
+  ใช้ค่าคงที่ของพาเลตต์ (light) + red ที่สว่างขึ้นสำหรับโหมดมืด
+*/
+.dark .theme-text-palette-1 { --theme-text-color: var(--accent); }
+.dark .theme-text-palette-2 { --theme-text-color: var(--palette-base-red-light); }
+.dark .theme-text-palette-3 { --theme-text-color: var(--palette-base-yellow); }
+.dark .theme-text-palette-4 { --theme-text-color: var(--palette-base-cream); }
+.dark .theme-text-palette-5 { --theme-text-color: var(--palette-base-subtle); }
+.dark .theme-text-palette-6 { --theme-text-color: var(--palette-base-white); }
 
 /*
   สีปุ่ม navbar — แยกคลาสเฉพาะไม่ให้กฎ inherit ของพื้นแถบเมนู (.site-theme-palette-*)

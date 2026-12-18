@@ -54,7 +54,7 @@ export function DesktopNav({ links, labels, ariaLabel, onDark = false, textColor
                 {active ? (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-brand-red"
+                    className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-brand-red dark:bg-brand-yellow"
                   />
                 ) : null}
               </Link>

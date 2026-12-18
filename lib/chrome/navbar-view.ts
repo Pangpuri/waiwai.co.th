@@ -117,7 +117,7 @@ const BACKGROUNDS: Readonly<
   brand: {
     /* เส้นคั่น/ขอบเป็น on-brand (แดงบนแดงเดิมมองไม่เห็น) — รอบที่ 313 */
     header: "sticky top-0 z-40 border-b border-on-brand/25 site-color-brand",
-    nav: "hidden border-t border-on-brand/25 lg:block",
+    nav: "hidden border-t border-on-brand/25 dark:border-on-brand/15 lg:block",
     onDark: true,
     curveTone: "site-brand",
   },
@@ -139,31 +139,31 @@ const BACKGROUNDS: Readonly<
   },
   "palette-1": {
   header: "sticky top-0 z-40 border-b border-on-brand/25 site-theme-palette-1",
-  nav: "hidden border-t border-on-brand/25 lg:block",
+  nav: "hidden border-t border-on-brand/25 dark:border-on-brand/15 lg:block",
   onDark: true,
   curveTone: "palette-1",
   },
   "palette-2": {
   header: "sticky top-0 z-40 border-b border-on-brand/25 site-theme-palette-2",
-  nav: "hidden border-t border-on-brand/25 lg:block",
+  nav: "hidden border-t border-on-brand/25 dark:border-on-brand/15 lg:block",
   onDark: false,
   curveTone: "palette-2",
   },
   "palette-3": {
   header: "sticky top-0 z-40 border-b border-on-brand/25 site-theme-palette-3",
-  nav: "hidden border-t border-on-brand/25 lg:block",
+  nav: "hidden border-t border-on-brand/25 dark:border-on-brand/15 lg:block",
   onDark: false,
   curveTone: "palette-3",
   },
   "palette-4": {
   header: "sticky top-0 z-40 border-b border-on-brand/25 site-theme-palette-4",
-  nav: "hidden border-t border-on-brand/25 lg:block",
+  nav: "hidden border-t border-on-brand/25 dark:border-on-brand/15 lg:block",
   onDark: false,
   curveTone: "palette-4",
   },
   "palette-5": {
   header: "sticky top-0 z-40 border-b border-on-brand/25 site-theme-palette-5",
-  nav: "hidden border-t border-on-brand/25 lg:block",
+  nav: "hidden border-t border-on-brand/25 dark:border-on-brand/15 lg:block",
   onDark: false,
   curveTone: "palette-5",
   },
