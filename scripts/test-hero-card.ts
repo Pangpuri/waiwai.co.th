@@ -287,3 +287,18 @@ test("CSS: ห้ามใช้ selector เดี่ยวกับ attribute 
     );
   }
 });
+
+/*
+  ★ บัคจริงจากเจ้าของ (รอบ 422): กดลิงก์ Facebook (เปิดแท็บใหม่) แล้วกลับมา
+  การ์ดเลิกยิกถาวร — เพราะ `:focus-within` ค้างอยู่ที่ลิงก์ที่เพิ่งคลิกด้วยเมาส์
+*/
+test("CSS/card: กลับจากลิงก์ภายนอกแล้วการ์ดต้องยิกต่อ — ห้าม pause ค้างจาก focus-within", async () => {
+  const css = await readStrippedCss();
+  assert.ok(!css.includes("[data-hero-card-panel]:focus-within"), "ห้ามใช้ focus-within (ค้างหลังคลิกเมาส์)");
+  assert.ok(css.includes("[data-hero-card-panel]:has(:focus-visible)"), "ใช้ focus-visible เพื่อหยุดเฉพาะคีย์บอร์ด");
+  assert.ok(css.includes("animation-play-state: running, paused"), "ยังต้องหยุดยิกตอน hover/โฟกัสคีย์บอร์ด/กำลังปิด");
+
+  const card = readFileSync("features/home/ui/hero-card.tsx", "utf8");
+  assert.ok(card.includes("if (event.detail > 0) event.currentTarget.blur();"), "คลิกเมาส์ลิงก์ภายนอกแล้วต้องปล่อยโฟกัส");
+  assert.ok(card.includes('target="_blank"') && card.includes('rel="noopener noreferrer"'));
+});

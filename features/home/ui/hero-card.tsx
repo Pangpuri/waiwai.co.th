@@ -154,6 +154,13 @@ export function HeroCard({
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(event) => {
+                  /*
+                    คลิกเมาส์แล้วลิงก์จะยังเป็น activeElement หลังกลับจากแท็บใหม่
+                    ⇒ ปล่อยโฟกัสทันทีเพื่อให้การ์ดกลับมายิก (คีย์บอร์ด event.detail = 0 จึงคงโฟกัสไว้)
+                  */
+                  if (event.detail > 0) event.currentTarget.blur();
+                }}
                 className="mt-1.5 inline-block text-xs font-bold text-link underline underline-offset-4 transition-colors hover:text-accent"
               >
                 {labels.link}

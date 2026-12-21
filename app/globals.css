@@ -1026,9 +1026,14 @@ html[data-hero-card="shown"] [data-hero-card-panel] {
     hero-card-wiggle 2000ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-/* หยุดยิกให้ตอนผู้ใช้กำลังอ่าน/กดปุ่ม หรือตอนการ์ดกำลังจางออก */
+/*
+  หยุดยิกให้ตอนผู้ใช้กำลังอ่าน/กดปุ่ม หรือตอนการ์ดกำลังจางออก
+  ⚠️ ใช้ `:has(:focus-visible)` ไม่ใช่ `:focus-within` — เคสจริง (รอบ 422):
+     กดลิงก์ภายนอกด้วยเมาส์แล้วกลับมา ลิงก์ยังเป็น activeElement ⇒ `:focus-within` ค้างจริง
+     ทำให้การ์ดหยุดยิกถาวร · `:focus-visible` ไม่ติดตอนคลิกเมาส์ แต่ยังหยุดให้ผู้ใช้คีย์บอร์ด
+*/
 [data-hero-card-panel]:hover,
-[data-hero-card-panel]:focus-within,
+[data-hero-card-panel]:has(:focus-visible),
 [data-hero-card-panel][data-closing] {
   animation-play-state: running, paused;
 }
