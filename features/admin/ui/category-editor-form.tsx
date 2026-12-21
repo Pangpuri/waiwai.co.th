@@ -6,8 +6,11 @@ import { saveCategoryAction } from "@/app/admin/product-categories/actions";
 import { INITIAL_CATEGORY_FORM_STATE } from "@/features/admin/category-state";
 import { AdminToast } from "@/features/admin/ui/admin-toast";
 import { CategoryImagePicker } from "@/features/admin/ui/category-image-picker";
+import { ColorSwatchSelect } from "@/features/admin/ui/color-swatch-select";
 import { PreviewFrame, SITE_CATEGORY_CARD_WIDTH } from "@/features/admin/ui/preview-frame";
 import { ProductCategoryCard } from "@/features/products/ui/category-card";
+import { themePaletteOptions, type SiteThemeId } from "@/lib/chrome/theme";
+import type { CategorySectionBackground } from "@/lib/products/category-theme";
 import { fillTemplate } from "@/lib/i18n/template";
 import type { Messages } from "@/lib/i18n/messages/th";
 
@@ -38,6 +41,9 @@ export type CategoryEditorInitial = {
   readonly logoHeight: number | null;
   readonly sortOrder: number;
   readonly isHidden: boolean;
+  readonly heroBackground: CategorySectionBackground;
+  readonly introBackground: CategorySectionBackground;
+  readonly productsBackground: CategorySectionBackground;
 };
 
 export type CategoryEditorFormProps = {
@@ -49,6 +55,8 @@ export type CategoryEditorFormProps = {
   readonly categoryName: string;
   readonly imageAlt: string;
   readonly productCount: number;
+  /** ธีมเว็บปัจจุบัน — ใช้สร้างชุดตัวเลือกสีพื้นหลัง (ชุดเดียวกับ builder/chrome?part=theme) */
+  readonly siteTheme: SiteThemeId;
   readonly library: readonly { readonly id: string; readonly filename: string; readonly path: string }[];
   /** โลโก้สำรองจากไฟล์ใน `public/` (เฉพาะหมวดในโค้ด) — null = ไม่มี */
   readonly fallbackLogo: { readonly src: string; readonly width: number; readonly height: number } | null;
@@ -73,6 +81,18 @@ export function CategoryEditorForm(props: CategoryEditorFormProps) {
   const [imagePath, setImagePath] = useState(props.initial.imagePath);
   const [logoPath, setLogoPath] = useState(props.initial.logoPath);
   const [sortOrder, setSortOrder] = useState(String(props.initial.sortOrder));
+  const [heroBackground, setHeroBackground] = useState<CategorySectionBackground>(props.initial.heroBackground);
+  const [introBackground, setIntroBackground] = useState<CategorySectionBackground>(props.initial.introBackground);
+  const [productsBackground, setProductsBackground] = useState<CategorySectionBackground>(props.initial.productsBackground);
+
+  /*
+    ตัวเลือกสี = ค่าเริ่มต้น + ชุดพาเลตต์ของธีมปัจจุบัน (palette-1..6)
+    ⇒ เปลี่ยนธีมใน builder/chrome?part=theme แล้วสีของหมวดเปลี่ยนตามทั้งเว็บ
+  */
+  const colorOptions = [
+    { value: "", label: m.categoryColorDefault, swatchClass: "site-color-swatch-none" },
+    ...themePaletteOptions(props.siteTheme),
+  ];
 
   /* พรีวิว: ค่าที่แก้ค้างในฟอร์ม ⇒ พิมพ์/เปลี่ยนภาพปุ๊บเห็นปั๊บ (ชื่อว่าง = ถอยชื่อเดิม) */
   const previewName = nameTh.trim() === "" ? props.categoryName : nameTh;
@@ -187,6 +207,37 @@ export function CategoryEditorForm(props: CategoryEditorFormProps) {
           />
         </label>
       </div>
+
+      <fieldset className="border-line bg-bg-subtle mt-4 rounded-xl border p-3">
+        <legend className="text-fg px-1 text-sm font-semibold">{m.categoryColorTitle}</legend>
+        <p className="text-fg-muted mb-3 text-[11px]">{m.categoryColorHint}</p>
+        <div className="grid gap-3 lg:grid-cols-3">
+          <ColorSwatchSelect
+            id="category-hero-background"
+            name="heroBackground"
+            label={m.categoryColorHero}
+            options={colorOptions}
+            value={heroBackground}
+            onChange={(value) => setHeroBackground(value as CategorySectionBackground)}
+          />
+          <ColorSwatchSelect
+            id="category-intro-background"
+            name="introBackground"
+            label={m.categoryColorIntro}
+            options={colorOptions}
+            value={introBackground}
+            onChange={(value) => setIntroBackground(value as CategorySectionBackground)}
+          />
+          <ColorSwatchSelect
+            id="category-products-background"
+            name="productsBackground"
+            label={m.categoryColorProducts}
+            options={colorOptions}
+            value={productsBackground}
+            onChange={(value) => setProductsBackground(value as CategorySectionBackground)}
+          />
+        </div>
+      </fieldset>
 
       <div className="mt-4 flex flex-wrap items-end gap-4">
         <label className="block w-32">

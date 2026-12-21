@@ -415,6 +415,9 @@ test("หมวด: คืนค่าเริ่มต้น — ไม่ม�
     logoMediaId: "logo",
     sortOrder: 10,
     isHidden: true,
+    heroBackground: "palette-3",
+    introBackground: "",
+    productsBackground: "palette-5",
     capturedAt: "2026-10-14T00:00:00.000Z",
     capturedBy: "products-category-defaults",
   });
@@ -422,6 +425,8 @@ test("หมวด: คืนค่าเริ่มต้น — ไม่ม�
   assert.equal(restored.isHidden, false, "คืนค่าเริ่มต้น = กลับมาแสดงบนเว็บ");
   assert.equal(restored.sortOrder, 10);
   assert.equal(restored.imageMediaId, "hero");
+  assert.equal(restored.heroBackground, "palette-3");
+  assert.equal(restored.productsBackground, "palette-5");
 });
 
 /* ── 5) พรีเซ็ต ────────────────────────────────────────────────────────────── */
@@ -438,6 +443,9 @@ test("หมวด: พรีเซ็ต — serialize/parse ไปกลับ
       logoMediaId: null,
       sortOrder: 10,
       isHidden: false,
+      heroBackground: "",
+      introBackground: "",
+      productsBackground: "",
     },
   ]);
   const text = serializeCategoryPreset(payload);
@@ -494,6 +502,9 @@ test("หมวด: ใช้พรีเซ็ต = เขียนทับเ
       logoMediaId: null,
       sortOrder: 1,
       isHidden: false,
+      heroBackground: "",
+      introBackground: "",
+      productsBackground: "",
     },
     {
       id: "not-in-db",
@@ -505,6 +516,9 @@ test("หมวด: ใช้พรีเซ็ต = เขียนทับเ
       logoMediaId: null,
       sortOrder: 2,
       isHidden: false,
+      heroBackground: "",
+      introBackground: "",
+      productsBackground: "",
     },
   ]);
 

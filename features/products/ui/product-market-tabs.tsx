@@ -32,12 +32,15 @@ export function ProductMarketSection({
   language,
   strings,
   listStrings,
+  backgroundClass = "block-theme-product-section",
 }: {
   readonly domestic: readonly ProductRecord[];
   readonly exported: readonly ProductRecord[];
   readonly language: Locale;
   readonly strings: ProductMarketTabsStrings;
   readonly listStrings: ProductListStrings;
+  /** สีพื้นของส่วนรายการสินค้า — จาก admin/product-categories (ค่าเริ่มต้น = ตามธีมเดิม) */
+  readonly backgroundClass?: string;
 }) {
   const [active, setActive] = useState<ProductMarket>(defaultMarketOf(language, domestic, exported));
 
@@ -50,6 +53,7 @@ export function ProductMarketSection({
         products={domestic.length > 0 ? domestic : exported}
         language={language}
         strings={listStrings}
+        backgroundClass={backgroundClass}
       />
     );
   }
@@ -57,7 +61,7 @@ export function ProductMarketSection({
   const activeProducts = active === "export" ? exported : domestic;
 
   return (
-    <section className="block-theme-product-section border-line border-t" aria-label={strings.group}>
+    <section className={`${backgroundClass} border-line border-t`} aria-label={strings.group}>
       <div className="container-site pt-10 lg:pt-12">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={strings.group}>
           {(["domestic", "export"] as const).map((market) => {
@@ -90,6 +94,7 @@ export function ProductMarketSection({
         language={language}
         strings={listStrings}
         showHeader={false}
+        backgroundClass={backgroundClass}
       />
     </section>
   );

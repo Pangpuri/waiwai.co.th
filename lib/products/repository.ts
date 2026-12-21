@@ -5,6 +5,7 @@ import type { ImageWriteMode } from "@/lib/products/media-mode";
 import { readQuery } from "@/lib/db/read";
 /* ลำดับตั้งต้นของหมวด = ลำดับในโค้ด (migration 0039 · รอบที่ 264) */
 import { defaultSortOrderOf } from "@/lib/products/categories";
+import { normalizeCategorySectionBackground, type CategorySectionBackground } from "@/lib/products/category-theme";
 import type { ProductCategoryInput, ProductIngredientInput, ProductInput, ProductMarket } from "@/lib/products/model";
 import { isProductMarket } from "@/lib/products/model";
 import { normalizeSearchText } from "@/lib/search/params";
@@ -88,6 +89,10 @@ export type ProductCategoryRecord = {
    * ⇒ หน้ารายละเอียดต้องตอบ 404 และการ์ดต้องไม่ขึ้นเว็บ
    */
   readonly isHidden: boolean;
+  /** สีพื้นหลัง 3 ส่วนของหน้าหมวด (migration 0061) — "" = ดีไซน์เดิม */
+  readonly heroBackground: CategorySectionBackground;
+  readonly introBackground: CategorySectionBackground;
+  readonly productsBackground: CategorySectionBackground;
 };
 
 /*
@@ -182,6 +187,7 @@ export async function loadProductCategory(categoryIdOrSlug: string): Promise<Pro
     const result = await readQuery<Record<string, unknown>>(
       `select c.id, c.slug, c.name_th, c.name_en, c.description_th, c.description_en,
               c.image_media_id, c.logo_media_id, c.is_hidden,
+              c.hero_background, c.intro_background, c.products_background,
               im.width  as image_width,  im.height  as image_height,
               lm.width as logo_width, lm.height as logo_height
          from product_category c
@@ -213,6 +219,9 @@ export async function loadProductCategory(categoryIdOrSlug: string): Promise<Pro
       logoWidth: dim(row.logo_width),
       logoHeight: dim(row.logo_height),
       isHidden: row.is_hidden === true,
+      heroBackground: normalizeCategorySectionBackground(row.hero_background),
+      introBackground: normalizeCategorySectionBackground(row.intro_background),
+      productsBackground: normalizeCategorySectionBackground(row.products_background),
     };
   } catch {
     return null;

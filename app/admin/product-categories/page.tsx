@@ -15,6 +15,7 @@ import { ProductsPageCopyForm } from "@/features/admin/ui/products-page-copy-for
 import { SortableList } from "@/features/admin/ui/sortable-list";
 import { CATALOG_ITEMS } from "@/features/products/catalog";
 import { requireAdminUser } from "@/lib/auth/dal";
+import { loadThemeConfigForEditing } from "@/lib/chrome/loader";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
 import { fillTemplate } from "@/lib/i18n/template";
 import { listReorderItems } from "@/lib/admin/reorder";
@@ -80,13 +81,14 @@ export default async function AdminProductCategoriesPage({
             ? ""
             : messages.adminCategories.deleteCategoryHint;
 
-  const [rows, defaults, presets, media, reorderItems, productsPageCopy] = await Promise.all([
+  const [rows, defaults, presets, media, reorderItems, productsPageCopy, themeConfig] = await Promise.all([
     listAdminCategories(),
     listCategoryDefaults(),
     listCategoryPresets(),
     listMedia(60),
     listReorderItems("category"),
     loadProductsPageCopyForEditing(),
+    loadThemeConfigForEditing(),
   ]);
 
   const m2 = messages.adminCategories;
@@ -223,6 +225,7 @@ export default async function AdminProductCategoriesPage({
                   categoryName={name}
                   imageAlt={imageAlt}
                   productCount={row.productCount}
+                  siteTheme={themeConfig.siteTheme}
                   library={library}
                   fallbackLogo={item === undefined ? null : { src: item.image.src, width: item.image.width, height: item.image.height }}
                   initial={{
@@ -237,6 +240,9 @@ export default async function AdminProductCategoriesPage({
                     logoHeight: row.logoHeight,
                     sortOrder: row.sortOrder,
                     isHidden: row.isHidden,
+                    heroBackground: row.heroBackground,
+                    introBackground: row.introBackground,
+                    productsBackground: row.productsBackground,
                   }}
                 />
               </div>

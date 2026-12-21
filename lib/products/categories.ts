@@ -1,4 +1,8 @@
 import { CATALOG_ITEMS } from "@/features/products/catalog";
+import {
+  normalizeCategorySectionBackground,
+  type CategorySectionBackground,
+} from "@/lib/products/category-theme";
 
 /**
  * "หมวดสินค้า" ของหลังบ้าน — **ตรรกะล้วน ทดสอบได้ ไม่มี Next/DB/env** (รอบที่ 264)
@@ -540,6 +544,10 @@ export type CategorySnapshot = {
   readonly logoMediaId: string | null;
   readonly sortOrder: number;
   readonly isHidden: boolean;
+  /** สีพื้นหลัง 3 ส่วนของหน้าหมวด (migration 0061) — "" = ดีไซน์เดิม */
+  readonly heroBackground: CategorySectionBackground;
+  readonly introBackground: CategorySectionBackground;
+  readonly productsBackground: CategorySectionBackground;
 };
 
 export type CategoryDefaultRecord = CategorySnapshot & {
@@ -564,6 +572,9 @@ export function categoryRestoreFields(record: CategoryDefaultRecord | null): Cat
     logoMediaId: record.logoMediaId,
     sortOrder: record.sortOrder,
     isHidden: false,
+    heroBackground: record.heroBackground,
+    introBackground: record.introBackground,
+    productsBackground: record.productsBackground,
   };
 }
 
@@ -650,6 +661,9 @@ export function parseCategoryPreset(text: string): { readonly payload: CategoryP
       logoMediaId: typeof row["logoMediaId"] === "string" && row["logoMediaId"].trim() !== "" ? row["logoMediaId"].trim() : null,
       sortOrder,
       isHidden: row["isHidden"] === true,
+      heroBackground: normalizeCategorySectionBackground(row["heroBackground"]),
+      introBackground: normalizeCategorySectionBackground(row["introBackground"]),
+      productsBackground: normalizeCategorySectionBackground(row["productsBackground"]),
     });
   }
 

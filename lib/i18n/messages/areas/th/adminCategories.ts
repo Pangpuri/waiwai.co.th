@@ -48,6 +48,13 @@ export const thAdminCategories = {
   fieldSortOrder: "ลำดับ",
   fieldSortOrderHint: "เลขน้อยแสดงก่อน",
   fieldHidden: "ซ่อนจากเว็บ",
+  categoryColorTitle: "สีพื้นหลังหน้าเว็บ (ตามธีมที่เลือก)",
+  categoryColorHint:
+    "เลือกจากชุดสีของธีมที่ตั้งไว้ในตัวสร้างธีม · แต่ละส่วนตั้งสีต่างกันได้ · โหมดมืดใช้เฉดเข้มของชุดเดียวกันอัตโนมัติ",
+  categoryColorHero: "ส่วนหัว / บล็อกแรก",
+  categoryColorIntro: "ส่วนโลโก้และคำแนะนำ",
+  categoryColorProducts: "ส่วนรายการสินค้า",
+  categoryColorDefault: "ค่าเริ่มต้น (ตามดีไซน์เดิม)",
   nameThFallbackHint: "เว้นว่าง = ใช้ชื่อเดิมจากพจนานุกรม (เฉพาะหมวดเดิม)",
   nameSyncHint: "ชื่อนี้ถูกใช้เป็น “ชื่อหน้าของหน้าเว็บ” ด้วย — แก้ที่จอนี้ที่เดียว",
   fieldSlug: "ที่อยู่บนเว็บ",

@@ -138,6 +138,10 @@ async function main(): Promise<void> {
       logoMediaId: logoMediaId ?? (row?.logoPath === null || row?.logoPath === undefined ? null : row.logoPath.replace(/^\/media\//, "")),
       sortOrder: defaultSortOrderOf(item.slug),
       isHidden: false,
+      /* ค่าเริ่มต้นของสีพื้นหลัง 3 ส่วน = ดีไซน์เดิม (migration 0061) */
+      heroBackground: "",
+      introBackground: "",
+      productsBackground: "",
     };
   });
 

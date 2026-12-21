@@ -389,6 +389,10 @@ create table if not exists product_category (
   sort_order     integer     not null default 100,
   /* ซ่อนจากเว็บโดยไม่ลบ (migration 0039 · มติ D25 ข้อ 3) */
   is_hidden      boolean     not null default false,
+  /* สีพื้นหลัง 3 ส่วนของหน้าหมวด (migration 0061) — '' = ดีไซน์เดิม · palette-1..6 = ตามธีมเว็บ */
+  hero_background     text    not null default '',
+  intro_background    text    not null default '',
+  products_background text    not null default '',
   updated_at     timestamptz not null default now(),
   updated_by     text
 );
@@ -430,6 +434,10 @@ create table if not exists product_category_default (
   image_media_id text        references media (id) on delete set null,
   logo_media_id  text        references media (id) on delete set null,
   sort_order     integer     not null default 100,
+  /* ค่าเริ่มต้นของสีพื้นหลัง 3 ส่วน (migration 0061) */
+  hero_background     text    not null default '',
+  intro_background    text    not null default '',
+  products_background text    not null default '',
   captured_at    timestamptz not null default now(),
   captured_by    text        not null default ''
 );

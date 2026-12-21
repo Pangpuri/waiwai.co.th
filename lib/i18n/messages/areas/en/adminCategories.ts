@@ -47,6 +47,13 @@ export const enAdminCategories = {
   fieldSortOrder: "Order",
   fieldSortOrderHint: "Lower number shows first",
   fieldHidden: "Hide from site",
+  categoryColorTitle: "Page background colors (follows the selected theme)",
+  categoryColorHint:
+    "Pick from the palette of the theme set in the theme builder · each section can use a different color · dark mode automatically uses the dark shade of the same slot",
+  categoryColorHero: "Hero / first block",
+  categoryColorIntro: "Logo & intro section",
+  categoryColorProducts: "Product listing",
+  categoryColorDefault: "Default (original design)",
   nameThFallbackHint: "Leave empty to keep the dictionary name (original categories only)",
   nameSyncHint: "This name is also the page name on the website — edit it here only",
   fieldSlug: "Web address",

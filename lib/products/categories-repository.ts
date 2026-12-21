@@ -10,6 +10,10 @@ import {
   type CategoryPresetPayload,
   type CategorySnapshot,
 } from "@/lib/products/categories";
+import {
+  normalizeCategorySectionBackground,
+  type CategorySectionBackground,
+} from "@/lib/products/category-theme";
 
 /**
  * ชั้นข้อมูลของ **"หมวดสินค้า" ฝั่งหลังบ้าน** (รอบที่ 264 · มติ D25) — ฝั่งเซิร์ฟเวอร์เท่านั้น
@@ -43,6 +47,10 @@ export type AdminCategoryRow = {
   readonly productCount: number;
   readonly sortOrder: number;
   readonly isHidden: boolean;
+  /** สีพื้นหลัง 3 ส่วนของหน้าหมวด (migration 0061) — "" = ดีไซน์เดิม */
+  readonly heroBackground: CategorySectionBackground;
+  readonly introBackground: CategorySectionBackground;
+  readonly productsBackground: CategorySectionBackground;
   readonly updatedAt: string;
   readonly updatedBy: string;
 };
@@ -92,6 +100,9 @@ const ADMIN_CATEGORY_COLUMNS = `c.id,
   lm.height         as "logoHeight",
   c.sort_order      as "sortOrder",
   c.is_hidden       as "isHidden",
+  c.hero_background     as "heroBackground",
+  c.intro_background    as "introBackground",
+  c.products_background as "productsBackground",
   c.updated_at      as "updatedAt",
   c.updated_by      as "updatedBy",
   count(p.id)::text as "productCount"`;
@@ -117,6 +128,9 @@ function toAdminCategoryRow(row: Record<string, unknown>): AdminCategoryRow {
     productCount: Number.isFinite(count) ? count : 0,
     sortOrder: typeof row.sortOrder === "number" ? row.sortOrder : defaultSortOrderOf(text(row.id)),
     isHidden: row.isHidden === true,
+    heroBackground: normalizeCategorySectionBackground(row.heroBackground),
+    introBackground: normalizeCategorySectionBackground(row.introBackground),
+    productsBackground: normalizeCategorySectionBackground(row.productsBackground),
     updatedAt: toIsoStamp(row.updatedAt),
     updatedBy: text(row.updatedBy),
   };
@@ -134,7 +148,8 @@ export async function listAdminCategories(): Promise<readonly AdminCategoryRow[]
          left join product p on p.category_id = c.id
         group by c.id, c.slug, c.source_id, c.name_th, c.name_en, c.description_th, c.description_en,
                  m.id, m.width, m.height, lm.id, lm.width, lm.height,
-                 c.sort_order, c.is_hidden, c.updated_at, c.updated_by`,
+                 c.sort_order, c.is_hidden, c.hero_background, c.intro_background, c.products_background,
+                 c.updated_at, c.updated_by`,
     );
     return sortCategoryRows(result.rows.map(toAdminCategoryRow));
   } catch {
@@ -155,7 +170,8 @@ export async function loadAdminCategory(id: string): Promise<AdminCategoryRow | 
         where c.id = $1
         group by c.id, c.slug, c.source_id, c.name_th, c.name_en, c.description_th, c.description_en,
                  m.id, m.width, m.height, lm.id, lm.width, lm.height,
-                 c.sort_order, c.is_hidden, c.updated_at, c.updated_by`,
+                 c.sort_order, c.is_hidden, c.hero_background, c.intro_background, c.products_background,
+                 c.updated_at, c.updated_by`,
       [id],
     );
     const row = result.rows[0];
@@ -213,6 +229,9 @@ function toDefaultRecord(row: Record<string, unknown>): CategoryDefaultRecord {
     sortOrder: typeof row.sortOrder === "number" ? row.sortOrder : defaultSortOrderOf(text(row.id)),
     /* ค่าเริ่มต้น = สถานะที่ "ไม่ซ่อน" เสมอ (กดคืนค่าแล้วหมวดกลับมาแสดงบนเว็บ) */
     isHidden: false,
+    heroBackground: normalizeCategorySectionBackground(row.heroBackground),
+    introBackground: normalizeCategorySectionBackground(row.introBackground),
+    productsBackground: normalizeCategorySectionBackground(row.productsBackground),
     capturedAt: toIsoStamp(row.capturedAt),
     capturedBy: text(row.capturedBy),
   };
@@ -230,6 +249,9 @@ export async function listCategoryDefaults(): Promise<readonly CategoryDefaultRe
               image_media_id as "imageId",
               logo_media_id  as "logoId",
               sort_order     as "sortOrder",
+              hero_background     as "heroBackground",
+              intro_background    as "introBackground",
+              products_background as "productsBackground",
               captured_at    as "capturedAt",
               captured_by    as "capturedBy"
          from product_category_default
@@ -255,8 +277,9 @@ export async function insertCategoryDefaults(
   for (const record of records) {
     const result = await getPool().query(
       `insert into product_category_default
-         (id, name_th, name_en, description_th, description_en, image_media_id, logo_media_id, sort_order, captured_at, captured_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, now(), $9)
+         (id, name_th, name_en, description_th, description_en, image_media_id, logo_media_id, sort_order,
+          hero_background, intro_background, products_background, captured_at, captured_by)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), $12)
        on conflict (id) do nothing`,
       [
         record.id,
@@ -267,6 +290,9 @@ export async function insertCategoryDefaults(
         record.imageMediaId,
         record.logoMediaId,
         record.sortOrder,
+        record.heroBackground,
+        record.introBackground,
+        record.productsBackground,
         actor,
       ],
     );
@@ -286,9 +312,11 @@ export async function restoreCategoryFromDefault(id: string, actor: string): Pro
   return withTransaction(async (client) => {
     const result = await client.query(
       `insert into product_category
-         (id, slug, name_th, name_en, description_th, description_en, image_media_id, logo_media_id, sort_order, is_hidden, updated_at, updated_by)
+         (id, slug, name_th, name_en, description_th, description_en, image_media_id, logo_media_id, sort_order, is_hidden,
+          hero_background, intro_background, products_background, updated_at, updated_by)
        select d.id, d.id, d.name_th, d.name_en, d.description_th, d.description_en,
-              d.image_media_id, d.logo_media_id, d.sort_order, false, now(), $2
+              d.image_media_id, d.logo_media_id, d.sort_order, false,
+              d.hero_background, d.intro_background, d.products_background, now(), $2
          from product_category_default d
         where d.id = $1
        on conflict (id) do update set
@@ -300,6 +328,9 @@ export async function restoreCategoryFromDefault(id: string, actor: string): Pro
          logo_media_id  = excluded.logo_media_id,
          sort_order     = excluded.sort_order,
          is_hidden      = false,
+         hero_background     = excluded.hero_background,
+         intro_background    = excluded.intro_background,
+         products_background = excluded.products_background,
          updated_at     = now(),
          updated_by     = excluded.updated_by`,
       [id, actor],
@@ -326,9 +357,11 @@ export async function restoreAllCategoriesFromDefault(actor: string): Promise<nu
   return withTransaction(async (client) => {
     const result = await client.query(
       `insert into product_category
-         (id, slug, name_th, name_en, description_th, description_en, image_media_id, logo_media_id, sort_order, is_hidden, updated_at, updated_by)
+         (id, slug, name_th, name_en, description_th, description_en, image_media_id, logo_media_id, sort_order, is_hidden,
+          hero_background, intro_background, products_background, updated_at, updated_by)
        select d.id, d.id, d.name_th, d.name_en, d.description_th, d.description_en,
-              d.image_media_id, d.logo_media_id, d.sort_order, false, now(), $1
+              d.image_media_id, d.logo_media_id, d.sort_order, false,
+              d.hero_background, d.intro_background, d.products_background, now(), $1
          from product_category_default d
        on conflict (id) do update set
          name_th        = excluded.name_th,
@@ -339,6 +372,9 @@ export async function restoreAllCategoriesFromDefault(actor: string): Promise<nu
          logo_media_id  = excluded.logo_media_id,
          sort_order     = excluded.sort_order,
          is_hidden      = false,
+         hero_background     = excluded.hero_background,
+         intro_background    = excluded.intro_background,
+         products_background = excluded.products_background,
          updated_at     = now(),
          updated_by     = excluded.updated_by`,
       [actor],
@@ -375,6 +411,10 @@ export type CategoryWriteInput = {
   /** `undefined` = ไม่แตะภาพ (คนละเรื่องกับ `null` = ลบภาพ) */
   readonly imageMediaId?: string | null;
   readonly logoMediaId?: string | null;
+  /** สีพื้นหลัง 3 ส่วน (migration 0061) — `undefined` = ไม่แตะสีเดิม */
+  readonly heroBackground?: CategorySectionBackground;
+  readonly introBackground?: CategorySectionBackground;
+  readonly productsBackground?: CategorySectionBackground;
 };
 
 /**
@@ -400,8 +440,9 @@ export async function createProductCategoryAdmin(
   return withTransaction(async (client) => {
     const result = await client.query(
       `insert into product_category
-         (id, slug, source_id, name_th, name_en, description_th, description_en, image_media_id, logo_media_id, sort_order, is_hidden, updated_at, updated_by)
-       values ($1, $2, '', $3, $4, $5, $6, $7, $8, $9, false, now(), $10)
+         (id, slug, source_id, name_th, name_en, description_th, description_en, image_media_id, logo_media_id, sort_order, is_hidden,
+          hero_background, intro_background, products_background, updated_at, updated_by)
+       values ($1, $2, '', $3, $4, $5, $6, $7, $8, $9, false, $10, $11, $12, now(), $13)
        on conflict (id) do nothing`,
       [
         input.id,
@@ -413,6 +454,9 @@ export async function createProductCategoryAdmin(
         input.imageMediaId ?? null,
         input.logoMediaId ?? null,
         input.sortOrder,
+        input.heroBackground ?? "",
+        input.introBackground ?? "",
+        input.productsBackground ?? "",
         actor,
       ],
     );
@@ -456,6 +500,9 @@ export async function createProductCategoryAdmin(
 export async function updateProductCategoryAdmin(input: CategoryWriteInput, actor: string): Promise<boolean> {
   const touchImage = input.imageMediaId !== undefined;
   const touchLogo = input.logoMediaId !== undefined;
+  const touchHero = input.heroBackground !== undefined;
+  const touchIntro = input.introBackground !== undefined;
+  const touchProducts = input.productsBackground !== undefined;
   const nextSlug = input.slug === undefined ? undefined : input.slug.trim().toLowerCase();
   const renameSlug = nextSlug !== undefined && nextSlug !== "";
 
@@ -480,6 +527,9 @@ export async function updateProductCategoryAdmin(input: CategoryWriteInput, acto
             slug           = case when $13::boolean then $14::text else slug end,
             image_media_id = case when $8::boolean then $9::text else image_media_id end,
             logo_media_id  = case when $10::boolean then $11::text else logo_media_id end,
+            hero_background     = case when $15::boolean then $16::text else hero_background end,
+            intro_background    = case when $17::boolean then $18::text else intro_background end,
+            products_background = case when $19::boolean then $20::text else products_background end,
             updated_at     = now(),
             updated_by     = $12
       where id = $1`;
@@ -498,6 +548,12 @@ export async function updateProductCategoryAdmin(input: CategoryWriteInput, acto
     actor,
     renameSlug,
     nextSlug ?? null,
+    touchHero,
+    input.heroBackground ?? "",
+    touchIntro,
+    input.introBackground ?? "",
+    touchProducts,
+    input.productsBackground ?? "",
   ];
 
   /*
@@ -653,6 +709,9 @@ function readPresetPayload(raw: unknown): CategoryPresetPayload | null {
       logoMediaId: typeof row["logoMediaId"] === "string" && row["logoMediaId"].trim() !== "" ? row["logoMediaId"] : null,
       sortOrder: typeof row["sortOrder"] === "number" ? row["sortOrder"] : 100,
       isHidden: row["isHidden"] === true,
+      heroBackground: normalizeCategorySectionBackground(row["heroBackground"]),
+      introBackground: normalizeCategorySectionBackground(row["introBackground"]),
+      productsBackground: normalizeCategorySectionBackground(row["productsBackground"]),
     });
   }
   return { version: 1, categories };
@@ -746,6 +805,9 @@ export async function applyCategoryPreset(
         isHidden: item.isHidden,
         imageMediaId: item.imageMediaId,
         logoMediaId: item.logoMediaId,
+        heroBackground: item.heroBackground,
+        introBackground: item.introBackground,
+        productsBackground: item.productsBackground,
       },
       actor,
     );
@@ -766,5 +828,8 @@ export function categorySnapshotOf(row: AdminCategoryRow): CategorySnapshot {
     logoMediaId: row.logoPath === null ? null : row.logoPath.replace(/^\/media\//, ""),
     sortOrder: row.sortOrder,
     isHidden: row.isHidden,
+    heroBackground: row.heroBackground,
+    introBackground: row.introBackground,
+    productsBackground: row.productsBackground,
   };
 }

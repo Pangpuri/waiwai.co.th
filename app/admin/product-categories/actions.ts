@@ -13,6 +13,7 @@ import { isDatabaseConfigured } from "@/db/pool";
 import { parseOrderCsv, reorderRows } from "@/lib/admin/reorder";
 import { recordAudit } from "@/lib/audit/log";
 import { requireAdminUser } from "@/lib/auth/dal";
+import { normalizeCategorySectionBackground } from "@/lib/products/category-theme";
 import { revalidateAdminPath, refreshPublicSite } from "@/lib/cache/refresh";
 import { mediaIdFromPath } from "@/lib/media/usage";
 import {
@@ -107,6 +108,10 @@ export async function saveCategoryAction(
     /* `undefined` = ไม่แตะภาพ · `null` = ผู้ใช้เลือก "ไม่ใช้ภาพ" (ลบจริง) */
     imageMediaId: imageWriteMode(formData, "imagePath") === "set" ? mediaIdFromPath(field(formData, "imagePath")) : undefined,
     logoMediaId: imageWriteMode(formData, "logoPath") === "set" ? mediaIdFromPath(field(formData, "logoPath")) : undefined,
+    /* สีพื้นหลัง 3 ส่วน — ค่าที่ไม่รู้จักถูกลดเป็น "" (ดีไซน์เดิม) โดยตัวแปลงกลาง */
+    heroBackground: normalizeCategorySectionBackground(field(formData, "heroBackground")),
+    introBackground: normalizeCategorySectionBackground(field(formData, "introBackground")),
+    productsBackground: normalizeCategorySectionBackground(field(formData, "productsBackground")),
   };
 
   if (validateCategoryEdit(input, { existingSlugs: otherSlugs }).length > 0) return fail("invalid");
@@ -212,6 +217,9 @@ export async function createCategoryAction(
       sortOrder: nextCategorySortOrder(rows),
       imageMediaId: imagePath === "" ? null : mediaIdFromPath(imagePath),
       logoMediaId: logoPath === "" ? null : mediaIdFromPath(logoPath),
+      heroBackground: normalizeCategorySectionBackground(field(formData, "heroBackground")),
+      introBackground: normalizeCategorySectionBackground(field(formData, "introBackground")),
+      productsBackground: normalizeCategorySectionBackground(field(formData, "productsBackground")),
     },
     user.email,
   );

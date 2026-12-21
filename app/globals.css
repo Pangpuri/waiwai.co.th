@@ -392,6 +392,18 @@ html:not(.dark)[data-site-theme="forest-gold"] {
   color: inherit;
 }
 
+/*
+  สีพื้นหลัง 3 ส่วนของหน้าหมวดสินค้า (migration 0061)
+  - ตัวส่วนใช้ `site-theme-palette-N` (มี dark override อยู่แล้ว) + marker `.category-section-palette`
+  - การ์ด/พื้นผิวด้านในต้องกลับไปใช้สีตัวอักษรปกติ ไม่ให้รับสีขาวจากพื้น색ทั้งส่วน
+  - `--theme-default-fg(-muted)` คือค่าฐานของธีม — ใน `.dark` เป็นสีอ่อนให้เอง
+*/
+.category-section-palette :where(.bg-bg, .bg-surface, .bg-surface-raised, .bg-bg-cream, .bg-bg-muted, .bg-bg-subtle, .block-theme-card, .block-theme-raised) {
+  --fg: var(--theme-default-fg);
+  --fg-muted: var(--theme-default-fg-muted);
+  color: var(--theme-default-fg);
+}
+
 .site-color-cream :where(.text-fg, .text-fg-muted, .text-accent, .text-link),
 .site-color-subtle :where(.text-fg, .text-fg-muted, .text-accent, .text-link),
 .site-picked-white :where(.text-fg, .text-fg-muted, .text-accent, .text-link) {

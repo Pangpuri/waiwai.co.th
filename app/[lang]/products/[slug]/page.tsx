@@ -21,6 +21,13 @@ import {
   categoryRedirectTarget,
   type CategoryRedirect,
 } from "@/lib/products/categories";
+import {
+  applyCategorySectionBackgrounds,
+  categoryHeroSectionClass,
+  categoryIntroSectionClass,
+  categoryProductsSectionClass,
+  categorySectionBackgroundsOf,
+} from "@/lib/products/category-theme";
 import { categoryNameOf } from "@/lib/products/display";
 import {
   findCategoryHistoryBySlug,
@@ -286,7 +293,20 @@ export default async function ProductCategoryPage({
   const imageAlt = item === undefined ? displayName : m.items[item.id].imageAlt;
   const heroImage = heroImageOf(item, category);
 
+  /* สีพื้นหลัง 3 ส่วนจาก admin/product-categories — "" = ดีไซน์เดิม (ไม่กระทบโหมดมืด) */
+  const categoryColors = categorySectionBackgroundsOf({
+    heroBackground: category?.heroBackground,
+    introBackground: category?.introBackground,
+    productsBackground: category?.productsBackground,
+  });
+
   if (liveDocument !== null) {
+    /*
+      หน้า live จากตัวสร้างหน้าเว็บ:
+      - บล็อกแรก/บล็อกที่ 2 ใช้สีจากหมวดเมื่อผู้ดูแลเลือกไว้ (ไม่เลือก = คงสีที่ตั้งใน builder)
+      - ส่วนรายการสินค้าใช้สีจากหมวดเสมอ
+    */
+    const coloredDocument = applyCategorySectionBackgrounds(liveDocument, categoryColors);
     return (
       <>
         {/*
@@ -294,10 +314,10 @@ export default async function ProductCategoryPage({
           (เคสจริงแบบเดียวกับหน้า /contact รอบ 267) · ตารางสินค้ายังต่อท้ายเสมอ (ไม่ใช่บล็อก)
         */}
         <BlockDocumentView
-          document={liveDocument}
+          document={coloredDocument}
           language={lang}
           heading={displayName}
-          mediaSizes={await loadBlockMediaSizes(liveDocument)}
+          mediaSizes={await loadBlockMediaSizes(coloredDocument)}
         />
         <ProductMarketSection
           domestic={domesticProducts}
@@ -305,14 +325,18 @@ export default async function ProductCategoryPage({
           language={lang}
           strings={marketStrings}
           listStrings={listStrings}
+          backgroundClass={categoryProductsSectionClass(categoryColors.products)}
         />
       </>
     );
   }
 
+  const heroSectionClass = categoryHeroSectionClass(categoryColors.hero);
+  const introSectionClass = categoryIntroSectionClass(categoryColors.intro);
+
   return (
     <>
-      <section className="site-theme-palette-5 border-b border-line">
+      <section className={`${heroSectionClass} border-b border-line`}>
         <div className="container-site py-12 lg:py-16">
           <Breadcrumb
             ariaLabel={messages.a11y.breadcrumb}
@@ -335,8 +359,9 @@ export default async function ProductCategoryPage({
         </div>
       </section>
 
-      <section className="container-site py-16 lg:py-24">
-        <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+      <section className={introSectionClass}>
+        <div className="container-site py-16 lg:py-24">
+          <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
           {/* ไม่มีภาพเลย (หมวดที่สร้างใหม่และยังไม่ได้ใส่ภาพ) ⇒ ข้ามภาพ ไม่เรนเดอร์ `src=""` */}
           {heroImage === null ? null : (
             <Image
@@ -364,6 +389,7 @@ export default async function ProductCategoryPage({
             </span>
             {m.detailStub.back}
           </Link>
+          </div>
         </div>
       </section>
 
@@ -373,6 +399,7 @@ export default async function ProductCategoryPage({
         language={lang}
         strings={marketStrings}
         listStrings={listStrings}
+        backgroundClass={categoryProductsSectionClass(categoryColors.products)}
       />
     </>
   );

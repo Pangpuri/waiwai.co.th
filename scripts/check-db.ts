@@ -5072,6 +5072,9 @@ async function checkProductCategories(): Promise<void> {
         logoMediaId: sampleLogoMediaId,
         sortOrder: 902,
         isHidden: false,
+        heroBackground: "",
+        introBackground: "",
+        productsBackground: "",
       },
     ]);
     presetId = await saveCategoryPreset(CATEGORY_PRESET_CHECK_NAME, payload, CATEGORY_CHECK_ACTOR);

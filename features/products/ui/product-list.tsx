@@ -82,18 +82,21 @@ export function ProductListSection({
   language,
   strings,
   showHeader = true,
+  backgroundClass = "block-theme-product-section",
 }: {
   readonly products: readonly ProductRecord[];
   readonly language: Locale;
   readonly strings: ProductListStrings;
   /** false = ใช้ในแท็บ (ผู้เรียกแสดงหัวข้อ/จำนวนเอง) */
   readonly showHeader?: boolean;
+  /** สีพื้นของส่วน — จาก admin/product-categories (ค่าเริ่มต้น = ตามธีมเดิม) */
+  readonly backgroundClass?: string;
 }) {
   if (products.length === 0) return null;
 
   return (
     <section
-      className="block-theme-product-section border-line border-t"
+      className={`${backgroundClass} border-line border-t`}
       aria-labelledby={showHeader ? "product-list-title" : undefined}
     >
       <div className="container-site py-12 lg:py-16">
