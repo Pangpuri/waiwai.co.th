@@ -13,6 +13,24 @@ export type AllowedImageMime = (typeof ALLOWED_IMAGE_MIMES)[number];
 /** เพดานขนาดไฟล์อัปโหลด (มติ Q11: 5MB) */
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
+/** ขอบเขตความกว้างที่ยอมให้ `/media/<id>?w=` ย่อภาพได้ (กันคำขอขยะ/ยักษ์) */
+export const MEDIA_RESIZE_MIN_WIDTH = 16;
+export const MEDIA_RESIZE_MAX_WIDTH = 2400;
+
+/**
+ * อ่านความกว้างจาก query string (`?w=640` / `?icon=64`)
+ * - ตัวเลขล้วน จำนวนเต็ม อยู่ในช่วงที่กำหนด ⇒ คืนค่า
+ * - ค่าอื่นทั้งหมด (ว่าง/ตัวหนังสือ/ติดลบ/เกินเพดาน) ⇒ null (ผู้เรียกใช้ไฟล์ต้นฉบับแทน)
+ */
+export function parseMediaResizeWidth(value: string | null, max: number = MEDIA_RESIZE_MAX_WIDTH): number | null {
+  if (value === null) return null;
+  const trimmed = value.trim();
+  if (!/^\d{1,4}$/.test(trimmed)) return null;
+  const width = Number(trimmed);
+  if (!Number.isInteger(width) || width < MEDIA_RESIZE_MIN_WIDTH || width > max) return null;
+  return width;
+}
+
 export type ImageInfo = {
   readonly mime: AllowedImageMime;
   readonly width: number | null;

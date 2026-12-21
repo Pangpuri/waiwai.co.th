@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { FAVICON_ICON_PX, faviconLinkFor, logoResponsiveSources } from "@/lib/brand/assets";
+import { parseMediaResizeWidth } from "@/lib/media/image-info";
+
 /**
  * LCP มือถือ (รอบ 410) — กันไม่ให้แก้กลับเป็นปัญหาเดิม
  *
@@ -75,4 +78,56 @@ test("LCP: แกลเลอรีบล็อก (หน้าตรวจส�
   assert.ok(gallery.includes("3: \"(max-width: 640px) 70vw, (max-width: 1024px) 50vw, 33vw\""));
   assert.ok(gallery.includes("4: \"(max-width: 640px) 70vw, (max-width: 1024px) 50vw, 25vw\""));
   assert.ok(!gallery.includes("640px) 100vw"), "ห้ามเหลือ sizes 100vw บนมือถือ");
+});
+
+/* ── รอบ 415: ลดไฟล์ที่โหลดทุกหน้า (favicon · ฟอนต์ preload · โลโก้ header) ─── */
+
+test("LCP: favicon ที่อัปโหลดในคลังถูกขอเป็นภาพย่อ 64px ไม่ใช่ PNG 1302px", () => {
+  const generated = faviconLinkFor("/media/SkU8apoETVk2");
+  assert.ok(Array.isArray(generated), "favicon ในคลังต้องประกาศเป็นรายการไอคอนพร้อม sizes");
+  assert.equal(generated[0]?.url, `/media/SkU8apoETVk2?icon=${FAVICON_ICON_PX}`);
+  assert.equal(generated[0]?.type, "image/png");
+  assert.equal(generated[0]?.sizes, `${FAVICON_ICON_PX}x${FAVICON_ICON_PX}`);
+
+  /* พาธอื่นต้องไม่ถูกเติม query */
+  assert.equal(faviconLinkFor("/brand/icon-192.png"), "/brand/icon-192.png");
+  assert.equal(faviconLinkFor("/favicon.ico"), "/favicon.ico");
+  assert.equal(faviconLinkFor(""), "");
+
+  const layout = read("app/[lang]/layout.tsx");
+  assert.ok(layout.includes("faviconLinkFor(settings.favicon)"), "layout ต้องใช้ตัวแปลง favicon จากคลัง");
+});
+
+test("LCP: โลโก้ header ที่อัปโหลดใช้ srcSet ย่อตามขนาดจริง (ไม่โหลดต้นฉบับ 46KB บนมือถือ)", () => {
+  const sources = logoResponsiveSources("/media/3IKYSbevfiGt");
+  assert.ok(sources !== null, "พาธ /media/<id> ต้องได้ srcSet");
+  assert.equal(sources.src, "/media/3IKYSbevfiGt?w=640");
+  assert.ok(sources.srcSet.includes("/media/3IKYSbevfiGt?w=192 192w"));
+  assert.ok(sources.srcSet.includes("/media/3IKYSbevfiGt?w=640 640w"));
+  assert.equal(logoResponsiveSources("/brand/logo-navbar-2026.png"), null, "ไฟล์ใน public/ ใช้ src เดิม");
+
+  const header = read("features/shell/ui/site-header.tsx");
+  assert.ok(header.includes("logoResponsiveSources(view.logo.path)"));
+  assert.ok(header.includes("srcSet={logoSources?.srcSet}"));
+  assert.ok(header.includes('sizes={logoSources === null ? undefined : "(max-width: 640px) 46vw'));
+});
+
+test("LCP: query ย่อภาพรับเฉพาะตัวเลขในช่วงที่กำหนด · ฟอนต์ทั้งสองไม่ preload", () => {
+  assert.equal(parseMediaResizeWidth("64", 512), 64);
+  assert.equal(parseMediaResizeWidth("640"), 640);
+  assert.equal(parseMediaResizeWidth("640", 512), null, "เกินเพดานของ icon ต้องไม่ผ่าน");
+  assert.equal(parseMediaResizeWidth("0"), null);
+  assert.equal(parseMediaResizeWidth("-10"), null);
+  assert.equal(parseMediaResizeWidth("abc"), null);
+  assert.equal(parseMediaResizeWidth("9999"), null);
+  assert.equal(parseMediaResizeWidth(null), null);
+
+  const layout = read("app/[lang]/layout.tsx");
+  assert.equal((layout.match(/preload: false/g) ?? []).length, 2, "ฟอนต์ heading + body ต้องปิด preload ทั้งคู่");
+
+  const route = read("app/media/[id]/route.ts");
+  assert.ok(route.includes('import sharp from "sharp"'), "เส้นทาง /media ต้องใช้ sharp ย่อภาพ");
+  assert.ok(route.includes("parseMediaResizeWidth"));
+  assert.ok(route.includes('query.get("icon")') && route.includes('query.get("w")'));
+  assert.ok(route.includes("immutable"), "รูปย่อต้อง cache ได้ถาวรตาม id+query");
 });

@@ -28,7 +28,7 @@ import { siteNameFor } from "@/lib/site-settings/model";
 import { loadMourningNotice } from "@/lib/mourning/loader";
 import { MOURNING_INIT_SCRIPT } from "@/lib/mourning-notice";
 import { REVEAL_INIT_SCRIPT } from "@/lib/scroll-reveal";
-import { BRAND_APPLE_TOUCH_ICON, BRAND_ICONS, BRAND_OG_IMAGE } from "@/lib/brand/assets";
+import { BRAND_APPLE_TOUCH_ICON, BRAND_ICONS, BRAND_OG_IMAGE, faviconLinkFor } from "@/lib/brand/assets";
 import { SITE } from "@/lib/site";
 import { THEME_INIT_SCRIPT } from "@/lib/theme/theme";
 
@@ -46,6 +46,11 @@ const headingFont = Anuphan({
   weight: ["400", "600", "700"],
   variable: "--font-heading",
   display: "swap",
+  /*
+    LCP (รอบ 415): เดิม next/font preload ฟอนต์ทุก weight × ทุก subset = 10 ไฟล์ (~144KB) ทุกหน้า
+    → แย่ง bandwidth กับภาพ LCP · ปิด preload ให้เบราว์เซอร์โหลดเฉพาะไฟล์ที่ข้อความบนหน้าจอใช้จริง
+  */
+  preload: false,
 });
 
 const bodyFont = IBM_Plex_Sans_Thai({
@@ -53,6 +58,7 @@ const bodyFont = IBM_Plex_Sans_Thai({
   weight: ["400", "500", "600", "700"],
   variable: "--font-body",
   display: "swap",
+  preload: false,
 });
 
 export function generateStaticParams() {
@@ -80,7 +86,7 @@ export async function generateMetadata({
     */
     icons:
       settings.favicon !== ""
-        ? { icon: settings.favicon }
+        ? { icon: faviconLinkFor(settings.favicon) }
         : {
             icon: BRAND_ICONS.map((icon) => ({ url: icon.path, type: "image/png", sizes: icon.sizes })),
             apple: [{ url: BRAND_APPLE_TOUCH_ICON.path, sizes: BRAND_APPLE_TOUCH_ICON.sizes }],

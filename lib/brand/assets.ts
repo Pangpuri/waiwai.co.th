@@ -55,3 +55,40 @@ export const BRAND_ASSET_PATHS: readonly string[] = [
   BRAND_OG_IMAGE.path,
   BRAND_FAVICON.path,
 ];
+
+/* ── ภาพอัปโหลดในคลัง (`/media/<id>`) — ขอขนาดย่อจากเส้นทาง /media/[id] ───────── */
+
+const MEDIA_ASSET_PATH = /^\/media\/[A-Za-z0-9_-]{8,32}$/;
+
+/** ขนาดไอคอนเว็บเมื่อหลังบ้านตั้ง favicon เป็นภาพในคลัง (ลด 149KB → ไม่กี่ KB) */
+export const FAVICON_ICON_PX = 64;
+
+/** ความกว้างที่เสนอให้เบราว์เซอร์เลือกระดับภาพโลโก้ (mobile DPR 3 ใช้ ~640w ไม่ใช่ต้นฉบับ) */
+export const LOGO_SRCSET_WIDTHS = [192, 384, 640, 960] as const;
+
+function isMediaAssetPath(path: string): boolean {
+  return MEDIA_ASSET_PATH.test(path);
+}
+
+/**
+ * แปลง favicon ที่ผู้ดูแลอัปโหลด (`/media/<id>`) ให้ชี้ไปภาพย่อ 64×64 PNG
+ * - พาธอื่น (เช่น /brand/... หรือ URL ภายนอก) คงเดิม
+ */
+export function faviconLinkFor(path: string): string | { readonly url: string; readonly type: string; readonly sizes: string }[] {
+  const value = path.trim();
+  if (!isMediaAssetPath(value)) return value;
+  return [{ url: `${value}?icon=${FAVICON_ICON_PX}`, type: "image/png", sizes: `${FAVICON_ICON_PX}x${FAVICON_ICON_PX}` }];
+}
+
+/**
+ * สร้าง src/srcSet สำหรับโลโก้ที่อัปโหลดจากหลังบ้าน — ให้ `/media/[id]?w=` ย่อตามขนาดจริง
+ * ⚠️ พาธที่ไม่ใช่ `/media/<id>` (เช่นไฟล์ใน public/) คืน null ⇒ ใช้ `<img src>` เดิม
+ */
+export function logoResponsiveSources(path: string): { readonly src: string; readonly srcSet: string } | null {
+  const value = path.trim();
+  if (!isMediaAssetPath(value)) return null;
+  return {
+    src: `${value}?w=640`,
+    srcSet: LOGO_SRCSET_WIDTHS.map((width) => `${value}?w=${width} ${width}w`).join(", "),
+  };
+}

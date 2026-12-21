@@ -8,6 +8,7 @@ import type { Messages } from "@/lib/i18n/messages/th";
 import type { NavbarConfig } from "@/lib/chrome/navbar";
 import { resolveNavbarView } from "@/lib/chrome/navbar-view";
 import type { SiteThemeId } from "@/lib/chrome/theme";
+import { logoResponsiveSources } from "@/lib/brand/assets";
 import { buildHeaderCta, buildPrimaryNav } from "../nav";
 import { BrandMark } from "./brand-mark";
 import { DesktopNav } from "./desktop-nav";
@@ -49,6 +50,8 @@ export function SiteHeader({ locale, messages, navbar = null, siteTheme = "brand
 
   const links = view.links;
   const navLabels = view.labels;
+  /* โลโก้ที่อัปโหลดในคลัง `/media/<id>` → ขอภาพย่อตามขนาดจริง (มือถือเลือก ~640w ไม่ใช่ต้นฉบับ) */
+  const logoSources = view.logo === null ? null : logoResponsiveSources(view.logo.path);
 
   return (
     <header
@@ -90,7 +93,9 @@ export function SiteHeader({ locale, messages, navbar = null, siteTheme = "brand
               {/* โลโก้ที่อัปโหลดจากหลังบ้าน — ใช้ <img> เพราะขนาดจริงมาจากไฟล์ (กัน layout shift ด้วยความสูงคงที่) */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={view.logo.path}
+                src={logoSources?.src ?? view.logo.path}
+                srcSet={logoSources?.srcSet}
+                sizes={logoSources === null ? undefined : "(max-width: 640px) 46vw, (max-width: 1024px) 220px, 260px"}
                 alt={locale === "th" ? view.logo.altTh : view.logo.altEn.trim() === "" ? view.logo.altTh : view.logo.altEn}
                 data-site-logo=""
                 /*
