@@ -1,8 +1,13 @@
 import { CATALOG_ITEMS } from "@/features/products/catalog";
 import { isThemePaletteSlot } from "@/lib/chrome/theme";
 import type { Language } from "@/lib/content/home-section";
-import { en } from "@/lib/i18n/messages/en";
-import { th } from "@/lib/i18n/messages/th";
+/*
+  ⚠️ ห้าม import พจนานุกรมก้อนรวม (`messages/th` · `messages/en`) จากไฟล์นี้
+  เพราะไฟล์นี้ถูกดึงเข้า client bundle ผ่านตัวเรนเดอร์บล็อก/พรีวิวหลังบ้าน ⇒ พจนานุกรมทั้งหมดจะถูกลงเบราว์เซอร์
+  ใช้เฉพาะพื้นที่ `catalog` ที่ต้องการจริง (productsPage.items)
+*/
+import { productsPage as productsPageEn } from "@/lib/i18n/messages/areas/en/catalog";
+import { productsPage as productsPageTh } from "@/lib/i18n/messages/areas/th/catalog";
 import { categoryNameOf } from "@/lib/products/display";
 import type { ProductCategoryCardRecord, ProductHighlightRecord } from "@/lib/products/repository";
 import type { ProductShowcaseCardBackground } from "@/lib/blocks/types";
@@ -149,8 +154,8 @@ export type ProductShowcaseView = {
   ⚠️ id ของหมวดในฐานข้อมูล = slug ("instant-noodles") แต่พจนานุกรมใช้ CatalogItemId ⇒ ต้องแปลงผ่าน `CATALOG_ITEMS`
 */
 type CatalogName = { readonly name?: string };
-const catalogTh = th.productsPage.items as Readonly<Record<string, CatalogName | undefined>>;
-const catalogEn = en.productsPage.items as Readonly<Record<string, CatalogName | undefined>>;
+const catalogTh = productsPageTh.items as Readonly<Record<string, CatalogName | undefined>>;
+const catalogEn = productsPageEn.items as Readonly<Record<string, CatalogName | undefined>>;
 
 const catalogIdOfSlug = new Map(CATALOG_ITEMS.map((item) => [item.slug, item.id]));
 

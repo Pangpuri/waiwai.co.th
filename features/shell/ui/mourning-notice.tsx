@@ -71,6 +71,11 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
   const [isClosing, setIsClosing] = useState(false);
   const [muteToday, setMuteToday] = useState(false);
   const [index, setIndex] = useState(0);
+  /*
+    LCP (รอบ 417): โหลดเฉพาะภาพที่เคยถูกแสดง — เริ่มที่ภาพแรกใบเดียว
+    ภาพถัดไปจะถูก mount/โหลดตอนผู้ใช้กดไปภาพนั้น (เดิม lazy ทั้งชุดแต่อยู่ใน viewport จึงโหลดทุกใบ)
+  */
+  const [mounted, setMounted] = useState<readonly number[]>([0]);
 
   /*
     พรีวิวสด (รอบที่ 161 · ขยายรอบที่ 168): ในหน้าพรีวิว (data-preview-parts="notice")
@@ -134,6 +139,12 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
     setIsClosing(true);
   }, [muteToday]);
 
+  /* เปลี่ยนภาพ + จดว่าภาพไหนถูกเปิดแล้ว (ภาพเก่าที่เคยเห็นยังคงอยู่เพื่อจางข้าม) */
+  const showSlide = useCallback((next: number) => {
+    setIndex(next);
+    setMounted((current) => (current.includes(next) ? current : [...current, next]));
+  }, []);
+
   // จางออกให้จบก่อน แล้วค่อยซ่อน (เปลี่ยน attribute)
   useEffect(() => {
     if (!isClosing) return;
@@ -176,13 +187,13 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
 
       if (event.key === "ArrowLeft" && hasSlideControls(total)) {
         event.preventDefault();
-        setIndex((current) => advanceIndex(current, total, -1));
+        showSlide(advanceIndex(index, total, -1));
         return;
       }
 
       if (event.key === "ArrowRight" && hasSlideControls(total)) {
         event.preventDefault();
-        setIndex((current) => advanceIndex(current, total));
+        showSlide(advanceIndex(index, total));
         return;
       }
 
@@ -223,7 +234,7 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
     return () => {
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [isOpen, total, close]);
+  }, [isOpen, total, close, index, showSlide]);
 
   /*
     พรีวิวสด: ปิดสวิตช์ "เปิด/ปิดป้ายประกาศ" ในหลังบ้าน = ต้องหายจากพรีวิวทันที
@@ -231,7 +242,9 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
   */
   if (liveNotice !== null && !liveNotice.enabled) return null;
 
-  const active = total > 0 ? (shownImages[advanceIndex(index, total)] ?? null) : null;
+  /* step 0 = normalize index เดิม (ค่าเริ่มต้นของ advanceIndex คือ +1 — ห้ามใช้เป็นตัวหาภาพปัจจุบัน) */
+  const activeIndex = advanceIndex(index, total, 0);
+  const active = total > 0 ? (shownImages[activeIndex] ?? null) : null;
   if (!active) return null;
 
   const atLastSlide = isLastSlide(index, total);
@@ -240,9 +253,7 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
     ยังไม่ถึงภาพสุดท้าย = ปุ่มหลักพาไปภาพถัดไป (ผู้ใช้สั่งว่า "กดปิด 1 ครั้งโชว์ภาพที่สอง
     กดปิดอีก 1 ครั้งถึงจะยอมปิด") · ถึงภาพสุดท้ายแล้วจึงปิดจริง
   */
-  const onPrimaryAction = atLastSlide
-    ? close
-    : () => setIndex((current) => advanceIndex(current, total));
+  const onPrimaryAction = atLastSlide ? close : () => showSlide(advanceIndex(index, total));
 
   return (
     <div
@@ -269,14 +280,15 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
             วิธีวาง:
             - **ขนาดกรอบล็อกจาก CSS** (`div:has(> img[data-mourning-frame])` ใน globals.css = 3:1 + max-height)
               → ไม่ต้องมี `<img>` ตัวกำหนดขนาดที่โหลดไฟล์ต้นฉบับซ้ำอีก (เคยทำให้ทุกหน้าโหลดภาพ 320KB เพิ่ม)
-            - ชั้นที่เห็นจริง = รูปทุกใบซ้อน absolute เต็มกรอบ จางเข้าออก (`data-mourning-frame` ใน globals.css)
-              → ภาพใบถัดไปถูกโหลดไว้ล่วงหน้าตั้งแต่เปิดหน้าต่าง จึงไม่มีจังหวะภาพโหว่ตอนกดเปลี่ยน
+            - ชั้นที่เห็นจริง = เฉพาะภาพที่เคยถูกเปิด (ซ้อน absolute เต็มกรอบ จางเข้าออกผ่าน `data-mourning-frame`)
+              → ตอนเปิดหน้าต่างมีภาพแรกใบเดียว · ภาพถัดไปถูกโหลดตอนผู้ใช้กดไปภาพนั้น
             - กล่อง `relative` ห่อขนาดเท่ากรอบ → ปุ่มลูกศรอยู่ตรงขอบรูปพอดี ไม่ลอยไปขอบจอ
             - ใช้ `dvh` (ไม่ใช่ `vh`) เพราะบนมือถือแถบที่อยู่เลื่อนหายได้ ความสูงจริงเปลี่ยน
           */}
           <div className="relative">
             {shownImages.map((image, position) => {
-              const isActiveFrame = position === index;
+              if (!mounted.includes(position) && position !== activeIndex) return null;
+              const isActiveFrame = position === activeIndex;
 
               return (
                 <Image
@@ -289,7 +301,7 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
                   width={image.width}
                   height={image.height}
                   sizes="100vw"
-                  loading={position === 0 ? "eager" : "lazy"}
+                  loading={isActiveFrame ? "eager" : "lazy"}
                   className="absolute inset-0 h-full w-full rounded-2xl border border-line-strong bg-surface object-contain"
                 />
               );
@@ -299,7 +311,7 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
               <>
                 <button
                   type="button"
-                  onClick={() => setIndex((current) => advanceIndex(current, total, -1))}
+                  onClick={() => showSlide(advanceIndex(index, total, -1))}
                   aria-label={activeLabels.prev}
                   className="absolute top-1/2 left-3 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-overlay/70 text-lg font-bold text-on-brand transition-colors hover:bg-overlay"
                 >
@@ -307,7 +319,7 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIndex((current) => advanceIndex(current, total))}
+                  onClick={() => showSlide(advanceIndex(index, total))}
                   aria-label={activeLabels.next}
                   className="absolute top-1/2 right-3 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-overlay/70 text-lg font-bold text-on-brand transition-colors hover:bg-overlay"
                 >
@@ -332,13 +344,13 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
             className="mt-5 flex items-center gap-2"
           >
             {shownImages.map((image, position) => {
-              const isActive = position === index;
+              const isActive = position === activeIndex;
 
               return (
                 <button
                   key={`${image.id ?? "frame"}-${String(position)}`}
                   type="button"
-                  onClick={() => setIndex(position)}
+                  onClick={() => showSlide(position)}
                   aria-label={`${activeLabels.gotoSlide} ${position + 1}`}
                   aria-current={isActive}
                   className={[

@@ -131,3 +131,42 @@ test("LCP: query ย่อภาพรับเฉพาะตัวเลขใ
   assert.ok(route.includes('query.get("icon")') && route.includes('query.get("w")'));
   assert.ok(route.includes("immutable"), "รูปย่อต้อง cache ได้ถาวรตาม id+query");
 });
+
+/* ── รอบ 417: ลด JS ที่ไม่จำเป็น + ป้ายประกาศโหลดภาพตามการกด ─────────────────── */
+
+test("LCP: ป้ายประกาศไว้อาลัยโหลดเฉพาะภาพที่แสดง · ภาพถัดไปโหลดตอนผู้ใช้กด", () => {
+  const notice = read("features/shell/ui/mourning-notice.tsx");
+
+  assert.ok(notice.includes("const [mounted, setMounted] = useState<readonly number[]>([0]);"), "เริ่มต้นต้อง mount เฉพาะภาพแรก");
+  assert.ok(notice.includes("if (!mounted.includes(position) && position !== activeIndex) return null;"), "ภาพที่ยังไม่ถูกเปิดต้องไม่ถูก render");
+  assert.ok(notice.includes('loading={isActiveFrame ? "eager" : "lazy"}'), "ภาพที่กำลังแสดงต้อง eager · ภาพเก่าที่ค้างไว้ lazy");
+  assert.ok(!notice.includes('loading={position === 0 ? "eager" : "lazy"}'), "ห้ามโหลดภาพทุกใบตั้งแต่เปิดหน้าต่าง");
+  assert.ok(
+    notice.includes("const activeIndex = advanceIndex(index, total, 0);"),
+    "ต้อง normalize index เดิมด้วย step 0 (ค่าเริ่มต้น advanceIndex คือ +1)",
+  );
+  assert.ok(notice.includes("const showSlide = useCallback((next: number) =>"), "การเปลี่ยนภาพต้องจดว่าภาพไหนถูกเปิดแล้ว");
+});
+
+test("JS: โมดูลที่ถูกดึงเข้า client preview ต้องไม่ import พจนานุกรมก้อนรวม (กัน JS บวม ~90KB)", () => {
+  const clientReachable = [
+    "lib/blocks/product-showcase.ts",
+    "lib/blocks/recipe-showcase.ts",
+    "lib/blocks/news-showcase.ts",
+    "lib/blocks/marketplace-links.ts",
+    "lib/blocks/parse.ts",
+    "lib/blocks/migrate.ts",
+    "features/blocks/render-strings.ts",
+  ];
+  for (const file of clientReachable) {
+    const source = read(file);
+    assert.ok(!source.includes('from "@/lib/i18n/messages/th"'), `${file}: ห้าม import พจนานุกรมก้อนรวม TH`);
+    assert.ok(!source.includes('from "@/lib/i18n/messages/en"'), `${file}: ห้าม import พจนานุกรมก้อนรวม EN`);
+  }
+
+  /* product-showcase ต้องใช้เฉพาะพื้นที่ catalog (productsPage.items) */
+  const showcase = read("lib/blocks/product-showcase.ts");
+  assert.ok(showcase.includes('from "@/lib/i18n/messages/areas/th/catalog"'));
+  assert.ok(showcase.includes('from "@/lib/i18n/messages/areas/en/catalog"'));
+  assert.ok(!showcase.includes("th.productsPage") && !showcase.includes("en.productsPage"));
+});
