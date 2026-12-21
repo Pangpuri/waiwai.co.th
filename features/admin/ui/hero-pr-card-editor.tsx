@@ -9,7 +9,12 @@ import { ImageDrop } from "@/features/admin/ui/image-drop";
 import { useAdminSiteTheme } from "@/features/admin/ui/site-theme-provider";
 import type { HeroCardContent, HeroCardInput } from "@/lib/content/home-card";
 import { themePaletteOptions } from "@/lib/chrome/theme";
-import { heroCardBackgroundClass, isHeroCardBackground, type HeroCardBackground } from "@/lib/hero/model";
+import {
+  HERO_CARD_CLOSE_BUTTON_CLASS,
+  heroCardBackgroundClass,
+  isHeroCardBackground,
+  type HeroCardBackground,
+} from "@/lib/hero/model";
 import { clampAutoRatio, frameRatioOf, PR_CARD_FRAMES, frameOf, previewAspectOf, type PrCardFrame } from "@/lib/hero/pr-card-frame";
 import type { Messages } from "@/lib/i18n/messages/th";
 
@@ -274,7 +279,15 @@ export function HeroPrCardEditor({
             </div>
             <label className="text-fg-muted flex flex-col gap-1 text-[11px] sm:col-span-2">
               {strings.prCardFieldHref}
-              <input type="text" name="href" maxLength={300} defaultValue={card.href} className={field} />
+              <input
+                type="text"
+                name="href"
+                maxLength={300}
+                defaultValue={card.href}
+                placeholder="/news · https://..."
+                className={field}
+              />
+              <span className="text-fg-muted text-[11px] font-normal">{strings.prCardHrefHint}</span>
             </label>
           </div>
 
@@ -287,7 +300,8 @@ export function HeroPrCardEditor({
             <div className="mt-2 flex justify-end">
               <aside
                 aria-label={strings.prCardPreview}
-                className={`relative flex w-56 flex-col gap-3 rounded-2xl border border-line ${heroCardBackgroundClass(background)} p-3.5 shadow-xl`}
+                /* ผังเดียวกับการ์ดจริงบนจอใหญ่ (lg): gap-0 + แถวควบคุม mt-3 · เงา/พื้น/ความกว้างเท่ากัน */
+                className={`relative flex w-56 flex-col gap-0 rounded-2xl border border-line ${heroCardBackgroundClass(background)} p-3.5 shadow-2xl backdrop-blur-sm`}
               >
                 <div className="flex flex-col items-stretch">
                   <span
@@ -330,7 +344,7 @@ export function HeroPrCardEditor({
                     type="button"
                     disabled
                     aria-label={previewControls.close}
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface text-sm font-bold text-fg-muted"
+                    className={HERO_CARD_CLOSE_BUTTON_CLASS}
                   >
                     <span aria-hidden="true">✕</span>
                   </button>

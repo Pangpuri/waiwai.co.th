@@ -3,7 +3,14 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { HERO_CARD_HREF, HERO_CARD_IMAGE } from "@/features/home/hero-card";
-import { heroCardContentOf, heroCardDefaults, heroCardDraftOf, parseHeroCardInput } from "@/lib/content/home-card";
+import {
+  heroCardContentOf,
+  heroCardDefaults,
+  heroCardDraftOf,
+  heroCardHrefFor,
+  isExternalHeroCardHref,
+  parseHeroCardInput,
+} from "@/lib/content/home-card";
 import { whereToBuyViewOf } from "@/lib/content/home-section";
 import { SITE } from "@/lib/site";
 import {
@@ -138,7 +145,7 @@ test("★ home card: หน้าเว็บอ่านค่าจากห�
   const hero = readFileSync("features/home/ui/hero.tsx", "utf8");
   assert.ok(hero.includes("const card = heroCard ?? heroCardDefaults(messages)"), "ไม่มีค่าจากหลังบ้าน = ค่าเริ่มต้น");
   assert.ok(hero.includes("title: card.title") && hero.includes("body: card.body"), "การ์ดใช้ค่าที่ส่งเข้ามา");
-  assert.ok(hero.includes("href={localePath(locale, card.href)}"), "ลิงก์การ์ดมาจากค่าที่ตั้งไว้");
+  assert.ok(hero.includes("href={heroCardHrefFor(card.href, locale)}"), "ลิงก์การ์ดมาจากค่าที่ตั้งไว้ (รองรับลิงก์ภายนอก)");
   assert.ok(hero.includes("{heroSetting.showPrCard ? ("), "ตั้งค่าปิดแล้วต้องไม่ render การ์ด");
   assert.ok(
     hero.includes("absolute inset-x-0 top-6") &&
@@ -480,4 +487,89 @@ test("admin/hero PR card: พิมพ์/ลบข้อความต้อ�
   const mourning = readFileSync("features/admin/ui/mourning-editor.tsx", "utf8");
   assert.ok(!mourning.includes("enabled: event.target.checked"), "ห้ามอ่าน event.target ใน setState updater");
   assert.ok(mourning.includes("const checked = event.currentTarget.checked;"));
+});
+
+/*
+  ★ บัคจริงจากเจ้าของ (รอบ 420): การ์ดขยับบนหน้าแรกไม่ตรงกับพรีวิว
+  - ปุ่มปิดบนจอใหญ่เคยลอยมุมขวาบน + ใช้ overlay สีเทา ⇒ คนละสี/คนละตำแหน่งกับพรีวิว
+  - เลือกพื้นการ์ดสีแดงแล้วปุ่มกลายเป็นขาว X จมหาย (text-fg-muted โดนพาเลตต์ย้อมเป็นสีขาว)
+*/
+test("★ PR card: การ์ดจริงกับพรีวิวใช้ปุ่มปิด/ผังเดียวกัน และปุ่มปิดอ่านได้ทุกสีการ์ด", () => {
+  const actual = readFileSync("features/home/ui/hero-card.tsx", "utf8");
+  const preview = readFileSync("features/admin/ui/hero-pr-card-editor.tsx", "utf8");
+  const model = readFileSync("lib/hero/model.ts", "utf8");
+  const css = readFileSync("app/globals.css", "utf8");
+
+  /* ใช้คลาสกลางตัวเดียวกัน — ไม่มีทางหลุดจากกันอีก */
+  assert.equal((actual.match(/HERO_CARD_CLOSE_BUTTON_CLASS/g) ?? []).length, 2, "การ์ดจริง import + ใช้คลาสกลาง");
+  assert.equal((preview.match(/HERO_CARD_CLOSE_BUTTON_CLASS/g) ?? []).length, 2, "พรีวิว import + ใช้คลาสกลาง");
+  assert.ok(model.includes("hero-card-close grid h-8 w-8 shrink-0 place-items-center rounded-full border text-sm font-bold"));
+
+  /* ปุ่มปิดต้องอยู่ในแถวล่างเหมือนพรีวิว ไม่ลอยมุมและไม่ใช้ overlay สีเทา */
+  assert.ok(!actual.includes("bg-overlay"), "ปุ่มปิดต้องไม่ใช้ overlay สีเทาอีก");
+  const closeButtonRegion = actual.slice(actual.indexOf("aria-label={labels.close}"), actual.indexOf("aria-label={labels.close}") + 320);
+  assert.ok(!closeButtonRegion.includes("absolute"), "ปุ่มปิดต้องไม่ลอย absolute บนจอใหญ่");
+  assert.ok(actual.includes("justify-between gap-3 border-t border-line pt-2.5 lg:mt-3"), "แถวควบคุมของการ์ดจริง");
+  assert.ok(preview.includes("mt-3 flex items-center justify-between gap-3 border-t border-line pt-2.5"), "แถวควบคุมของพรีวิวตรงกัน");
+
+  /* ผัง/เงา/พื้นการ์ดให้ตรงกัน (พรีวิว = การ์ดจริงบนจอใหญ่) */
+  assert.ok(preview.includes("flex w-56 flex-col gap-0"), "พรีวิวต้องใช้ gap-0 + mt-3 เหมือนการ์ดจริงบนจอใหญ่");
+  assert.ok(actual.includes("shadow-2xl backdrop-blur-sm") && preview.includes("shadow-2xl backdrop-blur-sm"), "เงา/ฉากหลังโปร่งแสงตรงกัน");
+  assert.ok(actual.includes("heroCardBackgroundClass(background)") && preview.includes("heroCardBackgroundClass(background)"), "สีพื้นใช้ตัวช่วยเดียวกัน");
+
+  /* สีปุ่มปิดไม่ขึ้นกับพาเลตต์การ์ด: พื้น surface + ตัว X สีฐานของธีม (dark เปลี่ยนเอง) */
+  assert.ok(css.includes(".hero-card-close {"));
+  assert.ok(css.includes("background-color: var(--surface);"));
+  assert.ok(css.includes("color: var(--theme-default-fg-muted);"));
+  assert.ok(css.includes(".hero-card-close:not(:disabled):hover"));
+  assert.ok(!css.includes("hero-card-close { color: var(--fg-muted)"), "ห้ามใช้ --fg-muted ที่ถูกพาเลตต์ย้อม");
+});
+
+/*
+  ★ คำขอเจ้าของ (รอบ 420): ปุ่มการ์ด PR ต้องรองรับลิงก์ภายนอก เช่น Facebook ของไวไว
+  และกดแล้วเปิดแท็บใหม่ — โดยลิงก์ภายในเว็บยังเติม prefix ภาษาเหมือนเดิม
+*/
+test("★ PR card: ลิงก์ภายนอก http(s) ใช้ได้ เปิดแท็บใหม่ และไม่ถูก localePath ต่อ prefix", () => {
+  const facebook = "https://www.facebook.com/waiwai";
+  assert.equal(isExternalHeroCardHref(facebook), true);
+  assert.equal(isExternalHeroCardHref("HTTPS://example.com/Promo"), true, "ตัวพิมพ์ใหญ่ก็ต้องรู้จัก");
+  assert.equal(isExternalHeroCardHref("/news"), false);
+  assert.equal(isExternalHeroCardHref("javascript:alert(1)"), false);
+
+  /* ปลายทางจริง: ภายนอกคงเดิมทั้งสองภาษา · ภายในเติม prefix · ว่าง = /news ของภาษา */
+  assert.equal(heroCardHrefFor(facebook, "th"), facebook);
+  assert.equal(heroCardHrefFor(facebook, "en"), facebook);
+  assert.equal(heroCardHrefFor("/news", "th"), "/th/news");
+  assert.equal(heroCardHrefFor("/news", "en"), "/en/news");
+  assert.equal(heroCardHrefFor("", "th"), "/th/news");
+  assert.equal(heroCardHrefFor("", "en"), "/en/news");
+
+  /* ตรวจค่าฟอร์ม: ลิงก์ Facebook ผ่าน · javascript: ยังถูกปฏิเสธ */
+  const form = (values: Record<string, string>) => ({ get: (key: string) => values[key] ?? null });
+  const base = { titleTh: "แคมเปญ", bodyTh: "ข้อความ", href: "", imagePath: "", imageAltTh: "" };
+  const ok = parseHeroCardInput(form({ ...base, href: facebook }));
+  assert.equal(ok.ok, true);
+  if (ok.ok) assert.equal(ok.value.href, facebook);
+  const bad = parseHeroCardInput(form({ ...base, href: "javascript:alert(1)" }));
+  assert.equal(bad.ok, false);
+
+  /* ต่อสายจริง: หน้า hero ต้องใช้ heroCardHrefFor (ไม่ใช่ localePath ตรง ๆ) */
+  const hero = readFileSync("features/home/ui/hero.tsx", "utf8");
+  assert.ok(hero.includes("heroCardHrefFor(card.href, locale)"));
+  assert.ok(!hero.includes("href={localePath(locale, card.href)}"), "ห้ามเอา URL ภายนอกไปต่อ prefix ภาษา");
+
+  /* การ์ดจริง: ภายนอก = <a target=_blank rel=noopener noreferrer> · ภายใน = next/link */
+  const card = readFileSync("features/home/ui/hero-card.tsx", "utf8");
+  assert.ok(card.includes("isExternalHeroCardHref(href)"));
+  assert.ok(card.includes('target="_blank"'));
+  assert.ok(card.includes('rel="noopener noreferrer"'));
+  assert.ok(card.includes("<Link"));
+
+  /* ฟอร์มหลังบ้านบอกวิธีใส่ลิงก์ภายนอกชัดเจน */
+  const editor = readFileSync("features/admin/ui/hero-pr-card-editor.tsx", "utf8");
+  assert.ok(editor.includes("strings.prCardHrefHint"));
+  const thHero = readFileSync("lib/i18n/messages/areas/th/adminHero.ts", "utf8");
+  const enHero = readFileSync("lib/i18n/messages/areas/en/adminHero.ts", "utf8");
+  assert.ok(thHero.includes("prCardHrefHint:") && thHero.includes("https://"));
+  assert.ok(enHero.includes("prCardHrefHint:") && enHero.includes("https://"));
 });

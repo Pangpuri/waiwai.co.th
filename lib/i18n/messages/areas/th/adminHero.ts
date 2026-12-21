@@ -68,6 +68,8 @@ export const adminHero = {
   prCardFieldLinkLabelTh: "ข้อความบนปุ่ม (ไทย)",
   prCardFieldLinkLabelEn: "ข้อความบนปุ่ม (อังกฤษ)",
   prCardFieldHref: "ปลายทางปุ่ม (เว้นว่าง = /news)",
+  prCardHrefHint:
+    "ลิงก์ภายในเว็บใส่ /... · ลิงก์ภายนอก (เช่น Facebook) ใส่ URL เต็ม https://... ระบบจะเปิดแท็บใหม่ให้",
   prCardFieldFrame: "กรอบภาพการ์ด (สัดส่วนหน้าต่าง)",
   prCardFieldBackground: "สีพื้นการ์ด (ตามธีมเว็บ)",
   prCardBackgroundAuto: "พื้นเดิมของเว็บ",

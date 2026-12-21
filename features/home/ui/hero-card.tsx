@@ -4,13 +4,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { isExternalHeroCardHref } from "@/lib/content/home-card";
 import {
   HERO_CARD_ATTRIBUTE,
   HERO_CARD_STATE_MUTED,
   HERO_CARD_STORAGE_KEY,
   heroCardDateStamp,
 } from "@/lib/hero-card";
-import { heroCardBackgroundClass, type HeroCardBackground } from "@/lib/hero/model";
+import {
+  HERO_CARD_CLOSE_BUTTON_CLASS,
+  heroCardBackgroundClass,
+  type HeroCardBackground,
+} from "@/lib/hero/model";
 
 import { HERO_CARD_CLOSE_MS, HERO_CARD_IMAGE } from "../hero-card";
 
@@ -74,6 +79,7 @@ export function HeroCard({
   const [isClosing, setIsClosing] = useState(false);
   const [muteToday, setMuteToday] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const externalHref = isExternalHeroCardHref(href);
 
   const close = useCallback(() => {
     try {
@@ -142,16 +148,28 @@ export function HeroCard({
               {labels.title}
             </p>
             <p className="mt-1 text-xs leading-snug text-fg-muted">{labels.body}</p>
-            <Link
-              href={href}
-              className="mt-1.5 inline-block text-xs font-bold text-link underline underline-offset-4 transition-colors hover:text-accent"
-            >
-              {labels.link}
-            </Link>
+            {externalHref ? (
+              /* ลิงก์ภายนอก (เช่น Facebook) = เปิดแท็บใหม่ */
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1.5 inline-block text-xs font-bold text-link underline underline-offset-4 transition-colors hover:text-accent"
+              >
+                {labels.link}
+              </a>
+            ) : (
+              <Link
+                href={href}
+                className="mt-1.5 inline-block text-xs font-bold text-link underline underline-offset-4 transition-colors hover:text-accent"
+              >
+                {labels.link}
+              </Link>
+            )}
           </div>
         </div>
 
-        {/* แถวควบคุม — จอใหญ่ยกปุ่มปิดไปมุมขวาบนของการ์ด (ลอยเหนือภาพ) */}
+        {/* แถวควบคุม — ปุ่มปิดอยู่ขวาล่างของแถวเดียวกับพรีวิวหลังบ้าน (ไม่ลอยมุม/ไม่ใช้ overlay) */}
         <div className="flex items-center justify-between gap-3 border-t border-line pt-2.5 lg:mt-3">
           <label className="flex cursor-pointer items-center gap-1.5 text-xs text-fg-muted">
             <input
@@ -168,7 +186,7 @@ export function HeroCard({
             type="button"
             onClick={close}
             aria-label={labels.close}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface text-sm font-bold text-fg-muted transition-colors hover:bg-bg-subtle hover:text-fg lg:absolute lg:top-2 lg:right-2 lg:border-on-brand/40 lg:bg-overlay/75 lg:text-on-brand lg:shadow-md lg:hover:bg-overlay lg:hover:text-on-brand"
+            className={HERO_CARD_CLOSE_BUTTON_CLASS}
           >
             <span aria-hidden="true">✕</span>
           </button>

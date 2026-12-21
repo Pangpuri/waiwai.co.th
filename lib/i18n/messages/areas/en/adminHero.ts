@@ -68,6 +68,8 @@ export const adminHero = {
   prCardFieldLinkLabelTh: "Button label (Thai)",
   prCardFieldLinkLabelEn: "Button label (English)",
   prCardFieldHref: "Button destination (blank = /news)",
+  prCardHrefHint:
+    "Internal link: /... · External link (e.g. Facebook): full https://... URL — opens in a new tab",
   prCardFieldFrame: "Card image frame (window ratio)",
   prCardFieldBackground: "Card background (current site theme)",
   prCardBackgroundAuto: "Default site surface",

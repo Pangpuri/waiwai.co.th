@@ -5,7 +5,7 @@ import { SectionCurve, type SectionCurveTone } from "@/features/shell/ui/section
 import { localePath, type Locale } from "@/lib/i18n/config";
 import type { Messages } from "@/lib/i18n/messages/th";
 
-import { heroCardDefaults, type HeroCardContent } from "@/lib/content/home-card";
+import { heroCardDefaults, heroCardHrefFor, type HeroCardContent } from "@/lib/content/home-card";
 import { DEFAULT_HERO_SETTING, type HeroSetting } from "@/lib/hero/model";
 import { heroSlidesForLocale, type HeroSlideView } from "../slides";
 import { HeroCard } from "./hero-card";
@@ -131,7 +131,7 @@ export function Hero({
           >
             <div className="container-site relative flex justify-end">
               <HeroCard
-                href={localePath(locale, card.href)}
+                href={heroCardHrefFor(card.href, locale)}
                 image={card.image}
                 ratio={card.imageRatio ?? 4 / 5}
                 background={heroSetting.prCardBackground}

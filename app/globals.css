@@ -965,6 +965,23 @@ html[data-hero-card="shown"] [data-hero-card-panel] {
   transition: opacity 420ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/*
+  ปุ่มปิดของการ์ด PR — ใช้คลาสเดียวกันทั้งการ์ดจริงและพรีวิว (`HERO_CARD_CLOSE_BUTTON_CLASS`)
+  ⚠️ ต้องเป็นกฎ unlayered แบบนี้ (ไม่ใช้ text-fg-muted/bg-surface ตรง ๆ) เพราะพาเลตต์พื้นการ์ด
+     (`site-theme-palette-N`) เปลี่ยน `--fg-muted` เป็นสีเดียวกับพื้นการ์ด ⇒ X กลายเป็นสีขาวจมหาย
+  ใช้ค่าฐานของธีม (`--theme-default-fg-muted`) คู่กับพื้น `--surface` ที่เปลี่ยนตามโหมดมืดเอง
+*/
+.hero-card-close {
+  background-color: var(--surface);
+  color: var(--theme-default-fg-muted);
+  border-color: var(--line);
+}
+
+.hero-card-close:not(:disabled):hover {
+  background-color: var(--bg-subtle);
+  color: var(--theme-default-fg);
+}
+
 @keyframes hero-card-in {
   from {
     opacity: 0;

@@ -279,6 +279,13 @@ export function heroCardBackgroundClass(background: HeroCardBackground): string 
   return HERO_CARD_BACKGROUND_CLASSES[background];
 }
 
+/**
+ * คลาสปุ่มปิดของการ์ด PR — ใช้ **ตัวเดียวกันทั้งการ์ดจริงและพรีวิวหลังบ้าน**
+ * (สี/พื้นผิวอยู่ใน `app/globals.css` `.hero-card-close` เพื่อไม่ให้สีพาเลตต์ของการ์ดย้อมสี X จนจม)
+ */
+export const HERO_CARD_CLOSE_BUTTON_CLASS =
+  "hero-card-close grid h-8 w-8 shrink-0 place-items-center rounded-full border text-sm font-bold transition-colors";
+
 export type HeroSetting = {
   readonly effect: HeroEffect;
   readonly intervalMs: number;

@@ -1,6 +1,7 @@
 import { HERO_CARD_HREF, HERO_CARD_IMAGE } from "@/features/home/hero-card";
 import type { PageContent } from "@/lib/content/types";
 import type { PrCardFrame } from "@/lib/hero/pr-card-frame";
+import { localePath, type Locale } from "@/lib/i18n/config";
 import type { Messages } from "@/lib/i18n/messages/th";
 
 /**
@@ -115,6 +116,23 @@ function isInSitePath(value: string): boolean {
   return value.startsWith("/") && !value.startsWith("//") && !value.includes(" ");
 }
 
+/** ลิงก์ภายนอกของการ์ด PR (http/https) — ใช้เปิดแท็บใหม่ ไม่ผ่าน `localePath()` */
+export function isExternalHeroCardHref(href: string): boolean {
+  return /^https?:\/\//i.test(href.trim());
+}
+
+/**
+ * ปลายทางจริงของปุ่มการ์ด PR — ลิงก์ภายนอก (เช่น Facebook ของบริษัท) คง URL เต็มไว้
+ * ส่วนพาธภายในเว็บเติม prefix ภาษาตามเดิม
+ */
+export function heroCardHrefFor(href: string, language: Locale): string {
+  const value = href.trim();
+  if (value === "" || isExternalHeroCardHref(value)) {
+    return value === "" ? localePath(language, HERO_CARD_HREF) : value;
+  }
+  return localePath(language, value);
+}
+
 function text(raw: unknown, max: number): string {
   if (typeof raw !== "string") return "";
   return raw.trim().slice(0, max);
@@ -144,7 +162,7 @@ export function parseHeroCardInput(form: { get(key: string): unknown }): HeroCar
   if (value.bodyTh === "") problems.push("bodyTh");
   /* เว้นว่าง = ไปหน้าข่าวสาร (ค่าเริ่มต้นเดิม) · กรอกมา = ต้องเป็นพาธในเว็บหรือ http(s) */
   const href = value.href === "" ? HERO_CARD_HREF : value.href;
-  if (value.href !== "" && !isInSitePath(value.href) && !/^https?:\/\//.test(value.href)) problems.push("href");
+  if (value.href !== "" && !isInSitePath(value.href) && !isExternalHeroCardHref(value.href)) problems.push("href");
   if (value.imagePath !== "" && !isInSitePath(value.imagePath)) problems.push("imagePath");
   if (value.imagePath !== "" && value.imageAltTh === "") problems.push("imageAltTh");
 
