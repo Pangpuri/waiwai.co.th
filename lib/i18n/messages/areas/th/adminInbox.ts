@@ -13,4 +13,5 @@ export const adminInbox = {
   notificationSent: "ส่งอีเมลแจ้งเตือนแล้ว",
   notificationFailed: "ส่งอีเมลแจ้งเตือนไม่สำเร็จ",
   notificationRetry: "ลองส่งอีเมลอีกครั้ง",
+  inboxContactTopic: "เรื่องที่ติดต่อ",
 };

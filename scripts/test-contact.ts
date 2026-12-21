@@ -16,6 +16,7 @@ import { th } from "@/lib/i18n/messages/th";
 import { publishGoesLive } from "@/lib/blocks/live-scope";
 import { contactChannelCards, buildContactDocument } from "@/lib/contact/document";
 import { localizedBlockHref } from "@/lib/blocks/href";
+import { contactTopicLabelBilingual } from "@/lib/forms/email-message";
 import { documentErrorsOf, validateDocument } from "@/lib/blocks/validate";
 import { parseBlockDocument } from "@/lib/blocks/parse";
 import { buildBlockTemplate } from "@/lib/blocks/templates";
@@ -279,4 +280,43 @@ test("a11y: หน้าที่เรนเดอร์จากบล็อ�
   const call = homeBlock.slice(start, homeBlock.indexOf("/>", start));
   assert.ok(start > 0 && call.length > 0, "ต้องพบการเรียก BlockDocumentView ใน HomeBlockPage");
   assert.ok(!call.includes("heading="), "หน้าแรกต้องไม่ส่ง heading (Hero เรนเดอร์ h1 อยู่แล้ว — ไม่งั้นได้ 2 h1)");
+});
+
+/* ── คำขอเจ้าของ 2026-12-21: กล่องข้อความแสดงหัวข้อที่ผู้ส่งเลือก (ไทย + อังกฤษ) ── */
+
+test("inbox: หัวข้อฟอร์มติดต่อแสดงไทย (อังกฤษ) ครบทั้ง 7 หัวข้อ", () => {
+  for (const topic of CONTACT_TOPICS) {
+    const thLabel = th.contactPage.topics[topic];
+    const enLabel = en.contactPage.topics[topic];
+    const expected = thLabel === enLabel ? thLabel : `${thLabel} (${enLabel})`;
+    assert.equal(contactTopicLabelBilingual(topic), expected, `${topic}: ต้องแสดงหัวข้ออ่านง่ายทั้งสองภาษา`);
+  }
+  /* Quick Terrace เขียนเหมือนกันทั้งสองภาษา ⇒ ไม่ต้องวงเล็บซ้ำ */
+  assert.equal(contactTopicLabelBilingual("quickTerrace"), "Quick Terrace");
+});
+
+test("inbox: หัวข้อฟอร์มติดต่อ — ค่าเก่าที่เป็นข้อความไทย/อังกฤษยังแปลงได้ · ค่าที่ไม่รู้จักคงเดิม", () => {
+  assert.equal(
+    contactTopicLabelBilingual(th.contactPage.topics.productIssue),
+    `${th.contactPage.topics.productIssue} (${en.contactPage.topics.productIssue})`,
+    "ข้อมูลเก่าที่เก็บข้อความไทยต้องแปลงกลับเป็นคู่ได้",
+  );
+  assert.equal(
+    contactTopicLabelBilingual(en.contactPage.topics.supplierOffer),
+    `${th.contactPage.topics.supplierOffer} (${en.contactPage.topics.supplierOffer})`,
+    "ข้อมูลเก่าที่เก็บข้อความอังกฤษต้องแปลงกลับเป็นคู่ได้",
+  );
+  assert.equal(contactTopicLabelBilingual("  productIssue  "), `${th.contactPage.topics.productIssue} (${en.contactPage.topics.productIssue})`);
+  assert.equal(contactTopicLabelBilingual("ไม่รู้จัก"), "ไม่รู้จัก", "ไม่รู้จัก = คงค่าเดิม ห้ามแต่งขึ้นเอง");
+  assert.equal(contactTopicLabelBilingual("toString"), "toString", "คีย์ที่ติดมากับ prototype ต้องไม่ถูกมองเป็นหัวข้อ");
+  assert.equal(contactTopicLabelBilingual("   "), "", "ว่าง = ว่าง");
+});
+
+test("inbox: หน้าจอและ CSV ใช้ตัวแปลงหัวข้อสองภาษาสำหรับฟอร์มติดต่อ (ไม่โชว์รหัสดิบ)", () => {
+  for (const file of ["app/admin/inbox/page.tsx", "app/admin/inbox/export/route.ts"]) {
+    const source = readFileSync(path.join(PROJECT_ROOT, file), "utf8");
+    assert.ok(source.includes("contactTopicLabelBilingual"), `${file}: ต้องใช้ตัวแปลงหัวข้อสองภาษา`);
+    assert.ok(source.includes('row.form === "contact"'), `${file}: ต้องแยกเฉพาะฟอร์มติดต่อ (ไม่แตะสมัครงาน)`);
+    assert.ok(source.includes("jobTitleByTopic"), `${file}: ต้องยังแปลงหัวข้อใบสมัครงานเหมือนเดิม`);
+  }
 });

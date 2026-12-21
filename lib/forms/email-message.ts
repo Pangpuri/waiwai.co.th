@@ -94,6 +94,34 @@ function contactTopicLabel(topic: string, locale: FormLocale): string {
   return (dictionary as Readonly<Record<string, string>>)[topic] ?? topic;
 }
 
+/**
+ * หัวข้อ "เรื่องที่ติดต่อ" แบบสองภาษา — ไทย (อังกฤษ)
+ *
+ * ใช้กับกล่องข้อความหลังบ้าน/CSV: ฟอร์มเก็บรหัส (`productIssue` ฯลฯ) ⇒ เจ้าหน้าที่
+ * ต้องอ่านรู้เรื่องว่าผู้ส่งเลือกหัวข้อไหน
+ * - ไม่รู้จักรหัส/เป็นข้อความเดิม → คืนค่าเดิม (ห้ามแต่งขึ้นเอง)
+ * - ไทยกับอังกฤษตรงกัน (เช่น Quick Terrace) → แสดงครั้งเดียว
+ */
+export function contactTopicLabelBilingual(topic: string): string {
+  const value = topic.trim();
+  if (value === "") return "";
+
+  const thTopics = contactTh.topics as Readonly<Record<string, string>>;
+  const enTopics = contactEn.topics as Readonly<Record<string, string>>;
+  const key =
+    Object.prototype.hasOwnProperty.call(thTopics, value)
+      ? value
+      : (Object.keys(thTopics).find((candidate) => thTopics[candidate] === value) ??
+        Object.keys(enTopics).find((candidate) => enTopics[candidate] === value) ??
+        "");
+
+  if (key === "") return value;
+  const th = thTopics[key] ?? value;
+  const en = enTopics[key] ?? "";
+  if (en === "" || en === th) return th;
+  return `${th} (${en})`;
+}
+
 function isContactDraft(draft: FormNotificationDraft): boolean {
   return draft.form === "contact";
 }

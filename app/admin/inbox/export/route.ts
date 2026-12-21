@@ -2,6 +2,7 @@ import { requireAdminUser } from "@/lib/auth/dal";
 import { toCsv, type CsvColumn } from "@/lib/forms/csv";
 import { listSubmissions, type SubmissionRow } from "@/lib/forms/repository";
 import { jobTitle, jobTitleByTopic } from "@/lib/careers/model";
+import { contactTopicLabelBilingual } from "@/lib/forms/email-message";
 import { listJobPostingsForAdmin } from "@/lib/careers/repository";
 
 /**
@@ -28,7 +29,7 @@ function columnsOf(jobTitlesById: ReadonlyMap<string, string>): readonly CsvColu
     รอบที่ 276 (ปิดหนี้ D-265-2): ใบสมัครใหม่เก็บ "ชื่อตำแหน่ง" แล้ว · ใบเก่าเก็บรหัส
     ⇒ แปลงเป็นชื่อก่อนเขียน CSV เพื่อให้เจ้าหน้าที่อ่านรู้เรื่อง (หาไม่เจอ = ค่าเดิม)
   */
-  { header: "topic", value: (row) => jobTitleByTopic(row.topic, jobTitlesById) },
+  { header: "topic", value: (row) => (row.form === "contact" ? contactTopicLabelBilingual(row.topic) : jobTitleByTopic(row.topic, jobTitlesById)) },
   { header: "subject", value: (row) => row.subject },
   { header: "message", value: (row) => row.message },
   { header: "consent", value: (row) => (row.consent ? "yes" : "no") },

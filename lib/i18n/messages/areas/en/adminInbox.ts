@@ -13,4 +13,5 @@ export const adminInbox = {
   notificationSent: "Email notification sent",
   notificationFailed: "Email notification failed",
   notificationRetry: "Retry email notification",
+  inboxContactTopic: "Contact topic",
 };

@@ -16,6 +16,7 @@ import { fillTemplate } from "@/lib/i18n/template";
 import { erasureIsEmpty, erasureTotal, isPlausibleEmail } from "@/lib/privacy/erasure";
 import { erasurePreview } from "@/lib/privacy/repository";
 import { jobTitleByTopic, jobTitle } from "@/lib/careers/model";
+import { contactTopicLabelBilingual } from "@/lib/forms/email-message";
 import { listJobPostingsForAdmin } from "@/lib/careers/repository";
 import { searchParamText } from "@/lib/search/params";
 import { CONTACT_TOPICS } from "@/features/contact/content";
@@ -176,7 +177,12 @@ export default async function AdminInboxPage({
                   {strings.inboxContactInfo}: {row.email}
                   {row.phone === "" ? "" : ` · ${row.phone}`}
                 </span>
-                {row.topic === "" ? null : (
+                {row.topic === "" ? null : row.form === "contact" ? (
+                  /* คำขอเจ้าของ 2026-12-21: แสดงหัวข้อที่ผู้ส่งเลือกจาก dropdown ทั้งไทยและอังกฤษ */
+                  <span className="text-fg-muted text-xs">
+                    {strings.inboxContactTopic}: {contactTopicLabelBilingual(row.topic)}
+                  </span>
+                ) : (
                   /* รอบที่ 276: ใบสมัครเก่าเก็บรหัส — แสดงชื่อตำแหน่งที่อ่านรู้เรื่องให้เจ้าหน้าที่ */
                   <span className="text-fg-muted text-xs">{jobTitleByTopic(row.topic, jobTitlesById)}</span>
                 )}
