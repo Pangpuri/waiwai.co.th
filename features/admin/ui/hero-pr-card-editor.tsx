@@ -67,6 +67,8 @@ export function HeroPrCardEditor({
     body: card.bodyTh.trim() || previewCard.body,
     linkLabel: card.linkLabelTh.trim() || previewCard.linkLabel,
   });
+  /* ช่องบังคับที่ผู้ใช้ลบข้อความออก — แสดงคำเตือนแทนการทำให้หน้าพัง */
+  const [missingRequired, setMissingRequired] = useState({ titleTh: false, bodyTh: false });
   const previewImage = {
     src: image.path.trim() === "" ? previewCard.image.src : image.path,
     alt: image.path.trim() === "" || image.altTh.trim() === "" ? previewCard.image.alt : image.altTh,
@@ -167,14 +169,26 @@ export function HeroPrCardEditor({
                 required
                 maxLength={80}
                 defaultValue={card.titleTh}
-                onChange={(event) =>
+                aria-invalid={missingRequired.titleTh || undefined}
+                onChange={(event) => {
+                  /*
+                    ⚠️ ต้อง capture ค่าก่อนเรียก setState — ห้ามอ่าน event.currentTarget ใน updater
+                    (React เคลียร์ currentTarget หลังจบ event handler → เคยทำให้หน้า admin/hero แตกทันทีที่พิมพ์/ลบ)
+                  */
+                  const value = event.currentTarget.value;
                   setPreviewText((current) => ({
                     ...current,
-                    title: event.currentTarget.value.trim() || previewCard.title,
-                  }))
-                }
+                    title: value.trim() || previewCard.title,
+                  }));
+                  setMissingRequired((current) => ({ ...current, titleTh: value.trim() === "" }));
+                }}
                 className={field}
               />
+              {missingRequired.titleTh ? (
+                <span role="alert" className="text-brand-red text-[11px] font-semibold">
+                  {strings.prCardRequired}
+                </span>
+              ) : null}
             </label>
             <label className="text-fg-muted flex flex-col gap-1 text-[11px]">
               {strings.prCardFieldTitleEn}
@@ -188,14 +202,22 @@ export function HeroPrCardEditor({
                 required
                 maxLength={200}
                 defaultValue={card.bodyTh}
-                onChange={(event) =>
+                aria-invalid={missingRequired.bodyTh || undefined}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
                   setPreviewText((current) => ({
                     ...current,
-                    body: event.currentTarget.value.trim() || previewCard.body,
-                  }))
-                }
+                    body: value.trim() || previewCard.body,
+                  }));
+                  setMissingRequired((current) => ({ ...current, bodyTh: value.trim() === "" }));
+                }}
                 className={field}
               />
+              {missingRequired.bodyTh ? (
+                <span role="alert" className="text-brand-red text-[11px] font-semibold">
+                  {strings.prCardRequired}
+                </span>
+              ) : null}
             </label>
             <label className="text-fg-muted flex flex-col gap-1 text-[11px] sm:col-span-2">
               {strings.prCardFieldBodyEn}
@@ -208,12 +230,13 @@ export function HeroPrCardEditor({
                 name="linkLabelTh"
                 maxLength={30}
                 defaultValue={card.linkLabelTh}
-                onChange={(event) =>
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
                   setPreviewText((current) => ({
                     ...current,
-                    linkLabel: event.currentTarget.value.trim() || previewCard.linkLabel,
-                  }))
-                }
+                    linkLabel: value.trim() || previewCard.linkLabel,
+                  }));
+                }}
                 className={field}
               />
             </label>

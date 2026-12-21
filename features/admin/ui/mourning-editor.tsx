@@ -451,7 +451,11 @@ export function MourningEditor({
           <input
             type="checkbox"
             checked={config.enabled}
-            onChange={(event) => setConfig((current) => ({ ...current, enabled: event.target.checked }))}
+            onChange={(event) => {
+              /* capture ก่อน setState — กันเคสเดียวกับการ์ด PR (event ถูกเคลียร์ก่อน updater ทำงาน) */
+              const checked = event.currentTarget.checked;
+              setConfig((current) => ({ ...current, enabled: checked }));
+            }}
             className="border-line accent-brand-red size-4 rounded border"
           />
         </label>

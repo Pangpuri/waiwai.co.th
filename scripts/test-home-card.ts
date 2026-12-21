@@ -446,3 +446,38 @@ test("★ home section: 'ที่ซื้อสินค้า' อ่าน�
   const seed = readFileSync("lib/content/home-seed.ts", "utf8");
   assert.ok(seed.includes("href: notLocalized(marketplace.href)"), "seed ต้องเก็บลิงก์จริงของแต่ละช่องทาง");
 });
+
+/*
+  ★ บัคจริงจากเจ้าของ: ในหน้า admin/hero การ์ด PR แคมเปญ พิมพ์/ลบข้อความในช่องไทยแล้วหน้าแตกทันที
+  ต้นเหตุ: อ่าน `event.currentTarget.value` ภายใน setState updater — React เคลียร์ currentTarget
+  หลังจบ event handler ⇒ updater ทำงานแล้วเจอ null
+*/
+test("admin/hero PR card: พิมพ์/ลบข้อความต้องไม่พัง — capture ค่าก่อน setState + แสดงคำเตือนกรุณาใส่ข้อมูล", () => {
+  const editor = readFileSync("features/admin/ui/hero-pr-card-editor.tsx", "utf8");
+
+  for (const key of ["title", "body", "linkLabel"]) {
+    assert.ok(
+      !editor.includes(`${key}: event.currentTarget.value`),
+      `${key}: ห้ามอ่าน event.currentTarget ใน setState updater`,
+    );
+  }
+  assert.ok(
+    (editor.match(/const value = event\.currentTarget\.value;/g) ?? []).length >= 3,
+    "ทั้ง 3 ช่องไทยต้อง capture ค่าก่อนเรียก setState",
+  );
+  assert.ok(editor.includes("missingRequired"), "ต้องมีสถานะแจ้งเตือนช่องบังคับว่าง");
+  assert.ok(editor.includes("strings.prCardRequired"), "ต้องแสดงข้อความกรุณาใส่ข้อมูล");
+  assert.ok(editor.includes('role="alert"'), "คำเตือนต้องประกาศให้โปรแกรมอ่านหน้าจอ");
+  assert.ok(editor.includes("aria-invalid={missingRequired.titleTh || undefined}"));
+  assert.ok(editor.includes("aria-invalid={missingRequired.bodyTh || undefined}"));
+
+  const thHero = readFileSync("lib/i18n/messages/areas/th/adminHero.ts", "utf8");
+  const enHero = readFileSync("lib/i18n/messages/areas/en/adminHero.ts", "utf8");
+  assert.ok(thHero.includes('prCardRequired: "กรุณาใส่ข้อมูล"'), "ข้อความไทยต้องตรงตามที่เจ้าของระบุ");
+  assert.ok(enHero.includes("prCardRequired:"), "ต้องมีคำแปลอังกฤษคู่กัน");
+
+  /* บัคแบบเดียวกันในสวิตช์เปิด/ปิดป้ายประกาศ — แก้ไว้พร้อมกัน */
+  const mourning = readFileSync("features/admin/ui/mourning-editor.tsx", "utf8");
+  assert.ok(!mourning.includes("enabled: event.target.checked"), "ห้ามอ่าน event.target ใน setState updater");
+  assert.ok(mourning.includes("const checked = event.currentTarget.checked;"));
+});

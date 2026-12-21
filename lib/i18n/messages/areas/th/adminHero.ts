@@ -71,6 +71,7 @@ export const adminHero = {
   prCardFieldFrame: "กรอบภาพการ์ด (สัดส่วนหน้าต่าง)",
   prCardFieldBackground: "สีพื้นการ์ด (ตามธีมเว็บ)",
   prCardBackgroundAuto: "พื้นเดิมของเว็บ",
+  prCardRequired: "กรุณาใส่ข้อมูล",
   prCardBackgroundHint: "สีจะเปลี่ยนตามช่องสีเดียวกันของธีมเว็บที่เลือก",
   prCardPreview: "ตัวอย่างการ์ดบนหน้าแรก (จอใหญ่)",
   prCardFrameLabels: {

@@ -71,6 +71,7 @@ export const adminHero = {
   prCardFieldFrame: "Card image frame (window ratio)",
   prCardFieldBackground: "Card background (current site theme)",
   prCardBackgroundAuto: "Default site surface",
+  prCardRequired: "Please fill in this field",
   prCardBackgroundHint: "The card color follows the matching palette slot in the selected site theme.",
   prCardPreview: "Home page card preview (desktop)",
   prCardFrameLabels: {
