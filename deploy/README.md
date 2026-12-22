@@ -147,6 +147,19 @@ docker compose run --rm ops npm run admin:create -- \
 > บัญชีในตาราง `admin_user` ที่ติดมากับไฟล์สำรองยังใช้ได้เหมือนเดิม
 > บัญชี env นี้เป็นประตูสำรองกรณีบัญชีใน DB มีปัญหา
 
+## 5.1 ตั้ง `FORM_TOKEN_SECRET` (จำเป็นสำหรับฟอร์มหน้าเว็บ)
+
+ฟอร์มติดต่อ/สมัครงาน/รับข่าวสารใช้ time-trap token แบบ HMAC — ต้องมีคีย์แยกต่างหาก
+(ห้ามใช้ `SESSION_SECRET` ของหลังบ้าน) สร้างแล้วเติมใน `deploy/.env`:
+
+```bash
+openssl rand -hex 24   # นำไปใส่ FORM_TOKEN_SECRET=...
+docker compose up -d app
+```
+
+> ⚠️ ไม่ตั้งค่านี้ = `GET /api/forms/token` ตอบ 503 และผู้ใช้ส่งฟอร์มไม่ได้ (fail-closed)
+> ⚠️ เปลี่ยนคีย์ = token ที่เปิดฟอร์มค้างไว้ใช้ไม่ได้ ต้องโหลดหน้าใหม่
+
 ## 6. Build image
 
 ```bash

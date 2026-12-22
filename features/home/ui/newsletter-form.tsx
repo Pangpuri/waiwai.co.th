@@ -4,6 +4,7 @@ import { useActionState, useId, useRef } from "react";
 import { useFormStatus } from "react-dom";
 
 import { submitPublicFormAction } from "@/app/forms/actions";
+import { FormTokenField } from "@/features/forms/ui/form-token-field";
 import { INITIAL_PUBLIC_FORM_STATE } from "@/features/forms/state";
 
 export type NewsletterFormLabels = {
@@ -54,6 +55,7 @@ export function NewsletterForm({ labels }: { readonly labels: NewsletterFormLabe
   return (
     <form action={formAction} noValidate>
       <input type="hidden" name="form" value="newsletter" />
+      <FormTokenField formKind="newsletter" refreshKey={state} />
 
       {/* กับดักบอต — มนุษย์มองไม่เห็น */}
       <div aria-hidden="true" className="absolute h-0 w-0 overflow-hidden opacity-0">

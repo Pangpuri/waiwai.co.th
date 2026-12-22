@@ -126,6 +126,38 @@ export async function recentSubmissionTimes(email: string): Promise<readonly num
   return rows.map((row) => new Date(row.created_at).getTime());
 }
 
+/**
+ * เวลาที่ฟอร์มชนิดนี้มีคนส่งล่าสุด (ไม่นับ spam) — ใช้เพดานรวมต่อฟอร์ม
+ * นับเฉพาะ `status <> 'spam'` เพื่อไม่ให้สแปมที่ถูกจับได้ไปกินโควตาผู้ใช้จริง
+ */
+export async function recentFormSubmissionTimes(form: FormKind): Promise<readonly number[]> {
+  if (!isDatabaseConfigured()) return [];
+  const { rows } = await formQuery<{ created_at: Date }>(
+    `select created_at from form_submission
+      where form = $1 and status <> 'spam' and created_at > now() - ($2 || ' milliseconds')::interval
+      order by created_at desc
+      limit 100`,
+    [form, String(SUBMISSION_WINDOW_MS)],
+  );
+  return rows.map((row) => new Date(row.created_at).getTime());
+}
+
+/** หน้าต่างตรวจข้อความซ้ำ (24 ชั่วโมง) */
+export const DUPLICATE_SUBMISSION_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** มีข้อความเดิมจากอีเมลเดียวกันใน 24 ชั่วโมงล่าสุดหรือยัง — ใช้ติดธงสแปมแบบเงียบ */
+export async function hasRecentDuplicateSubmission(email: string, message: string): Promise<boolean> {
+  if (!isDatabaseConfigured()) return false;
+  const { rows } = await formQuery<{ found: number }>(
+    `select 1 as found from form_submission
+      where lower(email) = lower($1) and md5(lower(trim(message))) = md5(lower(trim($2)))
+        and created_at > now() - ($3 || ' milliseconds')::interval
+      limit 1`,
+    [email, message, String(DUPLICATE_SUBMISSION_WINDOW_MS)],
+  );
+  return rows.length > 0;
+}
+
 export async function listSubmissions(options: {
   readonly status?: SubmissionStatus | "all";
   readonly form?: FormKind | "all";

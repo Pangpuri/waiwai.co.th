@@ -22,7 +22,11 @@ export const MIN_MESSAGE_LENGTH = 10;
 
 /** จำกัดความถี่: ส่งได้ไม่เกิน 5 ครั้ง / 10 นาที ต่ออีเมล */
 export const MAX_SUBMISSIONS_PER_WINDOW = 5;
+/** เพดานรวมต่อฟอร์มในหน้าต่างเดียวกัน — กันบอทสุ่มอีเมลยิงรัว (นับเฉพาะแถวที่ไม่ใช่ spam) */
+export const MAX_SUBMISSIONS_PER_FORM_WINDOW = 20;
 export const SUBMISSION_WINDOW_MS = 10 * 60 * 1000;
+/** ข้อความที่มีลิงก์เกินจำนวนนี้ถือว่าสแปม (ค่าเริ่มต้น 3 ลิงก์) */
+export const MAX_MESSAGE_URLS = 3;
 
 export type FieldIssue = {
   readonly field: string;
@@ -127,7 +131,7 @@ export function validateSubmission(form: unknown, fields: Readonly<Record<string
   const payload: Record<string, string> = {};
   for (const [key, value] of Object.entries(fields)) {
     if (key.startsWith("$")) continue;
-    if (key === "website" || key === "consent" || key === "form" || key === "lang") continue;
+    if (key === "website" || key === "formToken" || key === "consent" || key === "form" || key === "lang") continue;
     if (typeof value !== "string") continue;
     if (["email", "name", "phone", "topic", "subject", "message"].includes(key)) continue;
     payload[key.slice(0, 40)] = value.trim().slice(0, 500);
@@ -145,9 +149,39 @@ export function validateSubmission(form: unknown, fields: Readonly<Record<string
  * @param recentAt เวลาที่ส่งในหน้าต่างล่าสุด (ms)
  */
 export function evaluateSubmissionRate(recentAt: readonly number[], now: number): { readonly blocked: boolean; readonly retryAfterMs: number } {
+  return evaluateRateWindow(recentAt, now, MAX_SUBMISSIONS_PER_WINDOW);
+}
+
+/** เพดานรวมต่อฟอร์ม (สุ่มอีเมลไม่ช่วยให้ผ่าน) — ใช้หน้าต่างเวลาเดียวกับต่ออีเมล */
+export function evaluateFormSubmissionRate(
+  recentAt: readonly number[],
+  now: number,
+): { readonly blocked: boolean; readonly retryAfterMs: number } {
+  return evaluateRateWindow(recentAt, now, MAX_SUBMISSIONS_PER_FORM_WINDOW);
+}
+
+function evaluateRateWindow(
+  recentAt: readonly number[],
+  now: number,
+  max: number,
+): { readonly blocked: boolean; readonly retryAfterMs: number } {
   const inWindow = recentAt.filter((at) => now - at <= SUBMISSION_WINDOW_MS);
-  if (inWindow.length < MAX_SUBMISSIONS_PER_WINDOW) return { blocked: false, retryAfterMs: 0 };
+  if (inWindow.length < max) return { blocked: false, retryAfterMs: 0 };
 
   const oldest = inWindow.reduce((earliest, at) => Math.min(earliest, at), now);
   return { blocked: true, retryAfterMs: Math.max(0, oldest + SUBMISSION_WINDOW_MS - now) };
+}
+
+/** นับจำนวนลิงก์ (http/https/www.) ในข้อความ — ใช้เป็นสัญญาณสแปมเบื้องต้น */
+export function countMessageUrls(text: string): number {
+  const matches = text.match(/https?:\/\/|www\./gi);
+  return matches === null ? 0 : matches.length;
+}
+
+/**
+ * ตรวจเนื้อหาแบบง่าย: หัวข้อ + ข้อความยาวมีลิงก์เกิน `MAX_MESSAGE_URLS` ⇒ สงสัยสแปม
+ * (ไม่ใช้รายการคำต้องห้าม เพื่อเลี่ยงตีความผิดกับข้อความธุรกิจปกติ)
+ */
+export function looksLikeSpamContent(input: { readonly subject: string; readonly message: string }): boolean {
+  return countMessageUrls(`${input.subject}\n${input.message}`) > MAX_MESSAGE_URLS;
 }

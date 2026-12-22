@@ -5,6 +5,7 @@ import { getPool } from "@/db/pool";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { hashSessionId } from "@/lib/auth/sessions-repository";
 import { isDatabaseConfigured } from "@/lib/content/repository";
+import { FORM_TOKEN_MIN_AGE_MS } from "@/lib/forms/token";
 import { th } from "@/lib/i18n/messages/th";
 import { searchMedia } from "@/lib/media/repository";
 import { storeImageFile } from "@/lib/media/upload";
@@ -91,6 +92,29 @@ async function postForm(
 
   const response = await fetch(url, { method: "POST", redirect: "manual", headers: { ...adminHeaders(session), origin: new URL(url).origin }, body });
   return { status: response.status, body: await response.text() };
+}
+
+/**
+ * ขอ time-trap token สดจาก `/api/forms/token` แล้วรอให้ครบอายุขั้นต่ำ
+ * (จำลองมนุษย์ที่เปิดฟอร์มแล้วกรอกก่อนส่ง — flow จึงต้องแนบ `formToken` ด้วยเสมอ)
+ */
+async function freshFormToken(baseUrl: string, kind: "contact" | "newsletter" | "careers"): Promise<string> {
+  try {
+    const response = await fetch(`${baseUrl}/api/forms/token?form=${kind}`, {
+      headers: { "user-agent": "waiwai-probe-flows/1.0" },
+      cache: "no-store",
+    });
+    if (!response.ok) return "";
+    const data: unknown = await response.json();
+    const token =
+      typeof data === "object" && data !== null && "token" in data && typeof (data as { readonly token?: unknown }).token === "string"
+        ? (data as { readonly token: string }).token
+        : "";
+    if (token !== "") await new Promise((resolve) => setTimeout(resolve, FORM_TOKEN_MIN_AGE_MS + 150));
+    return token;
+  } catch {
+    return "";
+  }
 }
 
 /** ข้อความ **ในกล่อง alert ที่เรนเดอร์จริง** เท่านั้น (ไม่ใช่ข้อความใน RSC payload ที่มีทุกหน้า) */
@@ -554,6 +578,7 @@ async function runContactFormFlow(deps: FlowDeps): Promise<FlowOutcome> {
       subject: stamp,
       message: "ข้อความทดสอบจากเครื่องมือ probe — ระบบจะลบให้อัตโนมัติหลังตรวจเสร็จ",
       consent: "on",
+      formToken: await freshFormToken(deps.baseUrl, "contact"),
     });
 
     const box = /<p[^>]*role="(alert|status)"[^>]*>([\s\S]*?)<\/p>/.exec(posted.body);
@@ -645,7 +670,11 @@ async function runNewsletterFormFlow(deps: FlowDeps): Promise<FlowOutcome> {
     }
 
     const before = await countRows("form_submission", "email = $1", [email]);
-    const posted = await postForm(`${deps.baseUrl}/th`, form, null, { email, consent: "on" });
+    const posted = await postForm(`${deps.baseUrl}/th`, form, null, {
+      email,
+      consent: "on",
+      formToken: await freshFormToken(deps.baseUrl, "newsletter"),
+    });
     const role = statusRoleOf(posted.body);
 
     steps.push({ label: "หน้าเว็บแจ้งว่าส่งสำเร็จ (role=status)", ok: role === "status", detail: role });
@@ -691,6 +720,7 @@ async function runCareersFormFlow(deps: FlowDeps): Promise<FlowOutcome> {
         topic: firstOptionValueOf(form, "topic"),
         message: "ใบสมัครทดสอบจากเครื่องมือ probe — จะถูกลบอัตโนมัติ",
         consent: "on",
+        formToken: await freshFormToken(deps.baseUrl, "careers"),
       },
       { bytes: minimalPdf(), name: "probe-resume.pdf", mime: "application/pdf" },
       fileField,

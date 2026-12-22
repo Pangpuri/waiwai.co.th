@@ -4,6 +4,7 @@ import { useActionState, useId } from "react";
 import { useFormStatus } from "react-dom";
 
 import { submitPublicFormAction } from "@/app/forms/actions";
+import { FormTokenField } from "@/features/forms/ui/form-token-field";
 import { INITIAL_PUBLIC_FORM_STATE, type PublicFormState } from "@/features/forms/state";
 
 /**
@@ -14,6 +15,7 @@ import { INITIAL_PUBLIC_FORM_STATE, type PublicFormState } from "@/features/form
  *
  * ⚠️ ความปลอดภัย
  * - กับดักบอต (`website`) ซ่อนจากมนุษย์แต่บอตมักกรอก ⇒ เซิร์ฟเวอร์ตอบ "สำเร็จ" แต่บันทึกเป็นสแปม
+ * - time-trap token (`FormTokenField`) ขอ token สดจาก `/api/forms/token` — บอทที่ยิง POST ตรงไม่ผ่าน
  * - ทุกอย่างถูกตรวจซ้ำฝั่งเซิร์ฟเวอร์ (`validateSubmission`) — HTML attribute เป็นแค่ความสะดวก
  */
 
@@ -68,6 +70,7 @@ export function SubmitForm({
     <form action={formAction} className={className}>
       <input type="hidden" name="form" value={formKind} />
       <input type="hidden" name="lang" value={lang} />
+      <FormTokenField formKind={formKind} refreshKey={state} />
 
       {/* กับดักบอต — ไม่แสดงให้มนุษย์เห็น แต่บอตมักกรอก */}
       <div aria-hidden="true" className="absolute h-0 w-0 overflow-hidden opacity-0">

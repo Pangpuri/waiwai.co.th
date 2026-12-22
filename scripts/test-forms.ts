@@ -12,12 +12,24 @@ import {
 } from "@/lib/forms/attachment";
 import { CSV_BOM, toCsv } from "@/lib/forms/csv";
 import {
+  MAX_SUBMISSIONS_PER_FORM_WINDOW,
   MAX_SUBMISSIONS_PER_WINDOW,
   SUBMISSION_WINDOW_MS,
+  countMessageUrls,
+  evaluateFormSubmissionRate,
   evaluateSubmissionRate,
+  looksLikeSpamContent,
   normalizeSubmissionFields,
   validateSubmission,
 } from "@/lib/forms/model";
+import {
+  FORM_TOKEN_FUTURE_SKEW_MS,
+  FORM_TOKEN_MAX_AGE_MS,
+  FORM_TOKEN_MIN_AGE_MS,
+  formTokenSecretOf,
+  signFormToken,
+  verifyFormToken,
+} from "@/lib/forms/token";
 import { codeOf } from "./source-scan.ts";
 
 /** เทสต์ฟอร์มหน้าเว็บ (X1.9) — ตรรกะล้วน ไม่ต้องมี DB */
@@ -377,5 +389,88 @@ test("★ ฟอร์มติดต่อ: ชื่อช่องบนห�
   assert.ok(!fields.includes('name="details"'), "ห้ามกลับไปใช้ชื่อ details (validator ไม่รู้จัก → ฟอร์มจะไม่ถูกบันทึก)");
   assert.ok(action.includes("normalizeSubmissionFields("), "action ต้องผ่านประตูแปลงชื่อช่องเดิม");
   assert.ok(model.includes("export function normalizeSubmissionFields"), "ตัวแปลงต้องอยู่ที่ชั้นโมเดล (ทดสอบได้)");
+});
+
+/* ── รอบ 425: กันบอทฟอร์มสาธารณะ (time-trap · เพดานรวม · ตรวจเนื้อหา) ─────────── */
+
+test("form token: ออก/ตรวจ HMAC ได้ และแยกเหตุผล missing/invalid/too-fast/expired", () => {
+  const secret = "test-secret-for-form-token-0123456789";
+  const issued = 1_800_000_000_000;
+  const token = signFormToken("contact", issued, secret);
+
+  assert.equal(verifyFormToken(token, "contact", issued + 500, secret), "too-fast");
+  assert.equal(verifyFormToken(token, "contact", issued + FORM_TOKEN_MIN_AGE_MS, secret), "ok");
+  assert.equal(verifyFormToken(token, "contact", issued + FORM_TOKEN_MAX_AGE_MS, secret), "ok");
+  assert.equal(verifyFormToken(token, "contact", issued + FORM_TOKEN_MAX_AGE_MS + 1, secret), "expired");
+  assert.equal(verifyFormToken(token, "careers", issued + 10_000, secret), "invalid", "ห้ามใช้ข้ามฟอร์ม");
+  assert.equal(verifyFormToken("", "contact", issued + 5000, secret), "missing");
+  assert.equal(verifyFormToken(`${token}x`, "contact", issued + 5000, secret), "invalid");
+  assert.equal(verifyFormToken(token, "contact", issued + 5000, "other-secret"), "invalid");
+  assert.equal(
+    verifyFormToken(token, "contact", issued - FORM_TOKEN_FUTURE_SKEW_MS - 1, secret),
+    "invalid",
+    "เวลาอนาคตถูกปฏิเสธ",
+  );
+  assert.equal(verifyFormToken(signFormToken("contact", issued, secret), "contact", issued + 5000, ""), "invalid", "ไม่มี secret = ไม่ผ่าน");
+  assert.throws(() => signFormToken("contact", issued, "  "), /secret/i);
+  assert.notEqual(signFormToken("contact", issued, secret), signFormToken("contact", issued, secret), "nonce ทำให้ token ไม่ซ้ำ");
+
+  assert.equal(formTokenSecretOf({ FORM_TOKEN_SECRET: "dedicated", SESSION_SECRET: "session" }), "dedicated");
+  assert.equal(formTokenSecretOf({ SESSION_SECRET: "session" }), "", "ห้ามใช้คีย์หลังบ้านกับ token ฟอร์มหน้าบ้าน");
+  assert.equal(formTokenSecretOf({}), "");
+});
+
+test("form guard: เพดานรวมต่อฟอร์มและตัวตรวจลิงก์/เนื้อหา", () => {
+  const now = 1_800_000_000_000;
+  const at = (offsetMs: number): number => now - offsetMs;
+  const under = Array.from({ length: MAX_SUBMISSIONS_PER_FORM_WINDOW - 1 }, (_unused, index) => at(index * 1000));
+  assert.equal(evaluateFormSubmissionRate(under, now).blocked, false, "ต่ำกว่าเพดานต้องผ่าน");
+
+  const atCap = [...under, at(60_000)];
+  const blocked = evaluateFormSubmissionRate(atCap, now);
+  assert.equal(blocked.blocked, true, "ถึงเพดานต้องถูกจำกัด");
+  assert.ok(blocked.retryAfterMs > 0, "ต้องบอกเวลารอได้");
+
+  const stale = Array.from({ length: MAX_SUBMISSIONS_PER_FORM_WINDOW + 5 }, () => at(SUBMISSION_WINDOW_MS + 1));
+  assert.equal(evaluateFormSubmissionRate(stale, now).blocked, false, "รายการเก่ากว่าหน้าต่างต้องไม่นับ");
+
+  assert.equal(countMessageUrls("ไม่มีลิงก์ในข้อความ"), 0);
+  assert.equal(countMessageUrls("ดูลิงก์ https://a.test และ www.b.test"), 2);
+  assert.equal(looksLikeSpamContent({ subject: "สวัสดี", message: "https://a.test https://b.test https://c.test" }), false, "3 ลิงก์ยังผ่าน");
+  assert.equal(
+    looksLikeSpamContent({ subject: "สวัสดี", message: "https://a.test https://b.test https://c.test https://d.test" }),
+    true,
+    "4 ลิงก์ = สงสัยสแปม",
+  );
+  assert.equal(looksLikeSpamContent({ subject: "www.a.test www.b.test", message: "https://c.test https://d.test" }), true, "นับรวมหัวข้อ");
+
+  const withToken = validateSubmission("contact", { ...contactFields, formToken: "v1.abc.def" });
+  assert.equal(withToken.ok, true);
+  if (withToken.ok) assert.equal("formToken" in withToken.value.payload, false, "ห้ามเก็บ token ลง payload");
+});
+
+test("form guard: action ตรวจ token/เพดาน/เนื้อหาก่อนประมวลผลไฟล์แนบ และทุกฟอร์มแนบ token", () => {
+  const action = codeOf("app/forms/actions.ts");
+  const body = action.slice(action.indexOf("export async function submitPublicFormAction"));
+  const submit = codeOf("features/forms/ui/submit-form.tsx");
+  const newsletter = codeOf("features/home/ui/newsletter-form.tsx");
+  const tokenField = codeOf("features/forms/ui/form-token-field.tsx");
+  const route = codeOf("app/api/forms/token/route.ts");
+
+  assert.ok(body.includes("verifyFormToken("), "action ต้องตรวจ time-trap token");
+  assert.ok(body.includes("evaluateFormSubmissionRate("), "action ต้องตรวจเพดานรวมต่อฟอร์ม");
+  assert.ok(body.includes("looksLikeSpamContent("), "action ต้องตรวจลิงก์ในข้อความ");
+  assert.ok(body.includes("hasRecentDuplicateSubmission("), "action ต้องตรวจข้อความซ้ำ");
+  assert.ok(body.indexOf("verifyFormToken(") < body.indexOf("compressContactAttachment("), "ตรวจ token ก่อนประมวลผลไฟล์แนบ");
+  assert.ok(body.indexOf("evaluateSubmissionRate(") < body.indexOf("compressContactAttachment("), "rate limit ต้องอยู่ก่อนประมวลผลไฟล์แนบ");
+  assert.ok(body.indexOf("evaluateFormSubmissionRate(") < body.indexOf("compressContactAttachment("), "เพดานรวมต้องอยู่ก่อนประมวลผลไฟล์แนบ");
+  assert.ok(body.indexOf("hasRecentDuplicateSubmission(") < body.indexOf("readAttachmentInfo("), "ตรวจเนื้อหาก่อนอ่านไฟล์แนบ");
+
+  assert.ok(submit.includes("<FormTokenField"), "ฟอร์มกลางต้องมีช่อง token");
+  assert.ok(newsletter.includes("<FormTokenField"), "ฟอร์มข่าวสารต้องมีช่อง token");
+  assert.ok(tokenField.includes('name="formToken"'), "ช่องซ่อนต้องชื่อ formToken");
+  assert.ok(tokenField.includes("/api/forms/token"), "ต้องขอ token จาก route ที่กำหนด");
+  assert.ok(route.includes("signFormToken(") && route.includes("no-store"), "route ต้องออก token แบบ no-store");
+  assert.ok(route.includes("isFormKind(form)"), "ต้องปฏิเสธ form ที่ไม่รู้จัก");
 });
 
