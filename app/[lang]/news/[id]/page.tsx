@@ -13,6 +13,7 @@ import { newsBodyImageIds } from "@/lib/news/body";
 import { fillTemplate } from "@/lib/i18n/template";
 import { formatNewsDate, formatViewCount, legacyNewsSourceIdOf, newsPathOfSourceId } from "@/lib/news/model";
 import { listNewsSourceIds, loadNewsBySourceId, type NewsRecord } from "@/lib/news/repository";
+import { metaDescriptionOf } from "@/lib/seo/meta-description";
 import { withPageSeo } from "@/lib/seo/page-seo";
 
 export const revalidate = 300;
@@ -62,7 +63,8 @@ export async function generateMetadata({
 
   const messages = await getMessagesFor(lang);
   const title = titleOf(record, lang);
-  const description = excerptOf(record, lang);
+  /* excerpt ข่าวมักยาวเกิน 160 → ตัดให้อยู่ในช่วงที่ Bing/Google แนะนำ */
+  const description = metaDescriptionOf(excerptOf(record, lang));
 
   /*
     รอบที่ 338: ข่าวแต่ละชิ้นมี SEO override ของตัวเองในตาราง `news`

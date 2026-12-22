@@ -16,7 +16,7 @@ export const recipesPage = {
     meta: {
       title: "Recipes — Wai Wai recipe videos",
       description:
-        "Wai Wai recipe videos and cooking ideas.",
+        "Wai Wai recipe videos and cooking ideas — easy dishes made with Wai Wai noodles and ingredients.",
     },
     eyebrow: "Recipes",
     title: "Recipes from Wai Wai",
@@ -41,7 +41,7 @@ export const newsPage = {
     meta: {
       title: "News & Activities",
       description:
-        "Wai Wai news and activities.",
+        "Latest Wai Wai news and activities, including press releases, campaigns and company events.",
     },
     eyebrow: "News & Activities",
     title: "News & Activities",

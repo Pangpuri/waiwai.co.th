@@ -10,7 +10,7 @@ export const privacyPage = {
   meta: {
     title: "Privacy policy",
     description:
-      "Thai Food Products Factory's personal data protection policy for the Wai Wai website — what we collect, why we use it, how long we keep it, who we share it with, and how to exercise your rights.",
+      "Thai Food Products Factory's privacy policy for the Wai Wai website — what data we collect, why, how long we keep it, who we share it with, and your rights.",
   },
   eyebrow: "Privacy",
   title: "Privacy policy",

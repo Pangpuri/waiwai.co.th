@@ -6,9 +6,15 @@ import { codeOf } from "./source-scan.ts";
 
 import type { Metadata } from "next";
 
+import { en } from "@/lib/i18n/messages/en";
 import { th } from "@/lib/i18n/messages/th";
 import { EMPTY_PAGE_SEO, hasSeoOverride, validatePageSeo, type PageSeo } from "@/lib/pages/model";
 import { pageSeoExample } from "@/lib/pages/seo-example";
+import {
+  META_DESCRIPTION_MAX_LENGTH,
+  META_DESCRIPTION_MIN_LENGTH,
+  metaDescriptionOf,
+} from "@/lib/seo/meta-description";
 import { applySeoToMetadata, pickSeoText, resolveSeo } from "@/lib/seo/page-seo";
 
 /** เทสต์ SEO ต่อหน้า (W2) — ตรรกะล้วน ไม่ต้องมีฐานข้อมูล */
@@ -199,4 +205,61 @@ test("Bing Webmaster verification: layout มี meta msvalidate.01 และม
 
   const xml = readFileSync("public/BingSiteAuth.xml", "utf8");
   assert.ok(xml.includes("<users>") && xml.includes("<user>2849D2D3067CB7DE19DE10A52CD35EC6</user>"), "ไฟล์ XML ต้องมีรหัสเดียวกัน");
+});
+
+test("metaDescriptionOf: ตัดคำอธิบายให้อยู่ในช่วง 25–160 ตัวอักษรแบบไม่ตัดกลางคำ", () => {
+  assert.equal(metaDescriptionOf("  ข้อความ   สั้น ๆ  "), "ข้อความ สั้น ๆ", "ยุบช่องว่างและไม่แตะข้อความสั้น");
+  assert.equal(metaDescriptionOf(""), "");
+  assert.equal(META_DESCRIPTION_MAX_LENGTH, 160);
+  assert.equal(META_DESCRIPTION_MIN_LENGTH, 25);
+
+  const longThai = "ไวไว".repeat(100);
+  const cutThai = metaDescriptionOf(longThai);
+  assert.ok(Array.from(cutThai).length <= 160, "ไทยต้องไม่เกิน 160");
+  assert.ok(cutThai.endsWith("…"), "ต้องลงท้ายด้วย …");
+
+  const longEnglish = "Wai Wai instant noodles and dried vermicelli. ".repeat(8).trim();
+  const cutEnglish = metaDescriptionOf(longEnglish);
+  assert.ok(Array.from(cutEnglish).length <= 160, "อังกฤษต้องไม่เกิน 160");
+  assert.ok(cutEnglish.endsWith("…"));
+  assert.ok(!cutEnglish.includes(" …"), "ห้ามเหลือช่องว่างก่อน …");
+  assert.ok(/[A-Za-z.]$/.test(cutEnglish.slice(0, -1)), "ต้องตัดที่ขอบคำ/ประโยค ไม่ตัดกลางคำ");
+
+  assert.ok(Array.from(metaDescriptionOf(longThai, 40)).length <= 40, "maxLength กำหนดเองต้องเคารพ");
+  assert.ok(Array.from(metaDescriptionOf("abcdef", 2)).length <= 2);
+  assert.ok(Array.from(metaDescriptionOf(longThai, Number.NaN)).length <= 160, "maxLength ไม่ถูกต้องถอยค่าเริ่มต้น");
+
+  const emoji = "😀".repeat(200);
+  const cutEmoji = metaDescriptionOf(emoji);
+  assert.ok(!cutEmoji.includes("\uFFFD"), "ห้ามตัดกลาง surrogate pair");
+  assert.ok(Array.from(cutEmoji).length <= 160);
+});
+
+test("meta description: คำอธิบายหน้าหลัก/บริษัท/ข่าว/เมนู อยู่ในช่วง 25–160 ทั้ง TH/EN", () => {
+  const descriptions: readonly { readonly label: string; readonly text: string }[] = [
+    { label: "th home", text: th.meta.homeDescription },
+    { label: "th about", text: th.about.meta.description },
+    { label: "th about/executives", text: th.about.executives.meta.description },
+    { label: "th privacy", text: th.privacyPage.meta.description },
+    { label: "th recipes", text: th.recipesPage.meta.description },
+    { label: "th news", text: th.newsPage.meta.description },
+    { label: "en home", text: en.meta.homeDescription },
+    { label: "en about", text: en.about.meta.description },
+    { label: "en about/executives", text: en.about.executives.meta.description },
+    { label: "en privacy", text: en.privacyPage.meta.description },
+    { label: "en recipes", text: en.recipesPage.meta.description },
+    { label: "en news", text: en.newsPage.meta.description },
+  ];
+  for (const item of descriptions) {
+    const length = Array.from(item.text).length;
+    assert.ok(
+      length >= META_DESCRIPTION_MIN_LENGTH && length <= META_DESCRIPTION_MAX_LENGTH,
+      `${item.label}: ความยาว ${String(length)} ต้องอยู่ระหว่าง ${String(META_DESCRIPTION_MIN_LENGTH)}–${String(META_DESCRIPTION_MAX_LENGTH)}`,
+    );
+  }
+
+  const newsDetail = codeOf("app/[lang]/news/[id]/page.tsx");
+  assert.ok(newsDetail.includes("metaDescriptionOf(excerptOf(record, lang))"), "คำอธิบายข่าวต้องถูกตัดความยาวด้วย metaDescriptionOf");
+  const productDetail = codeOf("app/[lang]/products/[slug]/page.tsx");
+  assert.ok(productDetail.includes("metaDescriptionOf(introTextOf("), "คำอธิบายหมวดสินค้าต้องถูกตัดความยาวด้วย metaDescriptionOf");
 });

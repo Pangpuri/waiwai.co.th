@@ -9,7 +9,7 @@ export const about = {
     meta: {
       title: "About Wai Wai — Thai Preserved Food Factory Co., Ltd.",
       description:
-        "Get to know Thai Preserved Food Factory Co., Ltd., the maker of Wai Wai and Quick instant noodles and dried rice vermicelli since 1972 in Sam Phran, Nakhon Pathom.",
+        "Get to know Thai Preserved Food Factory Co., Ltd., maker of Wai Wai and Quick instant noodles and dried rice vermicelli since 1972 in Sam Phran, Nakhon Pathom.",
     },
     eyebrow: "Company",
     title: "Thai Preserved Food Factory Co., Ltd.",
@@ -320,7 +320,7 @@ export const about = {
       meta: {
         title: "Management team — Thai Preserved Food Factory Co., Ltd.",
         description:
-          "Meet the management team of Thai Preserved Food Factory Co., Ltd., from the chairman and managing director through to the deputy and assistant managing directors.",
+          "Meet the management team of Thai Preserved Food Factory Co., Ltd., from the chairman and managing director to the deputy and assistant managing directors.",
       },
       eyebrow: "Management team",
       title: "The company's management team",

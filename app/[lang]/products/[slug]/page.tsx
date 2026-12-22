@@ -15,6 +15,7 @@ import { buildAlternates, isLocale, localePath } from "@/lib/i18n/config";
 import { getMessages, getMessagesFor } from "@/lib/i18n/dictionaries";
 import type { Messages } from "@/lib/i18n/messages/th";
 import { loadPageSeo } from "@/lib/pages/repository";
+import { metaDescriptionOf } from "@/lib/seo/meta-description";
 import {
   FALLBACK_CATEGORY_IMAGE_HEIGHT,
   FALLBACK_CATEGORY_IMAGE_WIDTH,
@@ -221,7 +222,7 @@ export async function generateMetadata({
         (ตั้งแต่รอบที่ 103 หน้านี้มีข้อมูลสินค้าจริงจากฐานข้อมูล ⇒ ข้อความเดิมทำให้เข้าใจผิดในผลค้นหา/แท็บเบราว์เซอร์)
       */
       title: { absolute: `${displayName} — ${m.title}` },
-      description: introTextOf(messages, category, lang),
+      description: metaDescriptionOf(introTextOf(messages, category, lang)),
       /* รอบที่ 170: ไม่บังคับ noindex แล้ว — ถ้าหลังบ้านตั้ง noindex `applySeoToMetadata` จะใส่กลับให้ */
       alternates: buildAlternates(lang, `/products/${category?.slug ?? slug}`),
     },
