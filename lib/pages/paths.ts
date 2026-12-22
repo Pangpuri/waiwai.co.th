@@ -4,6 +4,7 @@ import {
   productDetailPathOfId,
 } from "@/lib/blocks/product-detail";
 import { BLOCK_TEMPLATE_PAGE_IDS, isBlockBuilderPage } from "@/lib/blocks/templates";
+import { FOOTER_PAGE_IDS, FOOTER_PAGE_PATHS } from "@/lib/pages/footer-pages";
 
 /**
  * ที่อยู่ (path) ของแต่ละหน้า — **ที่เดียว** ที่รู้ว่า id ของหน้าไปอยู่ตรงไหนของเว็บ
@@ -38,6 +39,8 @@ const PRODUCT_DETAIL_PAGE_PATHS: Readonly<Record<string, string>> = Object.fromE
 export const PAGE_PATHS: Readonly<Record<string, string>> = {
   ...MENU_PAGE_PATHS,
   ...PRODUCT_DETAIL_PAGE_PATHS,
+  /* หน้า "ส่วนท้ายเว็บ" — รางวัล · FAQ · ประชาสัมพันธ์ (รอบ 428) */
+  ...FOOTER_PAGE_PATHS,
 };
 
 /**
@@ -63,7 +66,7 @@ export function pathForPage(id: string): string {
  * ⇒ หน้ารายละเอียดหมวดสินค้าไม่ควรอยู่ในเมนู แต่ **ควรอยู่ใน sitemap** (มีข้อมูลสินค้าจริง)
  * ⚠️ หน้าที่ไม่อยู่ในรายการนี้และ `inMenu = false` จะยังถูกตัดออกจาก sitemap เหมือนเดิม
  */
-export const MENU_HIDDEN_INDEXABLE_PAGE_IDS: readonly string[] = PRODUCT_DETAIL_PAGE_IDS;
+export const MENU_HIDDEN_INDEXABLE_PAGE_IDS: readonly string[] = [...PRODUCT_DETAIL_PAGE_IDS, ...FOOTER_PAGE_IDS];
 
 export function isKnownPagePath(id: string): boolean {
   return id in PAGE_PATHS || isProductDetailPageLike(id);

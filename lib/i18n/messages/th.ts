@@ -5,6 +5,7 @@ import { productsPage } from "./areas/th/catalog.ts";
 import { newsPage, recipesPage } from "./areas/th/contentPages.ts";
 import { careersPage } from "./areas/th/careers.ts";
 import { contactPage } from "./areas/th/contact.ts";
+import { footerPages } from "./areas/th/footerPages.ts";
 import { blocks } from "./areas/th/blocks.ts";
 import { admin } from "./areas/th/admin.ts";
 import { adminMedia } from "./areas/th/adminMedia.ts";
@@ -84,6 +85,7 @@ export const th = {
   maintenancePage,
   previewLinkPage,
   pendingPages,
+  footerPages,
   blocks,
   /* พื้นที่ย่อยของหลังบ้านที่เป็น "หน้าจอของตัวเอง" — อยู่ระดับราก (ไม่ใช่ก้อน `admin`) */
   /* ประกาศรับสมัครงานของหน้า /careers (มติ D26 · รอบที่ 265) */

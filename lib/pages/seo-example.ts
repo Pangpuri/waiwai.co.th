@@ -36,6 +36,12 @@ export function pageSeoExample(
       return { title: messages.recipesPage.meta.title, description: messages.recipesPage.meta.description };
     case "news":
       return { title: messages.newsPage.meta.title, description: messages.newsPage.meta.description };
+    case "awards":
+      return { title: messages.footerPages.awards.meta.title, description: messages.footerPages.awards.meta.description };
+    case "faq":
+      return { title: messages.footerPages.faq.meta.title, description: messages.footerPages.faq.meta.description };
+    case "pr":
+      return { title: messages.footerPages.pr.meta.title, description: messages.footerPages.pr.meta.description };
     default:
       return { title: "", description: "" };
   }

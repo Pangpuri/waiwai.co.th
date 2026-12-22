@@ -45,17 +45,20 @@ function sourceOf(relativePath: string): string {
 
 /* ── 1) นโยบายกลาง ─────────────────────────────────────────────────────────── */
 
-test("publish-live: หน้าแรก + บริษัท + คณะผู้บริหาร + ใบรับรอง กดเผยแพร่แล้วขึ้นเว็บ", () => {
+test("publish-live: หน้าแรก + บริษัท + คณะผู้บริหาร + ใบรับรอง + หน้าส่วนท้ายเว็บ กดเผยแพร่แล้วขึ้นเว็บ", () => {
   assert.deepEqual(
     [...PUBLISH_GOES_LIVE_PAGES],
-    ["home", "about", "executives", "certifications", "contact"],
-    "มติเจ้าของ: หน้าแรก (รอบ 240) · /about (รอบ 253) · คณะผู้บริหาร (รอบ 259) · ใบรับรองมาตรฐาน (รอบ 262 — เหลือแต่ภาพจากฐานข้อมูล)",
+    ["home", "about", "executives", "certifications", "contact", "awards", "faq", "pr"],
+    "มติเจ้าของ: หน้าแรก (รอบ 240) · /about (รอบ 253) · คณะผู้บริหาร (รอบ 259) · ใบรับรอง (รอบ 262) · หน้าส่วนท้ายเว็บ รางวัล/FAQ/PR (รอบ 428)",
   );
 
   assert.equal(publishGoesLive("home"), true);
   assert.equal(publishGoesLive("about"), true, "รอบ 253: ย้ายเนื้อหาบริษัทเข้า DB แล้ว ⇒ ต้องมีทางขึ้นเว็บ");
   assert.equal(publishGoesLive("executives"), true, "รอบ 259: ย้ายภาพผังเข้า DB แล้ว ⇒ ต้องมีทางขึ้นเว็บ");
   assert.equal(publishGoesLive("certifications"), true, "รอบ 262: ย้ายภาพใบรับรองเข้า DB แล้ว ⇒ ต้องมีทางขึ้นเว็บ");
+  assert.equal(publishGoesLive("awards"), true, "รอบ 428: หน้าส่วนท้ายเว็บแก้ได้แบบบล็อก");
+  assert.equal(publishGoesLive("faq"), true, "รอบ 428: หน้าส่วนท้ายเว็บแก้ได้แบบบล็อก");
+  assert.equal(publishGoesLive("pr"), true, "รอบ 428: หน้าส่วนท้ายเว็บแก้ได้แบบบล็อก");
   assert.equal(publishGoesLive("products"), false);
   assert.equal(publishGoesLive("careers"), false);
   assert.equal(publishGoesLive(""), false, "ค่าที่ไม่รู้จักต้องไม่ทำให้ขึ้นเว็บ (fail-closed)");

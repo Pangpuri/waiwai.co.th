@@ -71,18 +71,30 @@ test("resolveFooterHref: ลิงก์ในเว็บเติมภาษ�
 /**
  * ★ 2026-11-12 — footer มือถือยาว ~820px ⇒ ทำ "เมนูลัด" แถวเดียว
  * - ตัด privacy/cookies ที่ซ้ำกับแถวลิขสิทธิ์
- * - ตัด href ซ้ำ (FAQ กับ Contact ชี้หน้าเดียวกัน)
- * - จำกัดจำนวนเพื่อไม่ให้กลับยาวถ้าผู้ดูแลเพิ่มลิงก์
+ * - ตัด href ซ้ำ
+ * - จำกัดจำนวนเพื่อไม่ให้กลับยาวถ้าผู้ดูแลเพิ่มลิงก์ (รอบ 428: 11 ลิงก์ — มี รางวัล/FAQ/PR เพิ่ม)
  */
 test("compactFooterLinks: ตัดลิงก์ซ้ำ + เก็บลิงก์สำคัญไม่เกินเพดาน", () => {
   const view = resolveFooterView(null, "th", th, fallbackOf());
   const quick = compactFooterLinks(view);
   assert.deepEqual(
     quick.map((link) => link.href),
-    ["/th/about", "/th/about/executives", "/th/about/certifications", "/th/careers", "/th/products", "/th/recipes", "/th/news", "/th/contact"],
+    [
+      "/th/about",
+      "/th/about/executives",
+      "/th/about/certifications",
+      "/th/about/awards",
+      "/th/careers",
+      "/th/products",
+      "/th/recipes",
+      "/th/news",
+      "/th/pr",
+      "/th/contact",
+      "/th/faq",
+    ],
   );
   assert.equal(quick.some((link) => link.href === view.privacyHref), false, "privacy ซ้ำกับแถวลิขสิทธิ์");
-  assert.equal(quick.filter((link) => link.href === "/th/contact").length, 1, "FAQ กับ Contact ชี้ที่เดียวกัน → เหลืออันเดียว");
+  assert.equal(quick.filter((link) => link.href === "/th/faq").length, 1, "FAQ มีลิงก์ของตัวเอง (ไม่ซ้ำกับ Contact)");
   assert.equal(compactFooterLinks(view, 3).length, 3, "เพดานจำนวนลิงก์มีผล");
   assert.deepEqual(compactFooterLinks({ ...view, groups: [] }), [], "ไม่มีกลุ่ม = ไม่มีลิงก์");
 

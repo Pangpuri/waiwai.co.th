@@ -68,6 +68,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         /* รอบที่ 265/266 (มติเจ้าของ D26): "ประกาศรับสมัครงาน" — หลังถอดตัวสร้างหน้า careers ออกแล้ว */
         { href: "/admin/careers", label: messages.adminCareers.navLabel },
         { href: "/admin/builder/contact", label: messages.admin.navContact },
+        /* รอบ 428: หน้า "ส่วนท้ายเว็บ" (รางวัล · FAQ · ประชาสัมพันธ์) — แก้ได้แบบบล็อก */
+        { href: "/admin/builder/awards", label: messages.admin.navAwards },
+        { href: "/admin/builder/faq", label: messages.admin.navFaq },
+        { href: "/admin/builder/pr", label: messages.admin.navPr },
       ],
     },
     {
@@ -157,6 +161,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                   "/admin/news": messages.admin.tipNews,
                   "/admin/careers": messages.admin.tipCareers,
                   "/admin/builder/contact": messages.admin.tipContact,
+                  "/admin/builder/awards": messages.admin.tipAwards,
+                  "/admin/builder/faq": messages.admin.tipFaq,
+                  "/admin/builder/pr": messages.admin.tipPr,
                   "/admin/media": messages.admin.tipMedia,
                   "/admin/inbox": messages.admin.tipInbox,
                   "/admin/preview-links": messages.admin.tipPreviewLinks,

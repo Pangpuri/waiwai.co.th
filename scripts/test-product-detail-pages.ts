@@ -84,8 +84,8 @@ test("product-detail: ทุก id มีพาธใน PAGE_PATHS และพ
     assert.equal(hasBlockTemplate(pageId), true, `${pageId}: ต้องมีเทมเพลต`);
   }
 
-  /* ทะเบียนเทมเพลตรวม = หน้าเมนู 5 + หน้า detail ทั้งหมด (รอบ 269: ตัด products/recipes/news ออกด้วย) */
-  assert.equal(BLOCK_TEMPLATE_PAGE_IDS.length, 5 + CATALOG_ITEMS.length);
+  /* ทะเบียนเทมเพลตรวม = หน้าเมนู 5 + หน้า detail ทั้งหมด + หน้าส่วนท้ายเว็บ 3 (รอบ 428) */
+  assert.equal(BLOCK_TEMPLATE_PAGE_IDS.length, 5 + CATALOG_ITEMS.length + 3);
 });
 
 /* ── 2) เทมเพลตต่อหมวด ────────────────────────────────────────────────────── */

@@ -57,7 +57,8 @@
     "about:media": "node --import ./scripts/alias-hook.mjs --env-file-if-exists=.env.local scripts/import-about-media.ts",
     "check:target": "node --import ./scripts/alias-hook.mjs --env-file-if-exists=.env.local scripts/check-target.ts",
     "probe:routes": "node --import ./scripts/alias-hook.mjs --env-file-if-exists=.env.local scripts/probe-routes.ts",
-    "pages:publish": "node --import ./scripts/alias-hook.mjs --env-file-if-exists=.env.local scripts/publish-pages.ts"
+    "pages:publish": "node --import ./scripts/alias-hook.mjs --env-file-if-exists=.env.local scripts/publish-pages.ts",
+    "footer:links": "node --import ./scripts/alias-hook.mjs --env-file-if-exists=.env.local scripts/update-footer-links.ts"
   },
   "dependencies": {
     "exceljs": "4.4.0",

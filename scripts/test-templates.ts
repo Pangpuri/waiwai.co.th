@@ -72,7 +72,7 @@ test("templates: หน้าที่ถูกถอดออกจากทะ
   );
 });
 
-test("templates: ทะเบียนครบ 5 หน้าเมนู + 6 หน้ารายละเอียดหมวด และทุกตัวสร้างเอกสารที่ใช้ได้จริง (รอบ 269: ถอด products/recipes/news)", () => {
+test("templates: ทะเบียนครบ 5 หน้าเมนู + 6 หน้ารายละเอียดหมวด + 3 หน้าส่วนท้ายเว็บ และทุกตัวสร้างเอกสารที่ใช้ได้จริง", () => {
   assert.deepEqual(
     [...BLOCK_TEMPLATE_PAGE_IDS],
     [
@@ -88,6 +88,10 @@ test("templates: ทะเบียนครบ 5 หน้าเมนู + 6 �
       "product-quick-zabb",
       "product-noodie",
       "product-rod-ded",
+      /* หน้า "ส่วนท้ายเว็บ" (รอบ 428) — รางวัล · FAQ · ประชาสัมพันธ์ */
+      "awards",
+      "faq",
+      "pr",
     ],
   );
 
@@ -320,6 +324,13 @@ test("templates: ทุกหน้าที่มีเทมเพลตต้
     certifications: "app/[lang]/about/certifications/page.tsx",
     executives: "app/[lang]/about/executives/page.tsx",
   };
+  /* หน้า "ส่วนท้ายเว็บ" (รอบ 428) — ใช้ตัวเรนเดอร์กลาง `FooterBlockPage` */
+  const footerRouteFiles: Readonly<Record<string, string>> = {
+    awards: "app/[lang]/about/awards/page.tsx",
+    faq: "app/[lang]/faq/page.tsx",
+    pr: "app/[lang]/pr/page.tsx",
+  };
+  const footerSharedSource = sourceOf("features/footer-pages/ui/footer-block-page.tsx");
   const productDetailRoute = "app/[lang]/products/[slug]/page.tsx";
   const productDetailSource = sourceOf(productDetailRoute);
 
@@ -327,19 +338,31 @@ test("templates: ทุกหน้าที่มีเทมเพลตต้
     assert.ok(PAGE_PATHS[page] !== undefined, `${page}: ต้องมี path ในเว็บ`);
 
     const detailPage = isProductDetailPageId(page);
-    const source = detailPage ? productDetailSource : sourceOf(menuRouteFiles[page] ?? "");
+    const footerPage = footerRouteFiles[page] !== undefined;
+    const source = detailPage
+      ? productDetailSource
+      : footerPage
+        ? sourceOf(footerRouteFiles[page] ?? "")
+        : sourceOf(menuRouteFiles[page] ?? "");
 
-    assert.ok(
-      detailPage
-        ? source.includes("loadLiveBlockDocument(productDetailPageId(")
-        : source.includes(`loadLiveBlockDocument("${page}")`),
-      `${page}: ต้องโหลดเอกสารที่เผยแพร่`,
-    );
-    assert.ok(
-      source.includes("<BlockDocumentView") || (page === "home" && source.includes("<HomeBlockPage")),
-      `${page}: ต้องใช้ตัวเรนเดอร์ตัวเดียวกับหน้าแรก`,
-    );
-    assert.ok(source.includes("return ("), `${page}: ต้องมีเลย์เอาต์เดิมเป็นทางถอย`);
+    if (footerPage) {
+      assert.ok(source.includes("<FooterBlockPage"), `${page}: ต้องใช้ตัวเรนเดอร์กลาง FooterBlockPage`);
+      assert.ok(footerSharedSource.includes("loadLiveBlockDocument(pageId)"), `${page}: ต้องโหลดเอกสารที่เผยแพร่`);
+      assert.ok(footerSharedSource.includes("<BlockDocumentView"), `${page}: ต้องใช้ตัวเรนเดอร์บล็อก`);
+      assert.ok(footerSharedSource.includes("return ("), `${page}: ต้องมีเลย์เอาต์เทมเพลตเป็นทางถอย`);
+    } else {
+      assert.ok(
+        detailPage
+          ? source.includes("loadLiveBlockDocument(productDetailPageId(")
+          : source.includes(`loadLiveBlockDocument("${page}")`),
+        `${page}: ต้องโหลดเอกสารที่เผยแพร่`,
+      );
+      assert.ok(
+        source.includes("<BlockDocumentView") || (page === "home" && source.includes("<HomeBlockPage")),
+        `${page}: ต้องใช้ตัวเรนเดอร์ตัวเดียวกับหน้าแรก`,
+      );
+      assert.ok(source.includes("return ("), `${page}: ต้องมีเลย์เอาต์เดิมเป็นทางถอย`);
+    }
 
     /*
       สถานะ "หน้านี้ขึ้นเว็บหรือยัง" ยังต้องอ่านจากฝั่งเซิร์ฟเวอร์ของหน้าจอสร้าง
@@ -350,12 +373,14 @@ test("templates: ทุกหน้าที่มีเทมเพลตต้
     assert.ok(builder.includes("publishGoesLive(page)"), "หน้าจอสร้างต้องอ่านนโยบายกลางว่าหน้านี้กดเผยแพร่แล้วขึ้นเว็บไหม");
   }
 
-  /* ทะเบียนกับไฟล์ route ของหน้าเมนูต้องตรงกันเป๊ะ — ลืมเพิ่มหน้า = เทสต์แดงทันที */
-  const menuPages = BLOCK_TEMPLATE_PAGE_IDS.filter((page) => !isProductDetailPageId(page));
+  /* ทะเบียนกับไฟล์ route ของหน้าเมนู/ส่วนท้ายเว็บต้องตรงกันเป๊ะ — ลืมเพิ่มหน้า = เทสต์แดงทันที */
+  const menuPages = BLOCK_TEMPLATE_PAGE_IDS.filter((page) => !isProductDetailPageId(page) && footerRouteFiles[page] === undefined);
   assert.equal(Object.keys(menuRouteFiles).length, menuPages.length, "หน้าเมนูต้องมีไฟล์ route ครบทุกหน้า");
   for (const page of menuPages) {
     assert.ok(menuRouteFiles[page] !== undefined, `${page}: ต้องประกาศไฟล์ route ในเทสต์นี้ด้วย`);
   }
+  const footerPages = BLOCK_TEMPLATE_PAGE_IDS.filter((page) => footerRouteFiles[page] !== undefined);
+  assert.equal(footerPages.length, Object.keys(footerRouteFiles).length, "หน้าส่วนท้ายเว็บต้องมีไฟล์ route ครบทุกหน้า");
 
   /* หน้ารายละเอียดหมวด: ทุก id ต้องมี path จริงตรงกับ slug ของตัวเอง */
   const detailPages = BLOCK_TEMPLATE_PAGE_IDS.filter(isProductDetailPageId);

@@ -347,3 +347,60 @@ export function validateFooterConfig(config: FooterConfig): readonly FooterIssue
 export function footerErrorsOf(issues: readonly FooterIssue[]): readonly FooterIssue[] {
   return issues.filter((entry) => entry.severity === "error");
 }
+
+export type FooterPageLinkLabels = {
+  readonly awards: LocalizedValue;
+  readonly faq: LocalizedValue;
+  readonly pr: LocalizedValue;
+};
+
+/**
+ * เติมลิงก์หน้า "ส่วนท้ายเว็บ" (รางวัล · FAQ · ประชาสัมพันธ์) ให้กับ footer ที่บันทึกไว้แล้ว (รอบ 428)
+ * - idempotent: มี href อยู่แล้ว = ไม่เพิ่มซ้ำ
+ * - FAQ เดิมที่เคยชี้ `/contact` (ชื่อ support-faq) → เปลี่ยนเป็น `/faq`
+ * - ใช้ตอนอัปเกรดค่าที่บันทึกใน DB (production มี chrome-footer ของตัวเอง) และเทสต์ได้
+ */
+export function ensureFooterPageLinks(config: FooterConfig, labels: FooterPageLinkLabels): FooterConfig {
+  const groups = config.groups.map((group) => {
+    if (group.id === "company") {
+      if (group.links.some((link) => link.href === "/about/awards")) return group;
+      return {
+        ...group,
+        links: [
+          ...group.links,
+          { id: "company-awards", label: labels.awards, href: "/about/awards", icon: "none" as const },
+        ],
+      };
+    }
+
+    if (group.id === "products") {
+      if (group.links.some((link) => link.href === "/pr")) return group;
+      return {
+        ...group,
+        links: [...group.links, { id: "products-pr", label: labels.pr, href: "/pr", icon: "none" as const }],
+      };
+    }
+
+    if (group.id === "support") {
+      const links = [...group.links];
+      if (links.some((link) => link.href === "/faq")) return group;
+      const legacyIndex = links.findIndex(
+        (link) => link.id === "support-faq" || (link.href === "/contact" && /faq/i.test(link.id)),
+      );
+      if (legacyIndex >= 0) {
+        links[legacyIndex] = { id: "support-faq", label: labels.faq, href: "/faq", icon: "none" as const };
+        return { ...group, links };
+      }
+
+      const faqLink: FooterLink = { id: "support-faq", label: labels.faq, href: "/faq", icon: "none" };
+      const privacyIndex = links.findIndex((link) => link.href === "/privacy" || link.href === "/cookie-policy");
+      if (privacyIndex >= 0) links.splice(privacyIndex, 0, faqLink);
+      else links.push(faqLink);
+      return { ...group, links };
+    }
+
+    return group;
+  });
+
+  return { ...config, groups };
+}

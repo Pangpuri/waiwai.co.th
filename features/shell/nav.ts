@@ -180,6 +180,8 @@ export const FOOTER_COLUMNS: readonly FooterColumnDefinition[] = [
       { labelKey: "about", path: "/about" },
       { labelKey: "executives", path: "/about/executives" },
       { labelKey: "certifications", path: "/about/certifications" },
+      /* รอบ 428: หน้า "ส่วนท้ายเว็บ" — รางวัล · FAQ · ประชาสัมพันธ์ */
+      { labelKey: "awards", path: "/about/awards" },
       { labelKey: "careers", path: "/careers" },
     ],
   },
@@ -190,6 +192,7 @@ export const FOOTER_COLUMNS: readonly FooterColumnDefinition[] = [
       { labelKey: "allProducts", path: "/products" },
       { labelKey: "recipes", path: "/recipes" },
       { labelKey: "news", path: "/news" },
+      { labelKey: "pr", path: "/pr" },
     ],
   },
   {
@@ -197,7 +200,7 @@ export const FOOTER_COLUMNS: readonly FooterColumnDefinition[] = [
     titleKey: "supportColumn",
     links: [
       { labelKey: "contact", path: "/contact" },
-      { labelKey: "faq", path: "/contact" },
+      { labelKey: "faq", path: "/faq" },
       { labelKey: "privacy", path: "/privacy" },
     ],
   },

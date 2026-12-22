@@ -2,10 +2,12 @@ import { buildCertificationsTemplate } from "@/lib/blocks/certifications-templat
 /* รอบที่ 267: หน้า /contact ใช้ "เอกสารตั้งต้น" ตัวเดียวกับที่ตัวนำเข้าเขียนลงฐานข้อมูล */
 import { buildContactDocument } from "@/lib/contact/document";
 import { buildExecutivesTemplate } from "@/lib/blocks/executives-template";
+import { buildAwardsTemplate, buildFaqTemplate, buildPrTemplate } from "@/lib/blocks/footer-pages-template";
 import { buildHomeTemplate } from "@/lib/blocks/home-template";
 import { PRODUCT_DETAIL_PAGE_IDS, productDetailCategoryIdOfPageId } from "@/lib/blocks/product-detail";
 import { buildProductDetailDocument, type ProductDetailCategoryValues } from "@/lib/products/detail-document";
 import type { BlockDocument } from "@/lib/blocks/types";
+import { FOOTER_PAGE_IDS, type FooterPageId } from "@/lib/pages/footer-pages";
 
 /**
  * ทะเบียนเทมเพลตบล็อกของแต่ละหน้า (S2) — **แหล่งความจริงเดียว**
@@ -48,12 +50,15 @@ const MENU_TEMPLATE_PAGE_IDS = [
  * ⚠️ ลำดับมีเทสต์บังคับ: หน้าเมนูก่อน แล้วต่อด้วยหน้า detail ตามลำดับหมวด
  * ⚠️ `PAGE_PATHS` ต้องมีครบทุก id ในนี้ (มีเทสต์) — ไม่งั้นปุ่ม "เปิดหน้าเว็บ" จะพาไปหน้าแรกแทน
  */
-export const BLOCK_TEMPLATE_PAGE_IDS = [...MENU_TEMPLATE_PAGE_IDS, ...PRODUCT_DETAIL_PAGE_IDS] as const;
+export const BLOCK_TEMPLATE_PAGE_IDS = [...MENU_TEMPLATE_PAGE_IDS, ...PRODUCT_DETAIL_PAGE_IDS, ...FOOTER_PAGE_IDS] as const;
 
 export type BlockTemplatePageId = (typeof BLOCK_TEMPLATE_PAGE_IDS)[number];
 
 /** หน้าเมนูที่มีเทมเพลต (คีย์ของตารางเทมเพลต) */
 export type MenuTemplatePageId = (typeof MENU_TEMPLATE_PAGE_IDS)[number];
+/** หน้า "ส่วนท้ายเว็บ" ที่มีเทมเพลต (รอบ 428) */
+export type FooterTemplatePageId = FooterPageId;
+export type TemplateRegistryPageId = MenuTemplatePageId | FooterTemplatePageId;
 
 /**
  * ตัวเลือกตอนสร้างเทมเพลต (รอบที่ 253) — หน้าที่ใช้ **ภาพจริงจากคลังภาพ** ต้องรู้พาธ `/media/<id>`
@@ -73,6 +78,22 @@ export type TemplateBuildOptions = {
 };
 
 type TemplateBuilder = (options?: TemplateBuildOptions) => BlockDocument | null;
+
+const FOOTER_TEMPLATE_BUILDERS: Readonly<Record<FooterTemplatePageId, TemplateBuilder | null>> = {
+  awards: buildAwardsTemplate,
+  faq: buildFaqTemplate,
+  pr: buildPrTemplate,
+};
+
+function builderOfTemplatePage(page: string): TemplateBuilder | null | undefined {
+  if ((MENU_TEMPLATE_PAGE_IDS as readonly string[]).includes(page)) {
+    return MENU_TEMPLATE_BUILDERS[page as MenuTemplatePageId];
+  }
+  if ((FOOTER_PAGE_IDS as readonly string[]).includes(page)) {
+    return FOOTER_TEMPLATE_BUILDERS[page as FooterTemplatePageId];
+  }
+  return undefined;
+}
 
 const MENU_TEMPLATE_BUILDERS: Readonly<Record<MenuTemplatePageId, TemplateBuilder | null>> = {
   home: buildHomeTemplate,
@@ -136,6 +157,7 @@ export function isBlockBuilderPage(page: string): boolean {
 export const TEMPLATED_PAGE_IDS: readonly string[] = [
   ...MENU_TEMPLATE_PAGE_IDS.filter((page) => MENU_TEMPLATE_BUILDERS[page] !== null),
   ...PRODUCT_DETAIL_PAGE_IDS,
+  ...FOOTER_PAGE_IDS,
 ];
 
 /**
@@ -157,7 +179,7 @@ export const BLOCK_COVERAGE_PART_IDS = [
 
 export type BlockCoveragePartId = (typeof BLOCK_COVERAGE_PART_IDS)[number];
 
-const COVERAGE: Readonly<Record<MenuTemplatePageId, readonly BlockCoveragePartId[]>> = {
+const COVERAGE: Readonly<Record<TemplateRegistryPageId, readonly BlockCoveragePartId[]>> = {
   /*
     หน้าแรก (รอบที่ 224 · คิวข้อ 5 — **ครบตามหน้าเว็บจริงแล้ว**)
     ครอบคลุม: หัวข้อ/คำโปรยจดหมายข่าว + ฟอร์มจริง · หมวดสินค้า+สินค้าแนะนำ (ไดนามิก) ·
@@ -182,6 +204,10 @@ const COVERAGE: Readonly<Record<MenuTemplatePageId, readonly BlockCoveragePartId
        ถ้าอนาคตต้องการรายชื่อเป็นข้อความ ต้องได้รายชื่อที่ยืนยันแล้วจากเจ้าของก่อน (บล็อก `rosterText` พร้อมใช้)
   */
   executives: [],
+  /* รอบ 428: หน้า "ส่วนท้ายเว็บ" — เนื้อหาทั้งหมดเป็นบล็อก (ครอบคลุมครบ) */
+  awards: [],
+  faq: [],
+  pr: [],
 };
 
 /**
@@ -208,8 +234,8 @@ export function isImportedContentPage(page: string): boolean {
 export function hasBlockTemplate(page: string): boolean {
   if (isImportedContentPage(page)) return false;
   if (productDetailCategoryIdOfPageId(page) !== null) return true;
-  if (!(MENU_TEMPLATE_PAGE_IDS as readonly string[]).includes(page)) return false;
-  return MENU_TEMPLATE_BUILDERS[page as MenuTemplatePageId] !== null;
+  const builder = builderOfTemplatePage(page);
+  return builder !== undefined && builder !== null;
 }
 
 /**
@@ -219,8 +245,8 @@ export function hasBlockTemplate(page: string): boolean {
 export function buildBlockTemplate(page: string, options?: TemplateBuildOptions): BlockDocument | null {
   if (!hasBlockTemplate(page)) return null;
   if (productDetailCategoryIdOfPageId(page) !== null) return buildProductDetailTemplate(page, options);
-  const builder = MENU_TEMPLATE_BUILDERS[page as MenuTemplatePageId];
-  return builder === null ? null : builder(options);
+  const builder = builderOfTemplatePage(page);
+  return builder === undefined || builder === null ? null : builder(options);
 }
 
 /**
@@ -230,7 +256,7 @@ export function buildBlockTemplate(page: string, options?: TemplateBuildOptions)
 export function blockCoverageGaps(page: string): readonly BlockCoveragePartId[] {
   if (productDetailCategoryIdOfPageId(page) !== null) return [];
   if (!hasBlockTemplate(page)) return [];
-  return COVERAGE[page as MenuTemplatePageId];
+  return COVERAGE[page as TemplateRegistryPageId] ?? [];
 }
 
 /**

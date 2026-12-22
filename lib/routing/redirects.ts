@@ -34,8 +34,7 @@ export const SUPPORTED_LANGS = ["th", "en"] as const;
  *
  * 1. `/where-to-buy` — **ลบหน้า** ตามคำสั่งเจ้าของ (รอบที่ 112: "สินค้าขายตามร้านทั่วไปอยู่แล้ว")
  *    · ปุ่ม/ส่วน "ที่ซื้อสินค้าออนไลน์" ยังอยู่บนหน้าแรกที่ `id="where-to-buy"` ⇒ 301 ไปที่ส่วนนั้น
- * 2. `/about/awards` — หน้ารางวัล **ยังไม่มีเนื้อหา** (ค้างใน § 9) ⇒ 301 ไป `/about` แทนการปล่อย 404
- * 3. หมวดสินค้า 4 พาธที่ **เคยลิงก์ผิด** (รอบที่ 108 พบว่าหน้าแรกฝัง slug เอง)
+ * 2. หมวดสินค้า 4 พาธที่ **เคยลิงก์ผิด** (รอบที่ 108 พบว่าหน้าแรกฝัง slug เอง)
  *    `packet-noodles` · `cup-noodles` · `ready-to-cook` · `seasoning` ⇒ 301 ไปหน้าหมวดสินค้า
  * 4. หน้าเว็บเดิมของ waiwai.co.th (CMS เก่า): `/th/pages/<id>-<slug>` → หน้าหมวดสินค้าใหม่
  *    (6 หมวดที่ map source_id ได้จาก `scripts/import-products.ts`) เช่น
@@ -120,11 +119,7 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
     to: "/#where-to-buy",
     reason: "ลบหน้าตามคำสั่งเจ้าของ (รอบที่ 112) — เนื้อหายังอยู่บนหน้าแรกที่ id=where-to-buy",
   },
-  {
-    from: "/about/awards",
-    to: "/about",
-    reason: "หน้ารางวัลยังไม่มีเนื้อหา (หนี้ § 9) — อย่าปล่อย 404",
-  },
+  /* รอบ 428: `/about/awards` มีหน้าจริงแล้ว (ลิงก์จาก footer) ⇒ ไม่มี redirect ที่นี่อีก */
   { from: "/products/packet-noodles", to: "/products", reason: "slug เก่าที่เคยลิงก์ผิด (รอบที่ 108)" },
   { from: "/products/cup-noodles", to: "/products", reason: "slug เก่าที่เคยลิงก์ผิด (รอบที่ 108)" },
   { from: "/products/ready-to-cook", to: "/products", reason: "slug เก่าที่เคยลิงก์ผิด (รอบที่ 108)" },

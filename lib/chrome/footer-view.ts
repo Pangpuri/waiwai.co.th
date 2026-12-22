@@ -212,13 +212,13 @@ export function resolveFooterView(
  * ทำไมต้องมี: footer มือถือยาว ~820px — เมนู 3 คอลัมน์กินพื้นที่มาก และลิงก์ส่วนใหญ่ซ้ำกับ header
  * ⇒ รวบเป็นลิงก์แถวเดียวแบบ wrap โดย
  * - ตัด `privacy`/`cookies` ที่ซ้ำกับแถวลิขสิทธิ์ด้านล่างอยู่แล้ว
- * - ตัดลิงก์ที่ href ซ้ำกัน (เช่น FAQ กับ Contact ที่ชี้หน้าเดียวกัน)
- * - จำกัดจำนวน (ค่าเริ่มต้น 8) เพื่อไม่ให้กลับยาวอีกถ้าผู้ดูแลเพิ่มลิงก์ในอนาคต
+ * - ตัดลิงก์ที่ href ซ้ำกัน
+ * - จำกัดจำนวน (ค่าเริ่มต้น 11 — เพิ่มจาก 8 รอบ 428 เพราะมีหน้า รางวัล/FAQ/PR เพิ่ม)
  *
  * ⚠️ ตรรกะล้วน (ไม่แตะ DOM) ⇒ เทสต์ได้ · ลิงก์จริงยังคงอยู่ใน `groups` สำหรับจอใหญ่/SEO
  */
-export function compactFooterLinks(view: FooterView, limit = 8): readonly FooterViewLink[] {
-  const max = Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 8;
+export function compactFooterLinks(view: FooterView, limit = 11): readonly FooterViewLink[] {
+  const max = Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 11;
   const seen = new Set<string>();
   const links: FooterViewLink[] = [];
 

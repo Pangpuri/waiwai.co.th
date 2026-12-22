@@ -5,6 +5,7 @@ import { productsPage } from "./areas/en/catalog.ts";
 import { newsPage, recipesPage } from "./areas/en/contentPages.ts";
 import { careersPage } from "./areas/en/careers.ts";
 import { contactPage } from "./areas/en/contact.ts";
+import { footerPages } from "./areas/en/footerPages.ts";
 import { blocks } from "./areas/en/blocks.ts";
 import { admin } from "./areas/en/admin.ts";
 import { adminMedia } from "./areas/en/adminMedia.ts";
@@ -85,6 +86,7 @@ export const en: Messages = {
   maintenancePage,
   previewLinkPage,
   pendingPages,
+  footerPages,
   blocks,
   /* Admin sub-area that is its own screen — lives at the root (not inside the `admin` bag) */
   /* ประกาศรับสมัครงานของหน้า /careers (มติ D26 · รอบที่ 265) */

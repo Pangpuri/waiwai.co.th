@@ -33,7 +33,17 @@ import { isProductDetailPageLike } from "@/lib/blocks/product-detail";
  * ⚠️ **certifications (รอบที่ 262 · มติ 2026-10-10):** เจ้าของสั่งให้หน้า "ใบรับรองมาตรฐาน"
  *    เหลือแต่ภาพจากฐานข้อมูล ⇒ ต้องแก้/เพิ่มภาพจากหลังบ้านแล้วเห็นผลบนเว็บได้
  */
-export const PUBLISH_GOES_LIVE_PAGES = ["home", "about", "executives", "certifications", "contact"] as const;
+export const PUBLISH_GOES_LIVE_PAGES = [
+  "home",
+  "about",
+  "executives",
+  "certifications",
+  "contact",
+  /* รอบ 428: หน้า "ส่วนท้ายเว็บ" ที่แก้ได้จากตัวสร้างหน้าเว็บ — กดเผยแพร่แล้วขึ้นเว็บทันที */
+  "awards",
+  "faq",
+  "pr",
+] as const;
 
 /** หน้านี้กดเผยแพร่แล้วหน้าเว็บจะเปลี่ยนทันทีหรือไม่ */
 export function publishGoesLive(page: string): boolean {
