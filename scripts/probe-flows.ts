@@ -572,7 +572,8 @@ async function runContactFormFlow(deps: FlowDeps): Promise<FlowOutcome> {
     const before = await countRows("form_submission", "email = $1", [email]);
 
     const posted = await postForm(`${deps.baseUrl}/th/contact`, form, null, {
-      topic: "สอบถามสินค้า",
+      /* topic ต้องเป็น id จริงจาก dropdown (ไม่ใช่ข้อความไทย) — ไม่งั้น mail routing หาไม่เจอ */
+      topic: firstOptionValueOf(form, "topic"),
       name: "ทดสอบอัตโนมัติ (probe)",
       email,
       subject: stamp,
