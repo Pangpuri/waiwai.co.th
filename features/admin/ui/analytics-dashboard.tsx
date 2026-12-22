@@ -1,17 +1,37 @@
 import Link from "next/link";
 
 import { SITE } from "@/lib/site";
-import { chartBucketsOf, sumClicks, type AnalyticsMetric, type AnalyticsReport, type ClickEventType, type DailyMetric } from "@/lib/analytics/model";
+import {
+  chartBucketsOf,
+  chartTickIndexes,
+  sumClicks,
+  type AnalyticsMetric,
+  type AnalyticsReport,
+  type ClickEventType,
+  type DailyMetric,
+} from "@/lib/analytics/model";
 import type { adminAnalytics as thAdminAnalytics } from "@/lib/i18n/messages/areas/th/adminAnalytics";
 
 type AnalyticsStrings = typeof thAdminAnalytics;
 type Marketplace = (typeof SITE.marketplaces)[number];
 
 function dayLabel(day: string, period: AnalyticsReport["period"]): string {
-  const date = new Date(`${day}-01T12:00:00+07:00`);
+  const monthDate = new Date(`${day}-01T12:00:00+07:00`);
   const exactDate = new Date(`${day}T12:00:00+07:00`);
-  return new Intl.DateTimeFormat("th-TH", period === "year" ? { month: "short" } : { day: "numeric", month: "short" })
-    .format(period === "year" ? date : exactDate);
+  if (period === "year") {
+    return new Intl.DateTimeFormat("th-TH", { month: "short" }).format(monthDate);
+  }
+  if (period === "month") {
+    /* Up to 31 bars: day number only keeps ticks compact on narrow screens. */
+    return new Intl.DateTimeFormat("th-TH", { day: "numeric" }).format(exactDate);
+  }
+  return new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short" }).format(exactDate);
+}
+
+function fullDayLabel(day: string): string {
+  return new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" }).format(
+    new Date(`${day}T12:00:00+07:00`),
+  );
 }
 
 function aggregateMetrics(metrics: readonly AnalyticsMetric[]): readonly AnalyticsMetric[] {
@@ -54,38 +74,73 @@ function TrendChart({
   title,
   metric,
   noData,
+  strings,
 }: {
   readonly daily: readonly DailyMetric[];
   readonly period: AnalyticsReport["period"];
   readonly title: string;
   readonly metric: "clicks" | "pageViews";
   readonly noData: string;
+  readonly strings: AnalyticsStrings;
 }) {
   const buckets = chartBucketsOf(daily, period);
   const maxValue = Math.max(1, ...buckets.map((bucket) => bucket[metric]));
   const total = buckets.reduce((sum, bucket) => sum + bucket[metric], 0);
+  const peak = buckets.reduce<DailyMetric | null>(
+    (best, bucket) => (best === null || bucket[metric] > best[metric] ? bucket : best),
+    null,
+  );
+  const peakValue = peak === null ? 0 : peak[metric];
+  const showBarValues = buckets.length <= 7;
+  const tickIndexes = new Set(
+    buckets.length <= 12 ? buckets.map((_bucket, index) => index) : chartTickIndexes(buckets.length, 8),
+  );
+  const totalText = strings.chartTotal.replace("{value}", total.toLocaleString("th-TH"));
+  const peakText =
+    peak === null || peakValue === 0
+      ? null
+      : strings.chartPeak
+          .replace("{value}", peakValue.toLocaleString("th-TH"))
+          .replace("{date}", dayLabel(peak.day, period));
 
   return (
-    <div className="border-line flex flex-col gap-3 border-t pt-4">
-      <h3 className="text-fg text-sm font-semibold">{title}</h3>
+    <div className="border-line flex min-w-0 flex-col gap-2 border-t pt-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="text-fg text-sm font-semibold">{title}</h3>
+        {total > 0 ? (
+          <p className="text-fg-muted text-[11px]">
+            {totalText}
+            {peakText === null ? null : ` · ${peakText}`}
+          </p>
+        ) : null}
+      </div>
       {total === 0 ? (
         <p className="text-fg-muted text-sm">{noData}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <ol aria-label={title} className="flex h-44 min-w-full items-end gap-1">
-            {buckets.map((bucket) => {
-              const value = bucket[metric];
-              const height = value === 0 ? 0 : Math.max(3, (value / maxValue) * 100);
-              return (
-                <li key={bucket.day} className="flex h-full min-w-4 flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-fg-muted text-[10px]">{value === 0 ? "" : value.toLocaleString("th-TH")}</span>
+        <ol aria-label={title} className="flex w-full items-stretch gap-px px-2 sm:gap-1">
+          {buckets.map((bucket, index) => {
+            const value = bucket[metric];
+            const height = value === 0 ? 0 : Math.max(3, (value / maxValue) * 100);
+            const pointText = strings.chartPoint
+              .replace("{date}", fullDayLabel(bucket.day))
+              .replace("{value}", value.toLocaleString("th-TH"));
+            const showLabel = tickIndexes.has(index);
+            return (
+              <li key={bucket.day} title={pointText} className="flex min-w-0 flex-1 flex-col items-center">
+                <span className="sr-only">{pointText}</span>
+                <span aria-hidden="true" className="text-fg-muted flex h-4 items-end text-[10px] leading-none">
+                  {showBarValues && value > 0 ? value.toLocaleString("th-TH") : ""}
+                </span>
+                <div aria-hidden="true" className="flex h-28 w-full items-end justify-center sm:h-32">
                   <div className="bg-brand-red w-full max-w-8 rounded-t-sm" style={{ height: `${height}%` }} />
-                  <span className="text-fg-muted whitespace-nowrap text-[10px]">{dayLabel(bucket.day, period)}</span>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+                </div>
+                <span aria-hidden="true" className="text-fg-muted flex h-5 items-center whitespace-nowrap text-[10px] leading-none">
+                  {showLabel ? dayLabel(bucket.day, period) : ""}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
       )}
     </div>
   );
@@ -102,7 +157,7 @@ export function AnalyticsDashboard({
 }) {
   if (report === null) {
     return (
-      <section className="border-line bg-surface flex flex-col gap-3 rounded-2xl border p-5 sm:p-6">
+      <section className="border-line bg-surface flex min-w-0 flex-col gap-3 rounded-2xl border p-4 sm:p-6">
         <h2 className="text-fg text-lg font-semibold">{strings.title}</h2>
         <p className="text-fg-muted text-sm">{strings.databaseMissing}</p>
       </section>
@@ -143,30 +198,32 @@ export function AnalyticsDashboard({
   const rows = [...marketRows, ...otherRows].sort((left, right) => right.clicks - left.clicks || left.label.localeCompare(right.label));
 
   return (
-    <section className="border-line bg-surface flex flex-col gap-4 rounded-2xl border p-5 sm:p-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
+    <section className="border-line bg-surface flex min-w-0 flex-col gap-4 rounded-2xl border p-4 sm:p-6">
+      <header className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
           <h2 className="text-fg text-lg font-semibold">{strings.title}</h2>
-          <p className="text-fg-muted text-xs">{strings.range.replace("{from}", report.from).replace("{through}", report.through)}</p>
+          <p className="text-fg-muted text-xs break-words">
+            {strings.range.replace("{from}", report.from).replace("{through}", report.through)}
+          </p>
         </div>
         <Link
           href={exportHref}
-          className="border-line text-fg hover:bg-surface-raised focus-visible:ring-ring rounded-xl border px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
+          className="border-line text-fg hover:bg-surface-raised focus-visible:ring-ring shrink-0 rounded-xl border px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
         >
           {strings.export}
         </Link>
       </header>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <form action="/admin" method="get" className="flex flex-wrap items-end gap-2">
-          <label htmlFor="analytics-period" className="text-fg-muted text-xs font-semibold">
+      <div className="flex min-w-0 flex-wrap items-end gap-3">
+        <form action="/admin" method="get" className="flex w-full min-w-0 flex-wrap items-end gap-2 sm:w-auto">
+          <label htmlFor="analytics-period" className="text-fg-muted w-full text-xs font-semibold sm:w-auto">
             {strings.periodLabel}
           </label>
           <select
             id="analytics-period"
             name="analyticsPeriod"
             defaultValue={report.period}
-            className="border-line-strong bg-surface text-fg focus-visible:ring-ring rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
+            className="border-line-strong bg-surface text-fg focus-visible:ring-ring min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none sm:flex-none"
           >
             <option value="week">{strings.periodWeek}</option>
             <option value="month">{strings.periodMonth}</option>
@@ -174,7 +231,7 @@ export function AnalyticsDashboard({
           </select>
           <button
             type="submit"
-            className="bg-brand-red text-on-brand focus-visible:ring-ring rounded-lg px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
+            className="bg-brand-red text-on-brand focus-visible:ring-ring shrink-0 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
           >
             {strings.applyPeriod}
           </button>
@@ -187,36 +244,40 @@ export function AnalyticsDashboard({
         </p>
       ) : null}
 
-      <p className="text-fg-muted text-xs">{strings.metricMeaning}</p>
+      <p className="text-fg-muted min-w-0 text-xs break-words">{strings.metricMeaning}</p>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {(["site_view", "store_click", "news_click", "recipe_click", "careers_view", "career_apply"] as const).map((type) => (
-          <article key={type} className="border-line bg-surface-raised rounded-xl border p-3">
-            <h3 className="text-fg-muted text-xs font-semibold">{eventLabel(type, strings)}</h3>
-            <p className="text-fg mt-1 text-xl font-bold">{summaryFor(type, metrics).toLocaleString("th-TH")}</p>
+          <article key={type} className="border-line bg-surface-raised min-w-0 rounded-xl border p-3">
+            <h3 className="text-fg-muted text-[11px] leading-tight font-semibold sm:text-xs">{eventLabel(type, strings)}</h3>
+            <p className="text-fg mt-1 text-lg font-bold sm:text-xl">{summaryFor(type, metrics).toLocaleString("th-TH")}</p>
           </article>
         ))}
       </div>
 
-      <div className="border-line flex flex-col gap-3 border-t pt-4">
+      <div className="border-line flex min-w-0 flex-col gap-3 border-t pt-4">
         <h3 className="text-fg text-sm font-semibold">{strings.platformTotals}</h3>
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {platforms.map((platform) => (
-            <li key={platform} className="border-line bg-surface-raised flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
-              <span className="text-fg">{strings.platformLabels[platform]}</span>
-              <span className="text-fg font-semibold">{(platformTotals.get(platform) ?? 0).toLocaleString("th-TH")}</span>
+            <li
+              key={platform}
+              className="border-line bg-surface-raised flex min-w-0 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs sm:text-sm"
+            >
+              <span className="text-fg min-w-0 break-words">{strings.platformLabels[platform]}</span>
+              <span className="text-fg shrink-0 font-semibold">{(platformTotals.get(platform) ?? 0).toLocaleString("th-TH")}</span>
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <TrendChart
           daily={report.daily}
           period={report.period}
           title={strings.pageViewsChartTitle}
           metric="pageViews"
           noData={strings.noData}
+          strings={strings}
         />
         <TrendChart
           daily={report.daily}
@@ -224,36 +285,52 @@ export function AnalyticsDashboard({
           title={strings.clicksChartTitle}
           metric="clicks"
           noData={strings.noData}
+          strings={strings}
         />
       </div>
 
-      <div className="border-line flex flex-col gap-3 border-t pt-4">
+      <div className="border-line flex min-w-0 flex-col gap-3 border-t pt-4">
         <h3 className="text-fg text-sm font-semibold">{strings.breakdownTitle}</h3>
         {rows.length === 0 ? (
           <p className="text-fg-muted text-sm">{strings.noData}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="text-fg-muted">
-                  <th scope="col" className="py-2 pr-3 font-semibold">{strings.columnType}</th>
-                  <th scope="col" className="py-2 pr-3 font-semibold">{strings.columnItem}</th>
-                  <th scope="col" className="py-2 pr-3 font-semibold">{strings.columnSource}</th>
-                  <th scope="col" className="py-2 text-right font-semibold">{strings.columnClicks}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.key} className="border-line border-t">
-                    <td className="text-fg-muted py-2 pr-3">{eventLabel(row.type, strings)}</td>
-                    <td className="text-fg py-2 pr-3">{row.label}</td>
-                    <td className="text-fg-muted py-2 pr-3">{sourceLabel(row.source, strings)}</td>
-                    <td className="text-fg py-2 text-right font-semibold">{row.clicks.toLocaleString("th-TH")}</td>
+          <>
+            <ul className="flex min-w-0 flex-col gap-2 sm:hidden">
+              {rows.map((row) => (
+                <li key={row.key} className="border-line bg-surface-raised flex min-w-0 flex-col gap-1 rounded-xl border p-3">
+                  <div className="flex min-w-0 items-start justify-between gap-3">
+                    <p className="text-fg min-w-0 text-sm font-semibold break-words">{row.label}</p>
+                    <p className="text-fg shrink-0 text-sm font-bold">{row.clicks.toLocaleString("th-TH")}</p>
+                  </div>
+                  <p className="text-fg-muted text-xs break-words">
+                    {eventLabel(row.type, strings)} · {sourceLabel(row.source, strings)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden min-w-0 overflow-x-auto sm:block">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="text-fg-muted">
+                    <th scope="col" className="py-2 pr-3 font-semibold">{strings.columnType}</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">{strings.columnItem}</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">{strings.columnSource}</th>
+                    <th scope="col" className="py-2 text-right font-semibold">{strings.columnClicks}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.key} className="border-line border-t">
+                      <td className="text-fg-muted py-2 pr-3">{eventLabel(row.type, strings)}</td>
+                      <td className="text-fg py-2 pr-3">{row.label}</td>
+                      <td className="text-fg-muted py-2 pr-3">{sourceLabel(row.source, strings)}</td>
+                      <td className="text-fg py-2 text-right font-semibold">{row.clicks.toLocaleString("th-TH")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </section>

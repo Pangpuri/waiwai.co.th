@@ -1,10 +1,10 @@
 "use client";
 
-import type { ClickEvent } from "./model";
+import { isAnalyticsExcludedPath, type ClickEvent } from "./model";
 
 export function trackClick(event: ClickEvent): void {
   if (typeof window === "undefined" || typeof navigator === "undefined") return;
-  if (window.location.pathname.startsWith("/admin") || window.location.pathname.startsWith("/preview/")) return;
+  if (isAnalyticsExcludedPath(window.location.pathname)) return;
 
   const body = JSON.stringify(event);
   if (typeof navigator.sendBeacon === "function" && navigator.sendBeacon("/api/analytics", new Blob([body], { type: "application/json" }))) {

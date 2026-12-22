@@ -54,6 +54,25 @@ const SOURCES_BY_TYPE: Readonly<Record<ClickEventType, readonly ClickEvent["sour
 const TARGET_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
 const MARKETPLACE_IDS: ReadonlySet<string> = new Set(SITE.marketplaces.map((marketplace) => marketplace.id));
 
+/** id ช่องทางที่ระบบสถิติรู้จัก (ตรงกับ allowlist ใน DB + รายงานหลังบ้าน) */
+export function isTrackableMarketplaceId(value: string): boolean {
+  return MARKETPLACE_IDS.has(value);
+}
+
+/**
+ * หน้าเหล่านี้ต้องไม่ส่ง event สถิติ — หลังบ้าน/พรีวิวทุกภาษา (พรีวิวอยู่ใต้ /<lang>/preview)
+ * ⚠️ เดิมเช็คแค่ `/preview/` ทำให้ `/th/preview/home` หลุด guard
+ */
+export function isAnalyticsExcludedPath(pathname: string): boolean {
+  return (
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/preview" ||
+    pathname.startsWith("/preview/") ||
+    /^\/(th|en)\/preview(\/|$)/.test(pathname)
+  );
+}
+
 export function isAnalyticsPeriod(value: unknown): value is AnalyticsPeriod {
   return typeof value === "string" && ANALYTICS_PERIODS.includes(value as AnalyticsPeriod);
 }
@@ -76,7 +95,7 @@ export function parseClickEvent(value: unknown): ClickEvent | null {
   const source = record.source as ClickEvent["source"];
   if (!SOURCES_BY_TYPE[type].includes(source)) return null;
   if (type === "site_view" && record.targetId !== "site") return null;
-  if (type === "store_click" && !MARKETPLACE_IDS.has(record.targetId)) return null;
+  if (type === "store_click" && !isTrackableMarketplaceId(record.targetId)) return null;
   if (type === "careers_view" && record.targetId !== "careers") return null;
 
   return { type, targetId: record.targetId, source };
@@ -140,6 +159,32 @@ export function chartBucketsOf(daily: readonly DailyMetric[], period: AnalyticsP
     clicks,
     pageViews: monthlyPageViews.get(day) ?? 0,
   }));
+}
+
+/**
+ * เลือกดัชนีแท่งที่จะแสดงป้ายแกน X — กันป้ายชนกันเมื่อมีหลายแท่ง (เช่น เดือน 30–31 วัน)
+ * - จำนวนแท่งไม่เกิน `maxTicks` ⇒ แสดงครบทุกแท่ง
+ * - เกิน ⇒ เว้นระยะเท่า ๆ กัน เริ่มที่แท่งแรกและพยายามรวมแท่งสุดท้าย (ไม่ให้ป้ายสุดท้ายชิดตัวก่อนหน้า)
+ * ผลลัพธ์เรียงจากน้อยไปมาก ไม่ซ้ำ และอยู่ในช่วง `0..count-1` เสมอ
+ */
+export function chartTickIndexes(count: number, maxTicks = 8): readonly number[] {
+  if (!Number.isFinite(count) || count <= 0) return [];
+  const total = Math.floor(count);
+  const limit = Number.isFinite(maxTicks) ? Math.max(1, Math.floor(maxTicks)) : 1;
+  if (total <= limit) return Array.from({ length: total }, (_unused, index) => index);
+  if (limit === 1) return [total - 1];
+
+  const step = Math.max(1, Math.ceil((total - 1) / (limit - 1)));
+  const indexes: number[] = [];
+  for (let index = 0; index < total; index += step) indexes.push(index);
+
+  const last = total - 1;
+  const previous = indexes[indexes.length - 1] ?? 0;
+  if (previous !== last) {
+    if (last - previous >= Math.ceil(step / 2)) indexes.push(last);
+    else indexes[indexes.length - 1] = last;
+  }
+  return indexes;
 }
 
 export function sumClicks(metrics: readonly { readonly clicks: number }[]): number {

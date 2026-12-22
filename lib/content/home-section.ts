@@ -1,3 +1,4 @@
+import { isTrackableMarketplaceId } from "@/lib/analytics/model";
 import type { ItemContent, PageContent } from "@/lib/content/types";
 import type { Messages } from "@/lib/i18n/messages/th";
 
@@ -60,6 +61,11 @@ export function itemMediaPathOf(item: ItemContent, fieldKey: string): string {
 
 export type WhereToBuyMarketplaceView = {
   readonly id: string;
+  /**
+   * id กลางสำหรับสถิติ (`store_click`) — ต้องเป็น id ช่องทางที่ระบบรู้จัก ไม่ใช่ชื่อที่แสดง
+   * (ค่าเดิมใช้ชื่อ "Waiwai"/"Serda" เป็น id ⇒ analytics ปฏิเสธ event ทั้งหมด)
+   */
+  readonly analyticsId: string | null;
   readonly label: string;
   /** ลิงก์ร้าน (เว้นว่างได้ = ปุ่มจะไม่ถูกเรนเดอร์) */
   readonly href: string;
@@ -96,18 +102,43 @@ export function whereToBuyViewOf(
     return labels[id] ?? id;
   };
 
-  const stored = sectionItemsOf(content, "whereToBuy", "marketplaces")
+  const storedRows = sectionItemsOf(content, "whereToBuy", "marketplaces")
     .map((item) => {
-      const id = itemFieldOf(item, "name", "", language);
+      const name = itemFieldOf(item, "name", "", language);
       const href = item.fields["href"]?.th.trim() ?? "";
-      return { id: id === "" ? href : id, label: id === "" ? "" : id, href, logo: itemMediaPathOf(item, "logo") };
+      return { name, href, logo: itemMediaPathOf(item, "logo") };
     })
     .filter((row) => row.href.trim() !== "");
 
+  /*
+    จับคู่รายการที่เก็บใน DB กับ id ช่องทางกลาง (allowlist ของสถิติ):
+    1) เทียบ href กับรายการเริ่มต้นก่อน (ทนต่อการสลับลำดับ/แก้ชื่อ)
+    2) ถ้าไม่มี href ตรงและจำนวนรายการเท่ากับรายการเริ่มต้น ⇒ ใช้ลำดับ (seed เดิมเรียงตรงกัน)
+    คืน null ถ้าระบุไม่ได้ ⇒ ไม่ส่งสถิติ (กันนับผิดช่องทาง)
+  */
+  const normalizedHref = (value: string): string => value.trim().replace(/\/+$/, "");
+  const analyticsIdOf = (href: string, index: number, total: number): string | null => {
+    const target = normalizedHref(href);
+    const byHref = fallback.find((row) => normalizedHref(row.href) === target);
+    const candidate = byHref?.id ?? (total === fallback.length ? fallback[index]?.id : undefined);
+    return candidate !== undefined && isTrackableMarketplaceId(candidate) ? candidate : null;
+  };
+
   const marketplaces: readonly WhereToBuyMarketplaceView[] =
-    stored.length > 0
-      ? stored.map((row) => ({ ...row, label: row.label === "" ? labelById(row.id) : row.label }))
-      : fallback.map((row) => ({ id: row.id, label: labelById(row.id), href: row.href, logo: row.logo ?? "" }));
+    storedRows.length > 0
+      ? storedRows.map((row, index) => {
+          const analyticsId = analyticsIdOf(row.href, index, storedRows.length);
+          const id = analyticsId ?? `marketplace-${index + 1}`;
+          const label = row.name !== "" ? row.name : analyticsId !== null ? labelById(analyticsId) : row.href;
+          return { id, analyticsId, label, href: row.href, logo: row.logo };
+        })
+      : fallback.map((row) => ({
+          id: row.id,
+          analyticsId: isTrackableMarketplaceId(row.id) ? row.id : null,
+          label: labelById(row.id),
+          href: row.href,
+          logo: row.logo ?? "",
+        }));
 
   return {
     eyebrow: sectionFieldOf(content, "whereToBuy", "eyebrow", m.eyebrow, language),

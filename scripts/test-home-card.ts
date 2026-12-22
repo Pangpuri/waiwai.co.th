@@ -407,6 +407,7 @@ test("★ home section: 'ที่ซื้อสินค้า' อ่าน�
   assert.equal(fallbackView.marketplaces.length, SITE.marketplaces.length, "ว่าง = ใช้ช่องทางเริ่มต้นครบ");
   assert.equal(fallbackView.marketplaces[0]?.href, SITE.marketplaces[0]?.href);
   assert.ok((fallbackView.marketplaces[0]?.label ?? "") !== "", "ป้ายต้องมาจากพจนานุกรม ไม่ใช่ id ดิบ");
+  assert.equal(fallbackView.marketplaces[0]?.analyticsId, SITE.marketplaces[0]?.id, "fallback ใช้ id ช่องทางกลางได้");
 
   /* มีข้อมูลในที่เก็บ = ทับค่าเริ่มต้น (ข้อความ + ช่องทาง) */
   const stored = whereToBuyViewOf(
@@ -430,6 +431,29 @@ test("★ home section: 'ที่ซื้อสินค้า' อ่าน�
   assert.equal(stored.retailNote, th.whereToBuy.retailNote, "ช่องที่เว้นว่าง = ค่าเดิม");
   assert.deepEqual(stored.marketplaces.map((row) => row.href), ["https://a.example", "https://b.example"], "เรียงตามลำดับที่บันทึก");
   assert.equal(stored.marketplaces[0]?.label, "ช่องทางที่ 1");
+  assert.equal(stored.marketplaces[0]?.analyticsId, null, "ช่องทางที่จับคู่ไม่ได้ = ไม่ส่งสถิติ (กันนับผิด)");
+
+  /* รายการจาก DB ที่ใช้ชื่อ نمایش "Waiwai"/"Serda" ต้องได้ analyticsId กลางจาก href — บัคเดิมส่งชื่อไปให้ API ปฏิเสธ */
+  const knownStored = whereToBuyViewOf(
+    withSection({
+      fields: {},
+      items: {
+        marketplaces: [
+          item(1, { name: { th: "Waiwai", en: "Waiwai" }, href: { th: SITE.marketplaces[0]?.href ?? "", en: "" } }),
+          item(2, { name: { th: "Serda", en: "Serda" }, href: { th: SITE.marketplaces[1]?.href ?? "", en: "" } }),
+        ],
+      },
+    }),
+    th,
+    "th",
+    SITE.marketplaces,
+  );
+  assert.deepEqual(knownStored.marketplaces.map((row) => row.label), ["Waiwai", "Serda"]);
+  assert.deepEqual(
+    knownStored.marketplaces.map((row) => row.analyticsId),
+    [SITE.marketplaces[0]?.id, SITE.marketplaces[1]?.id],
+    "event store_click ต้องใช้ id กลาง (shopee / shopee-serda) ไม่ใช่ชื่อที่แสดง",
+  );
   assert.equal(whereToBuyViewOf(withSection({ fields: {}, items: { marketplaces: [item(1, { name: { th: "ช่องทางที่ 1", en: "Channel 1" }, href: { th: "https://a.example", en: "" } })] } }), en, "en", SITE.marketplaces).marketplaces[0]?.label, "Channel 1", "EN ใช้เมื่อมีจริง");
 
   /* ช่องทางที่ไม่มีลิงก์ = ข้าม (ไม่เรนเดอร์ปุ่มพาไปที่ว่าง) */
@@ -446,6 +470,8 @@ test("★ home section: 'ที่ซื้อสินค้า' อ่าน�
   assert.ok(!ui.includes("SITE.marketplaces"), "คอมโพเนนต์ต้องไม่ฝังรายการช่องทางเองแล้ว");
   assert.ok(ui.includes("view.marketplaces.map"), "ต้องเรนเดอร์จากวิวที่ส่งเข้ามา");
   assert.ok(ui.includes("view.retailNote") && ui.includes("view.eyebrow"), "ข้อความต้องมาจากวิว");
+  assert.ok(ui.includes("marketplace.analyticsId"), "event ต้องอ้าง analyticsId กลาง");
+  assert.ok(!ui.includes("targetId: marketplace.id"), "ห้ามส่งชื่อ/id ที่แสดงเป็น targetId ของสถิติ");
   const page = readFileSync("app/[lang]/page.tsx", "utf8");
   assert.ok(page.includes("whereToBuyViewOf(homeHero.homeContent, messages, lang, SITE.marketplaces)"), "หน้าแรกต้องประกอบวิวจากที่เก็บจริง");
   assert.ok(page.includes("<WhereToBuy messages={messages} view={whereToBuyView} />"), "ต้องส่งวิวเข้าเซกชัน");

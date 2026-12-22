@@ -14,7 +14,9 @@ import { WHERE_TO_BUY_ANCHOR, marketplaceLinksView } from "@/lib/blocks/marketpl
 import { newsShowcaseView } from "@/lib/blocks/news-showcase";
 import type { NewsShowcaseData } from "@/lib/blocks/news-showcase-data";
 import { firstMediaBlockId, type BlockMediaSizes, type MediaDimensions } from "@/lib/blocks/media-size";
+import { isTrackableMarketplaceId } from "@/lib/analytics/model";
 
+import { TrackedLink } from "@/features/analytics/ui/tracked-link";
 import { blockRenderStringsFor, type BlockRenderStrings } from "@/features/blocks/render-strings";
 import { GalleryLightbox } from "@/features/blocks/ui/gallery-lightbox";
 import { CareerFormFields, ContactFormFields } from "@/features/forms/ui/form-fields";
@@ -875,11 +877,16 @@ function BlockView({
               <ul className="mt-9 flex flex-wrap justify-center gap-4">
                 {market.items.map((item) => (
                   <li key={item.id} className="w-[calc(50%-0.5rem)] sm:w-[calc(33.333%-0.667rem)] lg:w-[calc(25%-0.75rem)]">
-                    <a
+                    <TrackedLink
                       href={item.href}
+                      event={
+                        isTrackableMarketplaceId(item.id)
+                          ? { type: "store_click", targetId: item.id, source: "home" }
+                          : null
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={
+                      ariaLabel={
                         item.logo === null
                           ? `${item.label} (${market.newTabLabel})`
                           : `${item.logo.alt} · ${item.label} (${market.newTabLabel})`
@@ -910,7 +917,7 @@ function BlockView({
                         {item.label}
                       </span>
                       <span className="sr-only"> {market.newTabLabel}</span>
-                    </a>
+                    </TrackedLink>
                   </li>
                 ))}
               </ul>

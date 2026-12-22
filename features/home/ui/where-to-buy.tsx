@@ -40,7 +40,11 @@ export function WhereToBuy({ messages, view }: WhereToBuyProps) {
             <li key={marketplace.id} className="w-[calc(50%-0.5rem)] sm:w-[calc(33.333%-0.667rem)] lg:w-[calc(25%-0.75rem)]">
               <TrackedLink
                 href={marketplace.href}
-                event={{ type: "store_click", targetId: marketplace.id, source: "home" }}
+                event={
+                  marketplace.analyticsId === null
+                    ? null
+                    : { type: "store_click", targetId: marketplace.analyticsId, source: "home" }
+                }
                 target="_blank"
                 rel="noreferrer noopener"
                 className="group bg-surface text-fg border-line hover:border-line-strong focus-visible:ring-ring relative flex h-full min-h-36 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border px-4 py-5 text-center shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:ring-2 focus-visible:outline-none"
