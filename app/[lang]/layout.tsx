@@ -79,6 +79,16 @@ export async function generateMetadata({
   return {
     metadataBase: new URL(SITE.url),
     /*
+      ยืนยันความเป็นเจ้าของเว็บกับ Bing Webmaster Tools (2026-12-22)
+      - meta tag นี้ปรากฏทุกหน้า TH/EN (Bing ตรวจจากหน้าแรก/หน้าในโดเมน)
+      - ไม่ใช่ความลับ (มองเห็นได้จาก HTML สาธารณะ) · ไฟล์สำรองอยู่ที่ public/BingSiteAuth.xml
+    */
+    verification: {
+      other: {
+        "msvalidate.01": "2849D2D3067CB7DE19DE10A52CD35EC6",
+      },
+    },
+    /*
       ไอคอนเว็บ (รอบที่ 109) — ค่าเริ่มต้นคือ **โลโก้แบรนด์จริง** ที่เตรียมไว้ใน `public/brand/`
       · หลังบ้าน (ตั้งค่าส่วนกลาง) ยัง **override ได้** ด้วย `settings.favicon` (พฤติกรรมเดิม)
       · `favicon.ico` อยู่ที่ `public/favicon.ico` (เบราว์เซอร์ร้องขอพาธนี้เองโดยไม่ต้องประกาศ)

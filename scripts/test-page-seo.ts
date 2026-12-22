@@ -190,3 +190,13 @@ test("builder: ตั้งค่าหน้านี้/SEO ของหน้
   const seoSettings = codeOf("features/admin/ui/page-seo-settings.tsx");
   assert.ok(seoSettings.includes("embedded?: boolean"), "PageSeoSettings ต้องไม่มีกรอบซ้อนได้");
 });
+
+test("Bing Webmaster verification: layout มี meta msvalidate.01 และมีไฟล์ BingSiteAuth.xml", () => {
+  const layout = codeOf("app/[lang]/layout.tsx");
+  assert.ok(layout.includes("verification:"), "layout ต้องส่ง verification ใน metadata");
+  assert.ok(layout.includes('"msvalidate.01"'), "ต้องมี meta name msvalidate.01");
+  assert.ok(layout.includes("2849D2D3067CB7DE19DE10A52CD35EC6"), "ต้องมีรหัสยืนยัน Bing ที่ถูกต้อง");
+
+  const xml = readFileSync("public/BingSiteAuth.xml", "utf8");
+  assert.ok(xml.includes("<users>") && xml.includes("<user>2849D2D3067CB7DE19DE10A52CD35EC6</user>"), "ไฟล์ XML ต้องมีรหัสเดียวกัน");
+});
