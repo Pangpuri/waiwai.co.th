@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { buildAlternates, type Locale } from "@/lib/i18n/config";
 import { hasSeoOverride, type PageSeo } from "@/lib/pages/model";
+import { metaDescriptionOf } from "@/lib/seo/meta-description";
 
 /**
  * ใช้ค่าตั้ง SEO จากหลังบ้านทับ metadata ของหน้า (W2 — ผู้ใช้สั่งตามแผน WP-model)
@@ -40,14 +41,16 @@ export function applySeoToMetadata(defaults: Metadata, seo: PageSeo, locale: Loc
   if (!hasSeoOverride(seo)) return defaults;
 
   const resolved = resolveSeo(seo, locale);
+  /* ค่าที่หลังบ้านบันทึกไว้อาจยาวเกิน 160 (Bing เตือน) ⇒ ตัดตอนส่งออก metadata เท่านั้น */
+  const description = resolved.description === null ? null : metaDescriptionOf(resolved.description);
   const next: Metadata = { ...defaults };
 
   if (resolved.title !== null) {
     next.title = { absolute: resolved.title };
   }
 
-  if (resolved.description !== null) {
-    next.description = resolved.description;
+  if (description !== null) {
+    next.description = description;
   }
 
   /* Open Graph: รวมกับของเดิม (ไม่ทับทั้งก้อน) */
@@ -55,7 +58,7 @@ export function applySeoToMetadata(defaults: Metadata, seo: PageSeo, locale: Loc
   next.openGraph = {
     ...baseOpenGraph,
     ...(resolved.title === null ? {} : { title: resolved.title }),
-    ...(resolved.description === null ? {} : { description: resolved.description }),
+    ...(description === null ? {} : { description }),
     ...(resolved.ogImagePath === null ? {} : { images: [resolved.ogImagePath] }),
   };
 

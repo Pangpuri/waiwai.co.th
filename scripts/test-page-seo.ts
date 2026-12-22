@@ -263,3 +263,14 @@ test("meta description: คำอธิบายหน้าหลัก/บร�
   const productDetail = codeOf("app/[lang]/products/[slug]/page.tsx");
   assert.ok(productDetail.includes("metaDescriptionOf(introTextOf("), "คำอธิบายหมวดสินค้าต้องถูกตัดความยาวด้วย metaDescriptionOf");
 });
+
+test("SEO override จากหลังบ้านที่ยาวเกิน 160 ต้องถูกตัดตอนส่งออก metadata (ไม่แตะค่าที่บันทึก)", () => {
+  const longDescription = "คำอธิบายจากหลังบ้านที่ยาวมาก ".repeat(12).trim();
+  assert.ok(Array.from(longDescription).length > 160);
+  const result = applySeoToMetadata(DEFAULTS, seo({ descriptionTh: longDescription }), "th");
+  const description = typeof result.description === "string" ? result.description : "";
+  assert.ok(Array.from(description).length <= 160, "meta description ต้องไม่เกิน 160");
+  assert.ok(description.endsWith("…"));
+  const ogDescription = typeof result.openGraph?.description === "string" ? result.openGraph.description : "";
+  assert.equal(ogDescription, description, "Open Graph ต้องใช้คำอธิบายที่ตัดแล้วเหมือนกัน");
+});
