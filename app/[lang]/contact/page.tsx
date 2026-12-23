@@ -5,11 +5,13 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 
 import { BlockDocumentView } from "@/features/blocks/block-renderer";
+import { MapEmbed } from "@/features/blocks/ui/map-embed";
 import { loadBlockMediaSizes } from "@/lib/blocks/media-size-server";
 import { loadLiveBlockDocument } from "@/lib/blocks/page-loader";
 import { firstBlockSurfaceClass } from "@/lib/blocks/style";
 
 import { CONTACT_PLANTS, MAP_IMAGE } from "@/features/contact/content";
+import { attachContactFactoryMaps } from "@/lib/contact/document";
 import { Breadcrumb, BreadcrumbBar } from "@/features/shell/ui/breadcrumb";
 import { buildAlternates, isLocale, localePath } from "@/lib/i18n/config";
 import { getMessages, getMessagesFor } from "@/lib/i18n/dictionaries";
@@ -77,7 +79,9 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
     2. ถ้าไม่ ⇒ ใช้เลย์เอาต์ที่ออกแบบไว้ด้านล่างเหมือนเดิม **ไม่มีการเปลี่ยนแปลงโดยไม่ตั้งใจ**
     หน้าเว็บยังเปิดได้เสมอ แม้ไม่มีฐานข้อมูล (เดโม) หรือฐานข้อมูลล่ม — ตัวโหลดคืน null ให้เอง
   */
-  const liveDocument = await loadLiveBlockDocument("contact");
+  const liveRaw = await loadLiveBlockDocument("contact");
+  /* ตาข่ายกันลืม: เอกสารใน DB ที่เผยแพร่ก่อนรอบ 431 ยังไม่มีฟิลด์ map ⇒ เติมมินิแมปโรงงาน 1/2 ให้ */
+  const liveDocument = liveRaw === null ? null : attachContactFactoryMaps(liveRaw);
   if (liveDocument !== null) {
     /*
       ⚠️ ต้องส่ง `heading` เสมอ (a11y · 1 h1 ต่อหน้า) — เอกสารบล็อกไม่มี h1 ในตัวเอง
@@ -142,7 +146,7 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
         {/* มือถือ: เบอร์โทรอยู่ในการ์ดโรงงานเดียวกัน — ไม่ต้องเรียง เบอร์ · เบอร์ · โรงงาน 1 · โรงงาน 2 */}
         <div className="mt-8 grid gap-5 lg:grid-cols-2">
           {CONTACT_PLANTS.map((plant) => (
-            <div key={plant.id} className="rounded-2xl border border-line bg-surface p-5">
+            <div key={plant.id} className="border-line-strong bg-surface rounded-2xl border-2 p-5">
               <h3 className="text-xs font-bold tracking-[0.14em] text-fg-muted uppercase">
                 {m.addressLabel}
               </h3>
@@ -157,6 +161,8 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
                   {plant.phone.display}
                 </a>
               </p>
+              {/* มินิแมปแยกต่อโรงงาน — กรอบหนา + หัวแผนที่ระบุเลขโรงงานกันสับสน */}
+              <MapEmbed src={plant.mapSrc} title={m[plant.mapTitleKey]} className="mt-4" />
             </div>
           ))}
         </div>

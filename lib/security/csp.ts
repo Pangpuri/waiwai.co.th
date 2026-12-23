@@ -29,6 +29,12 @@
 export const CSP_FRAME_SOURCES = ["https://www.youtube-nocookie.com"] as const;
 
 /**
+ * โดเมนแผนที่ที่อนุญาตให้ฝัง — Google Maps embed ในหน้า /contact (รอบ 431)
+ * ⚠️ ต้องตรงกับ `GOOGLE_MAPS_EMBED_ORIGIN` ใน `lib/blocks/map-embed.ts` (มีเทสต์กันหลุด)
+ */
+export const CSP_MAP_FRAME_SOURCES = ["https://www.google.com"] as const;
+
+/**
  * โดเมน Microsoft Clarity (รอบ 430) — ระบุตรงตัวทุกโฮสต์ **ไม่ใช้ `*`**
  *
  * Microsoft ระบุว่า Clarity กระจายโหลดระหว่าง `a.clarity.ms` … `z.clarity.ms`
@@ -82,7 +88,7 @@ export function contentSecurityPolicy(options: { readonly isDev: boolean }): str
     `base-uri ${CSP_REQUIRED_DIRECTIVES["base-uri"] ?? "'self'"}`,
     `form-action ${CSP_REQUIRED_DIRECTIVES["form-action"] ?? "'self'"}`,
     `frame-ancestors ${CSP_REQUIRED_DIRECTIVES["frame-ancestors"] ?? "'self'"}`,
-    `frame-src 'self' ${CSP_FRAME_SOURCES.join(" ")}`,
+    `frame-src 'self' ${[...CSP_FRAME_SOURCES, ...CSP_MAP_FRAME_SOURCES].join(" ")}`,
     `connect-src 'self'${isDev ? " ws: wss:" : ""} ${CSP_CLARITY_CONNECT_SOURCES.join(" ")}`,
   ];
 

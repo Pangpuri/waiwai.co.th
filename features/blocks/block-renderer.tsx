@@ -14,11 +14,13 @@ import { WHERE_TO_BUY_ANCHOR, marketplaceLinksView } from "@/lib/blocks/marketpl
 import { newsShowcaseView } from "@/lib/blocks/news-showcase";
 import type { NewsShowcaseData } from "@/lib/blocks/news-showcase-data";
 import { firstMediaBlockId, type BlockMediaSizes, type MediaDimensions } from "@/lib/blocks/media-size";
+import { isSafeMapEmbedSrc } from "@/lib/blocks/map-embed";
 import { isTrackableMarketplaceId } from "@/lib/analytics/model";
 
 import { TrackedLink } from "@/features/analytics/ui/tracked-link";
 import { blockRenderStringsFor, type BlockRenderStrings } from "@/features/blocks/render-strings";
 import { GalleryLightbox } from "@/features/blocks/ui/gallery-lightbox";
+import { MapEmbed } from "@/features/blocks/ui/map-embed";
 import { CareerFormFields, ContactFormFields } from "@/features/forms/ui/form-fields";
 import { SubmitForm } from "@/features/forms/ui/submit-form";
 import { NewsletterForm } from "@/features/home/ui/newsletter-form";
@@ -197,6 +199,37 @@ function CardView({
   );
 
   const shellClass = "block-theme-card block-theme-border rounded-2xl border p-4";
+  const map = card.map ?? null;
+  const mapEmbed =
+    map !== null && isSafeMapEmbedSrc(map.src) ? (
+      <MapEmbed src={map.src} title={text(map.title, language)} className="mt-4" />
+    ) : null;
+
+  /*
+    การ์ดที่มีแผนที่ฝังอยู่ (หน้า /contact) — ห้ามเอา iframe ไปไว้ใน <a> (จะกดแผนที่ไม่ได้/HTML ไม่ถูกต้อง)
+    ⇒ ทำการ์ดเป็นกล่อง border ชัดเจน แล้วให้เฉพาะเนื้อหาข้อความเป็นลิงก์ (ถ้ามี) · แผนที่วางแยกด้านล่าง
+  */
+  if (mapEmbed !== null) {
+    return (
+      <div
+        className={`${shellClass} border-line-strong border-2`}
+        data-card-index={editable ? index : undefined}
+        data-card-map=""
+      >
+        {card.href.trim() === "" ? (
+          body
+        ) : (
+          <a
+            href={localizedBlockHref(card.href, language)}
+            className="focus-visible:ring-ring block focus-visible:ring-2 focus-visible:outline-none"
+          >
+            {body}
+          </a>
+        )}
+        {mapEmbed}
+      </div>
+    );
+  }
 
   if (card.href.trim() === "") {
     return (

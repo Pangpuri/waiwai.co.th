@@ -63,15 +63,43 @@ export const CONTACT_PHONES: readonly { readonly display: string; readonly tel: 
  *
  * เก็บเป็น "คีย์ของพจนานุกรม" (literal type) ไม่ใช่ข้อความ → index ได้แบบ type-safe
  */
+/**
+ * Google Maps embed ของแต่ละโรงงาน (รอบ 431 · เจ้าของส่งโค้ด iframe มาให้)
+ * ⚠️ ต้องเป็น URL เดิมที่เจ้าของให้ — ห้ามเดา/เปลี่ยนพิกัดเอง
+ */
+export const PLANT_MAP_EMBEDS = {
+  omYai:
+    "https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d31009.34055345732!2d100.2728296!3d13.7082989!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x30e2955d7c5f4395%3A0xee848505289ebf77!2z4Lia4Lij4Li04Lip4Lix4LiXIOC5guC4o-C4h-C4h-C4suC4meC4nOC4peC4tOC4leC4oOC4seC4k-C5jOC4reC4suC4q-C4suC4o-C5hOC4l-C4oiDguIjguLPguIHguLHguJQgKOC5hOC4p-C5hOC4pyk!5e0!3m2!1sth!2sth!4v1798011297973!5m2!1sth!2sth",
+  raiKhing:
+    "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d7752.139570741916!2d100.2693521447644!3d13.714223169683182!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x30e29546dbdbad8d%3A0xf91ee4a6f268399a!2z4Lia4Lij4Li04Lip4Lix4LiXLiDguYLguKPguIfguIfguLLguJnguJzguKXguLTguJXguKDguLHguJPguJHguYzguK3guLLguKvguLLguKPguYTguJfguKIgKOC5guC4o-C4h-C4h-C4suC4mSAyKQ!5e0!3m2!1sth!2sth!4v1798011471660!5m2!1sth!2sth",
+} as const;
+
 export type ContactPlant = {
   readonly id: "omYai" | "raiKhing";
   readonly nameKey: "plant1" | "plant2";
   readonly addressKey: "plant1Address" | "plant2Address";
   /** เบอร์โทรของโรงงานนั้น — แสดงในการ์ดเดียวกับที่อยู่ (รอบ 342) */
   readonly phone: { readonly display: string; readonly tel: string };
+  /** Google Maps embed ของโรงงานนี้ (แสดงเป็นการ์ดมินิแยกชัดเจนต่อโรงงาน) */
+  readonly mapSrc: string;
+  readonly mapTitleKey: "plant1MapTitle" | "plant2MapTitle";
 };
 
 export const CONTACT_PLANTS: readonly ContactPlant[] = [
-  { id: "omYai", nameKey: "plant1", addressKey: "plant1Address", phone: CONTACT_PHONES[0] ?? { display: "", tel: "" } },
-  { id: "raiKhing", nameKey: "plant2", addressKey: "plant2Address", phone: CONTACT_PHONES[1] ?? { display: "", tel: "" } },
+  {
+    id: "omYai",
+    nameKey: "plant1",
+    addressKey: "plant1Address",
+    phone: CONTACT_PHONES[0] ?? { display: "", tel: "" },
+    mapSrc: PLANT_MAP_EMBEDS.omYai,
+    mapTitleKey: "plant1MapTitle",
+  },
+  {
+    id: "raiKhing",
+    nameKey: "plant2",
+    addressKey: "plant2Address",
+    phone: CONTACT_PHONES[1] ?? { display: "", tel: "" },
+    mapSrc: PLANT_MAP_EMBEDS.raiKhing,
+    mapTitleKey: "plant2MapTitle",
+  },
 ];

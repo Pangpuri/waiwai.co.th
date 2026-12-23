@@ -18,7 +18,9 @@ import { th } from "@/lib/i18n/messages/th";
  * กติกา
  * - **ไม่แต่งข้อความเพิ่ม**: ทุกข้อความมาจากพจนานุกรม (`contactPage`) ที่หน้าเว็บใช้อยู่จริง
  * - เบอร์โทร **กดโทรได้** (การ์ดมี `href = tel:…` — `localizedBlockHref` ไม่เติม prefix ให้ `tel:`)
- * - แผนที่ใช้ **ภาพที่บริษัททำเอง** (ไม่ฝัง iframe/พิกัด — มติเดิม: ไม่ส่ง IP ผู้ใช้ไปบุคคลที่สาม)
+ * - แผนที่หลักยังใช้ **ภาพที่บริษัททำเอง** · เพิ่ม **มินิแมป Google Maps** ในการ์ดโรงงาน 1/2
+ *   (รอบ 431 · เจ้าของส่งโค้ด iframe มาให้) ⇒ เปิดหน้า /contact แล้วเบราว์เซอร์เชื่อมต่อ Google
+ *   (แจ้งไว้ในนโยบายความเป็นส่วนตัวและนโยบายคุกกี้แล้ว)
  * - ฟอร์มติดต่อเป็น **บล็อกฟอร์มจริง** (`kind = "contact"`) ⇒ ส่งเข้า DB + มีหมายเหตุ PDPA ให้เอง
  * - ⚠️ **ไม่มีป้าย "ตัวอย่าง/ฟอร์มยังไม่เปิดใช้งาน"** แล้ว (รอบที่ 267 · มติเจ้าของ) — ฟอร์มทำงานจริงตั้งแต่รอบที่ 66
  */
@@ -36,15 +38,57 @@ export function contactChannelCards(): readonly BlockCard[] {
     image: null,
   }));
 
-  /* ที่ตั้งโรงงาน: ข้อความล้วน (ไม่มีลิงก์) — ชื่อโรงงานอยู่หัวการ์ด ที่อยู่เป็นเนื้อความ */
+  /* ที่ตั้งโรงงาน: ข้อความ + มินิแมปประจำโรงงาน (แยกกรอบ/หัวแผนที่ชัดเจนระหว่างโรงงาน 1 กับ 2) */
   const addressCards: readonly BlockCard[] = CONTACT_PLANTS.map((plant) => ({
     title: { th: c[plant.nameKey], en: cEn[plant.nameKey] },
     body: { th: c[plant.addressKey], en: cEn[plant.addressKey] },
     href: "",
     image: null,
+    map: {
+      src: plant.mapSrc,
+      title: { th: c[plant.mapTitleKey], en: cEn[plant.mapTitleKey] },
+    },
   }));
 
   return [...phoneCards, ...addressCards];
+}
+
+/**
+ * เติม `map` ให้การ์ดโรงงาน 1/2 ในเอกสารหน้า contact ที่มีอยู่เดิม (ก่อนเพิ่มฟิลด์รอบ 431)
+ * - ใช้ตอนโหลดเอกสารจริงเป็นตาข่ายกันลืม (เอกสารใน DB อาจยังไม่มีฟิลด์ map)
+ * - ไม่ทับ map ที่มีอยู่แล้ว · ไม่แตะการ์ดอื่น (เช่น เบอร์โทร)
+ * - idempotent: เรียกซ้ำได้ผลเท่าเดิม
+ */
+export function attachContactFactoryMaps(document: BlockDocument): BlockDocument {
+  const c = th.contactPage;
+  const cEn = en.contactPage;
+
+  const mapForCard = (title: { readonly th: string; readonly en: string }): BlockCard["map"] => {
+    for (const plant of CONTACT_PLANTS) {
+      if (title.th === c[plant.nameKey] || title.en === cEn[plant.nameKey]) {
+        return {
+          src: plant.mapSrc,
+          title: { th: c[plant.mapTitleKey], en: cEn[plant.mapTitleKey] },
+        };
+      }
+    }
+    return null;
+  };
+
+  return {
+    ...document,
+    blocks: document.blocks.map((block) => {
+      if (block.type !== "cards") return block;
+      return {
+        ...block,
+        items: block.items.map((card) => {
+          if (card.map !== undefined && card.map !== null) return card;
+          const map = mapForCard(card.title);
+          return map === null ? card : { ...card, map };
+        }),
+      };
+    }),
+  };
 }
 
 /** เอกสารตั้งต้นของหน้า /contact — 4 บล็อก: แบนเนอร์ · ช่องทางติดต่อ · ฟอร์ม · แผนที่ */

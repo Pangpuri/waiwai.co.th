@@ -27,6 +27,8 @@ export const contactPage = {
     plant1Address: "42/1 Moo 2, Phetkasem Road, Om Yai, Sam Phran, Nakhon Pathom 73160, Thailand",
     plant2: "Factory 2 (Rai Khing)",
     plant2Address: "3 Moo 14, Rai Khing, Sam Phran, Nakhon Pathom, Thailand",
+    plant1MapTitle: "Factory 1 map (Om Yai)",
+    plant2MapTitle: "Factory 2 map (Rai Khing)",
     mapTitle: "Factory location map",
     mapCaption:
       "A map showing Factory 1 (Om Yai) and Factory 2 (Rai Khing), with the routes and nearby landmarks.",

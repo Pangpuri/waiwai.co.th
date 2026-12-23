@@ -39,6 +39,7 @@ import {
   MAX_HERO_SLIDES,
   type Block,
   type BlockCard,
+  type BlockCardMap,
   type BlockColumn,
   type BlockColumnWidth,
   type BlockDocument,
@@ -192,6 +193,19 @@ function readStyle(block: Record<string, unknown>, path: string, problems: strin
   };
 }
 
+function readCardMap(container: Record<string, unknown>, path: string, problems: string[]): BlockCardMap | null {
+  const value = container["map"];
+  if (value === undefined || value === null) return null;
+  if (!isRecord(value)) {
+    problems.push(`${path}: ต้องเป็นออบเจ็กต์ {src, title}`);
+    return null;
+  }
+  return {
+    src: readString(value, "src", `${path}.src`, problems),
+    title: readText(value, "title", `${path}.title`, problems),
+  };
+}
+
 function readCards(container: Record<string, unknown>, path: string, problems: string[]): readonly BlockCard[] {
   const value = container["items"];
   if (value === undefined || value === null) return [];
@@ -210,11 +224,13 @@ function readCards(container: Record<string, unknown>, path: string, problems: s
       problems.push(`${cardPath}: ต้องเป็นออบเจ็กต์`);
       return { title: emptyText(), body: emptyText(), href: "", image: null };
     }
+    const map = readCardMap(entry, `${cardPath}.map`, problems);
     return {
       title: readText(entry, "title", `${cardPath}.title`, problems),
       body: readText(entry, "body", `${cardPath}.body`, problems),
       href: readString(entry, "href", `${cardPath}.href`, problems),
       image: readMedia(entry, "image", `${cardPath}.image`, problems),
+      ...(map === null ? {} : { map }),
     };
   });
 }

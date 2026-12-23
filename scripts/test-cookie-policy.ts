@@ -92,6 +92,7 @@ test("cookie policy: พจนานุกรม TH/EN มีคำอธิบ�
     assert.ok(dict.thirdPartyBody.includes("Vercel"), `${locale}: ต้องระบุผู้ให้บริการโฮสต์`);
     assert.ok(dict.thirdPartyBody.includes("Neon"), `${locale}: ต้องระบุผู้ให้บริการฐานข้อมูล`);
     assert.ok(dict.thirdPartyYouTube.includes("youtube-nocookie"), `${locale}: ต้องบอกเรื่อง YouTube`);
+    assert.ok(dict.thirdPartyMaps.includes("Google Maps"), `${locale}: ต้องบอกเรื่องแผนที่ Google Maps ในหน้า /contact`);
     assert.ok(dict.thirdPartyClarity.includes("Microsoft"), `${locale}: ต้องระบุ Microsoft Clarity`);
     assert.ok(dict.thirdPartyClarity.includes("Microsoft Ads"), `${locale}: ต้องบอกว่าไม่แชร์กับ Microsoft Ads`);
     assert.ok(dict.thirdPartyClarityLink.includes("Microsoft"), `${locale}: ต้องมีลิงก์นโยบาย Microsoft`);

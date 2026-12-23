@@ -9,6 +9,7 @@ import { loadHomeHeroView } from "@/features/home/home-hero-view";
 import { ProductListSection, productListStringsOf } from "@/features/products/ui/product-list";
 import { parseBlockDocument } from "@/lib/blocks/parse";
 import { loadDocumentRow } from "@/lib/blocks/repository";
+import { attachContactFactoryMaps } from "@/lib/contact/document";
 import { loadNewsShowcaseData } from "@/lib/blocks/news-showcase-data";
 import { loadProductShowcaseData } from "@/lib/blocks/product-showcase-data";
 import { productDetailCategoryIdOfPageId } from "@/lib/blocks/product-detail";
@@ -108,7 +109,12 @@ export default async function PreviewLinkPage({
 
   const row = await loadDocumentRow(page, "draft");
   const parsed = row === null ? null : parseBlockDocument(page, row.raw);
-  const document: BlockDocument = parsed !== null && parsed.ok ? parsed.document : { page, blocks: [] };
+  const document: BlockDocument =
+    parsed !== null && parsed.ok
+      ? page === "contact"
+        ? attachContactFactoryMaps(parsed.document)
+        : parsed.document
+      : { page, blocks: [] };
 
   /* ชื่อหน้าจากตาราง `page` — ใช้เป็น heading ของหน้า detail/หน้าที่ไม่มีชื่อในพจนานุกรม */
   const pageRecords = await listPages(defaultPages(messages));

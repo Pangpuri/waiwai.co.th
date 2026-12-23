@@ -13,6 +13,7 @@ import { SiteHeaderLive } from "@/features/shell/ui/site-header-live";
 import { requireAdminUser } from "@/lib/auth/dal";
 import { parseBlockDocument } from "@/lib/blocks/parse";
 import { loadDocumentRow, type DocumentStatus } from "@/lib/blocks/repository";
+import { attachContactFactoryMaps } from "@/lib/contact/document";
 import type { BlockDocument } from "@/lib/blocks/types";
 import { loadFooterConfig, loadNavbarConfig } from "@/lib/chrome/loader";
 import { isPreviewPart } from "@/lib/chrome/workspace-url";
@@ -112,7 +113,9 @@ export default async function PreviewPage({
 
   const row = await loadDocumentRow(page, status);
   const parsed = row === null ? null : parseBlockDocument(page, row.raw);
-  const document = parsed !== null && parsed.ok ? parsed.document : empty;
+  const parsedDocument = parsed !== null && parsed.ok ? parsed.document : null;
+  const document =
+    parsedDocument === null ? empty : page === "contact" ? attachContactFactoryMaps(parsedDocument) : parsedDocument;
 
   return (
     <div className="flex flex-col">

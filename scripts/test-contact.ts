@@ -10,11 +10,13 @@ import {
   CONTACT_PLANTS,
   CONTACT_TOPICS,
   MAP_IMAGE,
+  PLANT_MAP_EMBEDS,
 } from "@/features/contact/content";
 import { en } from "@/lib/i18n/messages/en";
 import { th } from "@/lib/i18n/messages/th";
 import { publishGoesLive } from "@/lib/blocks/live-scope";
-import { contactChannelCards, buildContactDocument } from "@/lib/contact/document";
+import { attachContactFactoryMaps, contactChannelCards, buildContactDocument } from "@/lib/contact/document";
+import { isSafeMapEmbedSrc } from "@/lib/blocks/map-embed";
 import { localizedBlockHref } from "@/lib/blocks/href";
 import { contactTopicLabelBilingual } from "@/lib/forms/email-message";
 import { documentErrorsOf, validateDocument } from "@/lib/blocks/validate";
@@ -280,6 +282,94 @@ test("a11y: หน้าที่เรนเดอร์จากบล็อ�
   const call = homeBlock.slice(start, homeBlock.indexOf("/>", start));
   assert.ok(start > 0 && call.length > 0, "ต้องพบการเรียก BlockDocumentView ใน HomeBlockPage");
   assert.ok(!call.includes("heading="), "หน้าแรกต้องไม่ส่ง heading (Hero เรนเดอร์ h1 อยู่แล้ว — ไม่งั้นได้ 2 h1)");
+});
+
+/* ── รอบ 431: มินิแมป Google Maps ของโรงงาน 1/2 ในบล็อกช่องทางติดต่อ ───────── */
+
+test("contact: มินิแมปโรงงาน 1/2 ใช้ URL ที่เจ้าของให้ และผ่าน validator", () => {
+  assert.ok(PLANT_MAP_EMBEDS.omYai.includes("!1d31009.34055345732"), "URL โรงงาน 1 ต้องตรงกับที่เจ้าของส่งมา");
+  assert.ok(PLANT_MAP_EMBEDS.omYai.includes("!2d100.2728296!3d13.7082989"));
+  assert.ok(PLANT_MAP_EMBEDS.raiKhing.includes("!1d7752.139570741916"), "URL โรงงาน 2 ต้องตรงกับที่เจ้าของส่งมา");
+  assert.ok(PLANT_MAP_EMBEDS.raiKhing.includes("!2d100.2693521447644!3d13.714223169683182"));
+  assert.equal(isSafeMapEmbedSrc(PLANT_MAP_EMBEDS.omYai), true);
+  assert.equal(isSafeMapEmbedSrc(PLANT_MAP_EMBEDS.raiKhing), true);
+
+  /* ต้องปฏิเสธ iframe ไปโดเมนอื่น/ไม่ใช่ https */
+  assert.equal(isSafeMapEmbedSrc("https://evil.example/maps/embed?pb=1"), false);
+  assert.equal(isSafeMapEmbedSrc("http://www.google.com/maps/embed?pb=1"), false);
+  assert.equal(isSafeMapEmbedSrc("javascript:alert(1)"), false);
+  assert.equal(isSafeMapEmbedSrc(""), false);
+
+  const cards = contactChannelCards();
+  for (const plant of CONTACT_PLANTS) {
+    const card = cards.find((entry) => entry.title.th === th.contactPage[plant.nameKey]);
+    assert.ok(card !== undefined, `ต้องมีการ์ด ${plant.id}`);
+    assert.equal(card.map?.src, plant.mapSrc, "การ์ดโรงงานต้องมีมินิแมปของโรงงานนั้น");
+    assert.equal(card.map?.title.th, th.contactPage[plant.mapTitleKey]);
+    assert.equal(card.map?.title.en, en.contactPage[plant.mapTitleKey]);
+  }
+
+  /* เบอร์โทรไม่ต้องมีแผนที่ */
+  for (const [index] of CONTACT_PHONES.entries()) {
+    assert.equal(cards[index]?.map ?? null, null, "การ์ดเบอร์โทรไม่ต้องมีแผนที่");
+  }
+});
+
+test("contact: attachContactFactoryMaps เติมแผนที่ให้เอกสารเดิมแบบ idempotent (ไม่ทับของเดิม)", () => {
+  const base = buildContactDocument();
+  const withoutMaps = {
+    ...base,
+    blocks: base.blocks.map((block) =>
+      block.type === "cards"
+        ? { ...block, items: block.items.map((card) => ({ ...card, map: undefined })) }
+        : block,
+    ),
+  };
+  const attached = attachContactFactoryMaps(withoutMaps);
+  const cardsBlock = attached.blocks.find((block) => block.type === "cards");
+  assert.ok(cardsBlock !== undefined && cardsBlock.type === "cards");
+  if (cardsBlock === undefined || cardsBlock.type !== "cards") return;
+
+  const factoryCards = cardsBlock.items.filter((card) => card.map !== undefined && card.map !== null);
+  assert.equal(factoryCards.length, CONTACT_PLANTS.length, "ต้องเติมแผนที่ให้การ์ดโรงงานครบ 2 ใบ");
+  assert.deepEqual(attachContactFactoryMaps(attached), attached, "เรียกซ้ำต้องได้ผลเดิม");
+
+  /* แผนที่เดิมต้องไม่ถูกทับ (เลือกการ์ดโรงงานใบแรกที่มี map) */
+  const customIndex = cardsBlock.items.findIndex((card) => card.map !== undefined && card.map !== null);
+  assert.ok(customIndex >= 0, "ต้องมีการ์ดที่มี map");
+  const custom = {
+    ...attached,
+    blocks: attached.blocks.map((block) =>
+      block.type === "cards"
+        ? {
+            ...block,
+            items: block.items.map((card, index) =>
+              index === customIndex && card.map !== undefined && card.map !== null
+                ? { ...card, map: { ...card.map, src: `${card.map.src}&custom=1` } }
+                : card,
+            ),
+          }
+        : block,
+    ),
+  };
+  const kept = attachContactFactoryMaps(custom);
+  const keptBlock = kept.blocks.find((block) => block.type === "cards");
+  assert.ok(keptBlock !== undefined && keptBlock.type === "cards");
+  if (keptBlock === undefined || keptBlock.type !== "cards") return;
+  assert.ok(keptBlock.items[customIndex]?.map?.src.endsWith("&custom=1"), "ห้ามทับ map ที่มีอยู่แล้ว");
+});
+
+test("contact: หน้า /contact ใช้ MapEmbed + ตาข่าย attachContactFactoryMaps", () => {
+  const page = readFileSync(path.join(PROJECT_ROOT, "app/[lang]/contact/page.tsx"), "utf8");
+  assert.ok(page.includes("attachContactFactoryMaps"), "เอกสาร published เก่าต้องถูกเติมแผนที่ตอนโหลด");
+  assert.ok(page.includes("<MapEmbed"), "หน้าฟอลแบ็กต้องเรนเดอร์มินิแมป");
+  assert.ok(page.includes("border-line-strong"), "การ์ดโรงงานต้องมีกรอบแยกชัดเจน");
+
+  const mapEmbed = readFileSync(path.join(PROJECT_ROOT, "features/blocks/ui/map-embed.tsx"), "utf8");
+  assert.ok(mapEmbed.includes("isSafeMapEmbedSrc"), "ต้องตรวจ URL ซ้ำก่อนเรนเดอร์");
+  assert.ok(mapEmbed.includes('loading="lazy"'), "แผนที่ต้องโหลดแบบ lazy");
+  assert.ok(mapEmbed.includes('referrerPolicy="strict-origin-when-cross-origin"'));
+  assert.ok(mapEmbed.includes("data-map-embed"), "มี marker ให้ตรวจ/จัดสไตล์");
 });
 
 /* ── คำขอเจ้าของ 2026-12-21: กล่องข้อความแสดงหัวข้อที่ผู้ส่งเลือก (ไทย + อังกฤษ) ── */

@@ -127,12 +127,24 @@ export type BlockMedia = {
   readonly hasWatermark: boolean;
 };
 
+/**
+ * แผนที่มินิที่ฝังในการ์ด (รอบ 431) — ใช้กับหน้า /contact (โรงงาน 1 และ 2)
+ * - `src` ต้องเป็น Google Maps embed (`https://www.google.com/maps/embed?...`) เท่านั้น
+ * - `title` เป็นข้อความ TH/EN ใช้เป็นหัวแผนที่ + `title` ของ iframe (a11y)
+ */
+export type BlockCardMap = {
+  readonly src: string;
+  readonly title: LocalizedValue;
+};
+
 export type BlockCard = {
   readonly title: LocalizedValue;
   readonly body: LocalizedValue;
   /** ลิงก์ภายในเว็บ (`/products`) หรือ mailto:/tel:/https:// — ตรวจด้วย `isSafeHref()` */
   readonly href: string;
   readonly image: BlockMedia | null;
+  /** แผนที่ฝัง (ไม่บังคับ) — ไม่มี/undefined = การ์ดแบบเดิม */
+  readonly map?: BlockCardMap | null;
 };
 
 /**

@@ -92,6 +92,8 @@ export const cookiePolicyPage = {
     "The site is hosted on Vercel and uses a Neon database (Singapore), which may keep technical logs such as IP address and time for security and operation. We do not send localStorage data to third parties.",
   thirdPartyYouTube:
     "When you press play on a YouTube video on the recipes page, your browser connects to YouTube (youtube-nocookie), which may set cookies or collect data under Google's policies. Nothing is sent to YouTube before you press play.",
+  thirdPartyMaps:
+    "The /contact page embeds Google Maps for Factory 1 (Om Yai) and Factory 2 (Rai Khing). When you open that page, your browser connects directly to Google, which may set cookies or collect data under Google's policies.",
   thirdPartyYouTubeLink: "Google privacy policy",
   thirdPartyClarity:
     "When you click \"Accept all\", the site loads Microsoft Clarity (Microsoft Corporation), which records mouse movement, clicks, scrolling and page structure to produce heatmaps and session replays for improving the user experience. We do not share data with Microsoft Ads and do not use it for advertising. Data is processed on Microsoft servers (United States) under Clarity's retention periods (recordings about 30 days; heatmaps/summary data up to 9 months). Input fields are masked by default.",

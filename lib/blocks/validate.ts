@@ -9,6 +9,7 @@ import {
   type BlockDocument,
   type BlockMedia,
 } from "@/lib/blocks/types";
+import { isSafeMapEmbedSrc } from "@/lib/blocks/map-embed";
 import { pageOutline } from "@/lib/blocks/outline";
 import type { LocalizedValue } from "@/lib/content/types";
 
@@ -165,6 +166,19 @@ function checkBlock(block: Block, path: string, issues: BlockIssue[]): void {
         checkText(card.body, `${cardPath}.body`, { required: false, englishRequired: false }, issues);
         checkMedia(card.image, `${cardPath}.image`, issues);
         checkHref(card.href, `${cardPath}.href`, issues);
+        if (card.map !== undefined && card.map !== null) {
+          checkText(card.map.title, `${cardPath}.map.title`, { required: true, englishRequired: true }, issues);
+          if (!isSafeMapEmbedSrc(card.map.src)) {
+            issues.push(
+              issue(
+                "error",
+                "card-map-unsafe-src",
+                `${cardPath}.map.src`,
+                "แผนที่ต้องเป็นลิงก์ Google Maps embed (https://www.google.com/maps/embed...) เท่านั้น",
+              ),
+            );
+          }
+        }
       });
       return;
 

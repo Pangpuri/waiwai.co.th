@@ -8,9 +8,11 @@ import {
   CSP_CLARITY_IMG_SOURCES,
   CSP_CLARITY_SCRIPT_SOURCES,
   CSP_FRAME_SOURCES,
+  CSP_MAP_FRAME_SOURCES,
   CSP_REQUIRED_DIRECTIVES,
   contentSecurityPolicy,
 } from "@/lib/security/csp";
+import { GOOGLE_MAPS_EMBED_ORIGIN } from "@/lib/blocks/map-embed";
 
 /**
  * เทสต์ CSP (รอบที่ 170)
@@ -50,6 +52,7 @@ test("csp: production ล็อก object/base/form/frame ตามที่ต�
   assert.ok(!policy.includes("*"), "ห้ามใช้ * ในนโยบาย");
   const allowedOrigins = new Set<string>([
     ...CSP_FRAME_SOURCES,
+    ...CSP_MAP_FRAME_SOURCES,
     ...CSP_CLARITY_SCRIPT_SOURCES,
     ...CSP_CLARITY_CONNECT_SOURCES,
     ...CSP_CLARITY_IMG_SOURCES,
@@ -75,7 +78,7 @@ test("csp: frame-ancestors ต้องเป็น 'self' — หลังบ�
   assert.ok(blockBuilder.includes("<iframe"), "ตัวสร้างหน้าเว็บยังใช้ iframe พรีวิว");
 });
 
-test("csp: frame-src ยอมเฉพาะพรีวิวของเรา + ผู้เล่น YouTube (nocookie)", () => {
+test("csp: frame-src ยอมเฉพาะพรีวิวของเรา + ผู้เล่น YouTube (nocookie) + Google Maps (/contact)", () => {
   const directives = directivesOf(contentSecurityPolicy({ isDev: false }));
   const frameSrc = directives.get("frame-src") ?? "";
 
@@ -83,9 +86,10 @@ test("csp: frame-src ยอมเฉพาะพรีวิวของเร�
 
   const facade = read("features", "recipes", "ui", "video-facade.tsx");
   assert.ok(facade.includes("youtube-nocookie.com"), "พรีวิวเมนูใช้ youtube-nocookie (มติ D20)");
-  for (const source of CSP_FRAME_SOURCES) {
+  for (const source of [...CSP_FRAME_SOURCES, ...CSP_MAP_FRAME_SOURCES]) {
     assert.ok(frameSrc.includes(source), `frame-src ต้องมี ${source}`);
   }
+  assert.equal(CSP_MAP_FRAME_SOURCES[0], GOOGLE_MAPS_EMBED_ORIGIN, "CSP กับตัวตรวจ URL แผนที่ต้องใช้โดเมนเดียวกัน");
 
   assert.ok(!frameSrc.includes("youtube.com"), "ห้ามเปิดโดเมน youtube.com เปล่า ๆ (ควรเป็น nocookie เท่านั้น)");
 });

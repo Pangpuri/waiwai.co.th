@@ -153,6 +153,7 @@ export default async function CookiePolicyPage({ params }: PageProps<"/[lang]/co
           <h2 className="font-display text-2xl font-bold text-fg">{m.thirdPartyTitle}</h2>
           <p className="text-base leading-relaxed text-fg-muted">{m.thirdPartyBody}</p>
           <p className="text-base leading-relaxed text-fg-muted">{m.thirdPartyYouTube}</p>
+          <p className="text-base leading-relaxed text-fg-muted">{m.thirdPartyMaps}</p>
           <a
             href="https://policies.google.com/privacy"
             target="_blank"
