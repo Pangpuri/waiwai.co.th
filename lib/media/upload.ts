@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
+
 import { MAX_UPLOAD_BYTES, extensionFor, readImageInfo, safeFilename } from "@/lib/media/image-info";
-import { insertMedia, newMediaId } from "@/lib/media/repository";
+import { insertMediaIfAbsent, newMediaId } from "@/lib/media/repository";
 import type { UploadFailure } from "@/features/admin/upload-state";
 
 /**
@@ -24,6 +26,8 @@ export type StoredImage =
       readonly width: number | null;
       readonly height: number | null;
       readonly altTh: string;
+      /** true = ไฟล์ตรงกับภาพในคลังอยู่แล้ว → คืนพาธเดิม ไม่สร้างแถวซ้ำ */
+      readonly deduplicated: boolean;
     }
   | { readonly ok: false; readonly reason: UploadFailure };
 
@@ -38,10 +42,17 @@ export async function storeImageFile(file: File, actor: string): Promise<StoredI
 
   const id = newMediaId();
   const filename = safeFilename(file.name, `upload.${extensionFor(info.mime)}`);
-  const altTh = filename.replace(/\.[a-z0-9]+$/i, "");
+  const baseName = filename.replace(/\.[a-z0-9]+$/i, "").trim();
+  const altTh = baseName === "" ? filename : baseName;
+  const sha256 = createHash("sha256").update(buffer).digest("hex");
 
   try {
-    await insertMedia({
+    /*
+      ⚠️ dedupe กลางทุกทางอัปโหลด (คลังภาพ/สินค้า/เมนู/ข่าว/ตั้งค่า/ตัวสร้างหน้า)
+      เดิมทุกครั้งสร้าง id ใหม่ ⇒ อัปโหลดไฟล์เดิมซ้ำได้แถวซ้ำเต็มคลัง
+      ตัวช่วยนี้ล็อกตาม sha256 และคืนแถวเดิมถ้ามีภาพใช้งานอยู่
+    */
+    const result = await insertMediaIfAbsent({
       id,
       filename,
       mime: info.mime,
@@ -53,10 +64,19 @@ export async function storeImageFile(file: File, actor: string): Promise<StoredI
       altTh,
       altEn: "",
       createdBy: actor,
+      sha256,
     });
+
+    return {
+      ok: true,
+      path: `/media/${result.media.id}`,
+      filename: result.media.filename,
+      width: result.media.width,
+      height: result.media.height,
+      altTh: result.media.altTh,
+      deduplicated: !result.created,
+    };
   } catch {
     return { ok: false, reason: "database" };
   }
-
-  return { ok: true, path: `/media/${id}`, filename, width: info.width, height: info.height, altTh };
 }

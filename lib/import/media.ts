@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { extensionFor, readImageInfo } from "@/lib/media/image-info";
-import { findMediaIdBySha256, insertMedia, newMediaId } from "@/lib/media/repository";
+import { insertMediaIfAbsent, newMediaId } from "@/lib/media/repository";
 
 /**
  * ตัวช่วย "เอารูปจากเว็บเดิมเข้าคลังภาพของเรา" — ใช้ร่วมกันโดยตัวนำเข้าสินค้า (รอบที่ 103)
@@ -59,36 +59,30 @@ export async function ensureImportedMedia(options: {
       );
     } else {
       const sha256 = createHash("sha256").update(bytes).digest("hex");
-      const existing = await findMediaIdBySha256(sha256);
-      if (existing !== null) {
-        mediaId = existing;
-        options.stats.reusedImages += 1;
-      } else {
-        const id = newMediaId();
-        const rawName = filenameFromUrl(options.url);
-        /* ถ้ามีการแปลงไฟล์ (เช่น GIF → WebP) ต้องเปลี่ยนนามสกุลให้ตรงชนิดจริง */
-        const filename =
-          options.transform === undefined
-            ? rawName.includes(".")
-              ? rawName
-              : `${rawName}.${extensionFor(info.mime)}`
-            : `${rawName.replace(/\.[a-z0-9]+$/i, "")}.${extensionFor(info.mime)}`;
-        await insertMedia({
-          id,
-          filename,
-          mime: info.mime,
-          sizeBytes: bytes.length,
-          width: info.width,
-          height: info.height,
-          data: bytes,
-          altTh: options.altTh,
-          altEn: options.altEn,
-          createdBy: options.actor,
-          sha256,
-        });
-        mediaId = id;
-        options.stats.newImages += 1;
-      }
+      const rawName = filenameFromUrl(options.url);
+      /* ถ้ามีการแปลงไฟล์ (เช่น GIF → WebP) ต้องเปลี่ยนนามสกุลให้ตรงชนิดจริง */
+      const filename =
+        options.transform === undefined
+          ? rawName.includes(".")
+            ? rawName
+            : `${rawName}.${extensionFor(info.mime)}`
+          : `${rawName.replace(/\.[a-z0-9]+$/i, "")}.${extensionFor(info.mime)}`;
+      const saved = await insertMediaIfAbsent({
+        id: newMediaId(),
+        filename,
+        mime: info.mime,
+        sizeBytes: bytes.length,
+        width: info.width,
+        height: info.height,
+        data: bytes,
+        altTh: options.altTh,
+        altEn: options.altEn,
+        createdBy: options.actor,
+        sha256,
+      });
+      mediaId = saved.media.id;
+      if (saved.created) options.stats.newImages += 1;
+      else options.stats.reusedImages += 1;
     }
   } catch (error) {
     options.log(`   ⚠️ ดาวน์โหลดภาพไม่สำเร็จ (ข้าม): ${options.url} — ${error instanceof Error ? error.message : String(error)}`);

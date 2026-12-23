@@ -14,6 +14,7 @@
  *   7. คืนเนื้อหาเดิมกลับลง DB
  */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 
 import { buildHomeTemplate } from "@/lib/blocks/home-template";
 import { listBlockPresets, saveBlockPreset } from "@/lib/blocks/presets";
@@ -27,13 +28,16 @@ import { itemKeyOf } from "@/lib/content/sql";
 import { errorsOf, validateContent } from "@/lib/content/validate";
 import type { PageContent } from "@/lib/content/types";
 import {
+  findMediaIdBySha256,
   findMediaUsage,
   getMediaBinary,
   getTrashedMediaBinary,
   insertMedia,
+  insertMediaIfAbsent,
   listMedia,
   mediaStats,
   newMediaId,
+  replaceMediaData,
   searchMedia,
 } from "@/lib/media/repository";
 import type { ProductInput } from "@/lib/products/model";
@@ -344,6 +348,9 @@ async function main(): Promise<void> {
 
   /* 12) ถังขยะ: ย้ายเข้า → ซ่อนจากหน้าเว็บ → กู้คืน → ลบถาวร → ลบตามกำหนด (X2.4 · รอบที่ 78) */
   await checkTrash();
+
+  /* 12b) ลายนิ้วมือภาพ: เพิ่มไฟล์เดิมซ้ำต้องได้แถวเดิม · ภาพในถังต้องไม่ถูกนำกลับมา · แทนไฟล์ต้องอัปเดต sha256 */
+  await checkMediaDedupe();
 
   /* 13) ลิงก์พรีวิวชั่วคราว: สร้าง → เปิดได้ → ปลอม/หมดอายุ/ยกเลิกใช้ไม่ได้ → เก็บกวาด (X2.6 · รอบที่ 79) */
   await checkPreviewLinks();
@@ -1153,6 +1160,76 @@ async function checkErasure(): Promise<void> {
  *    (การพิสูจน์เส้นทางนั้นใช้การสแกนซอร์สใน `scripts/test-trash.ts` แทน)
  * ⚠️ รอยทดสอบใช้คำนำหน้า `check-db-trash` และถูกลบใน `finally` เสมอ
  */
+const MEDIA_DEDUPE_TEST_PREFIX = "check-db-dedupe";
+
+/**
+ * ตรวจ dedupe ของคลังภาพด้วยลายนิ้วมือ (sha256) — รอบ 429
+ * 1. เพิ่มไฟล์เดิมซ้ำ = ได้แถวเดิม (จำนวนแถวไม่เพิ่ม)
+ * 2. ภาพในถังไม่ถูกนำ id กลับมาใช้ (และไม่ทำให้ findMediaIdBySha256 คืน id ที่เสิร์ฟ 404)
+ * 3. "แทนไฟล์" ต้องอัปเดต sha256 ตามเนื้อหาใหม่
+ */
+async function checkMediaDedupe(): Promise<void> {
+  const pool = getPool();
+  const actor = "check-db-dedupe@example.invalid";
+  const nonce = `${process.pid}-${Date.now()}`;
+  const bytes = Buffer.from(`${MEDIA_DEDUPE_TEST_PREFIX}-${nonce}`);
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const id1 = `${MEDIA_DEDUPE_TEST_PREFIX}-1`;
+  const id2 = `${MEDIA_DEDUPE_TEST_PREFIX}-2`;
+  const id3 = `${MEDIA_DEDUPE_TEST_PREFIX}-3`;
+
+  const cleanup = async (): Promise<void> => {
+    await pool.query("delete from media where id like $1 or sha256 = $2", [`${MEDIA_DEDUPE_TEST_PREFIX}%`, sha256]);
+  };
+
+  await cleanup();
+  try {
+    const base = {
+      filename: "check-db-dedupe.bin",
+      mime: "image/png" as const,
+      sizeBytes: bytes.length,
+      width: 1,
+      height: 1,
+      data: bytes,
+      altTh: "ภาพทดสอบ dedupe",
+      altEn: "",
+      createdBy: actor,
+      sha256,
+    };
+
+    const first = await insertMediaIfAbsent({ ...base, id: id1 });
+    const second = await insertMediaIfAbsent({ ...base, id: id2 });
+    assert.equal(first.created, true, "ครั้งแรกต้องสร้างแถวใหม่");
+    assert.equal(second.created, false, "ไฟล์เดิมซ้ำต้องไม่สร้างแถวใหม่");
+    assert.equal(second.media.id, id1, "ต้องคืน id ของภาพเดิม");
+    assert.equal(await countWhere("media where sha256 = $1", [sha256]), 1, "ต้องมีแถวเดียวต่อหนึ่งลายนิ้วมือ");
+
+    await pool.query("update media set deleted_at = now(), deleted_by = $2 where id = $1", [id1, actor]);
+    assert.equal(await findMediaIdBySha256(sha256), null, "ภาพในถังต้องไม่ถูกค้นคืนมาใช้ต่อ");
+
+    const third = await insertMediaIfAbsent({ ...base, id: id3 });
+    assert.equal(third.created, true, "มีแต่ภาพในถัง ⇒ ต้องสร้างแถวใหม่ที่ใช้งานได้");
+    assert.notEqual(third.media.id, id1, "ห้ามใช้ id ของภาพในถัง");
+
+    const replacement = Buffer.from(`${MEDIA_DEDUPE_TEST_PREFIX}-replacement-${nonce}`);
+    const replaced = await replaceMediaData(id3, {
+      mime: "image/png",
+      sizeBytes: replacement.length,
+      width: null,
+      height: null,
+      data: replacement,
+    });
+    assert.equal(replaced, true, "แทนไฟล์ภาพที่ใช้งานอยู่ต้องสำเร็จ");
+    const replacementSha = createHash("sha256").update(replacement).digest("hex");
+    const row = await pool.query<{ sha256: string | null }>("select sha256 from media where id = $1", [id3]);
+    assert.equal(row.rows[0]?.sha256, replacementSha, "แทนไฟล์แล้วต้องอัปเดต sha256 เป็นเนื้อหาใหม่");
+
+    done("คลังภาพกันไฟล์ซ้ำด้วย sha256 + ภาพในถังไม่ถูกนำกลับ + แทนไฟล์อัปเดตลายนิ้วมือ", `id ${id1}`);
+  } finally {
+    await cleanup();
+  }
+}
+
 const TRASH_TEST_PREFIX = "check-db-trash";
 
 async function checkTrash(): Promise<void> {

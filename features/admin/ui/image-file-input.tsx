@@ -28,14 +28,23 @@ export function ImageFileInput({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [note, setNote] = useState<string | null>(null);
+  /**
+   * เลขลำดับการเลือกไฟล์ — กัน race: ผู้ใช้เลือกไฟล์ A แล้วเปลี่ยนเป็น B ทันที
+   * ผลย่อของ A ที่มาช้ากว่าต้องไม่เขียนทับไฟล์ B ในช่อง (ไม่งั้นจะอัปโหลดผิดไฟล์/ได้ภาพซ้ำ)
+   */
+  const selectionSeq = useRef(0);
 
   async function handleChange(): Promise<void> {
     const input = inputRef.current;
     const file = input?.files?.item(0) ?? null;
     if (input === null || file === null) return;
 
+    const seq = selectionSeq.current + 1;
+    selectionSeq.current = seq;
     setNote(null);
     const outcome = await shrinkImageFile(file);
+    if (seq !== selectionSeq.current) return;
+
     const summary = shrinkSummary(outcome);
     if (summary === null) return;
 

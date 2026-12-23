@@ -114,19 +114,22 @@ function readJpeg(bytes: Uint8Array): { width: number; height: number } | null {
 
 /** WebP: VP8X (ขยาย), VP8L (lossless), VP8 (lossy) */
 function readWebp(bytes: Uint8Array): { width: number; height: number } | null {
-  if (bytes.length < 30) return null;
+  /* RIFF (12) + chunk header (8) = 20 ไบต์ขั้นต่ำ — ภาพ WebP จิ๋ว (VP8L 1×1) อาจสั้นกว่า 30 ไบต์ */
+  if (bytes.length < 20) return null;
   if (!startsWith(bytes, [0x52, 0x49, 0x46, 0x46])) return null;
   if (!startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8)) return null;
 
   const chunk = String.fromCharCode(bytes[12] ?? 0, bytes[13] ?? 0, bytes[14] ?? 0, bytes[15] ?? 0);
 
   if (chunk === "VP8X") {
+    if (bytes.length < 30) return null;
     const width = readUint24LE(bytes, 24) + 1;
     const height = readUint24LE(bytes, 27) + 1;
     return { width, height };
   }
 
   if (chunk === "VP8L") {
+    if (bytes.length < 25) return null;
     const b0 = bytes[21] ?? 0;
     const b1 = bytes[22] ?? 0;
     const b2 = bytes[23] ?? 0;
@@ -135,6 +138,7 @@ function readWebp(bytes: Uint8Array): { width: number; height: number } | null {
   }
 
   if (chunk === "VP8 ") {
+    if (bytes.length < 30) return null;
     if (!startsWith(bytes, [0x9d, 0x01, 0x2a], 23)) return null;
     return { width: readUint16LE(bytes, 26) & 0x3fff, height: readUint16LE(bytes, 28) & 0x3fff };
   }

@@ -98,6 +98,30 @@ test("image: อ่านขนาดจาก WebP ได้", () => {
   assert.equal(info.height, 768);
 });
 
+/** WebP แบบ VP8L (lossless) ขนาดจิ๋ว 25 ไบต์ — ต้องไม่ถูกปฏิเสธเพราะเดิมบังคับ ≥ 30 ไบต์ */
+function syntheticSmallWebpLossless(width: number, height: number): Uint8Array {
+  const out = new Uint8Array(25);
+  out.set([0x52, 0x49, 0x46, 0x46], 0);
+  out.set([0x57, 0x45, 0x42, 0x50], 8);
+  out.set([0x56, 0x50, 0x38, 0x4c], 12);
+  out[20] = 0x2f;
+  const w = width - 1;
+  const h = height - 1;
+  out[21] = w & 0xff;
+  out[22] = ((w >> 8) & 0x3f) | ((h & 0x03) << 6);
+  out[23] = (h >> 2) & 0xff;
+  out[24] = (h >> 10) & 0x0f;
+  return out;
+}
+
+test("image: อ่าน WebP lossless ที่เล็กกว่า 30 ไบต์ได้", () => {
+  const info = readImageInfo(syntheticSmallWebpLossless(320, 240));
+  assert.ok(info, "WebP VP8L 25 ไบต์ต้องผ่าน");
+  assert.equal(info.mime, "image/webp");
+  assert.equal(info.width, 320);
+  assert.equal(info.height, 240);
+});
+
 test("image: ปฏิเสธไฟล์ที่ไม่ใช่ภาพ (แม้เบราว์เซอร์จะบอกว่าเป็นภาพ)", () => {
   const notImages = [
     new TextEncoder().encode("<html><script>alert(1)</script></html>"),
@@ -174,8 +198,54 @@ test("media: หน้าคลังภาพแบ่งหน้าและ�
   assert.ok(page.includes("searchMedia(search, MEDIA_PAGE_SIZE, offset)"), "ต้องอ่านภาพตามหน้า (limit + offset)");
   assert.ok(page.includes("mediaPageRange"), "ต้องบอกว่ากำลังแสดงภาพช่วงใดจากทั้งหมด");
   assert.ok(page.includes("mediaPagePrev") && page.includes("mediaPageNext"), "ต้องมีปุ่มก่อนหน้า/ถัดไป");
+  assert.ok(page.includes("mediaUsedBadge"), "การ์ดภาพต้องบอกว่าภาพถูกใช้งานอยู่ (ไม่ต้องเปิดรายละเอียดก่อน)");
+  assert.ok(page.includes("mediaUnused"), "ภาพที่ยังไม่ถูกใช้ต้องแสดงสถานะบนการ์ดด้วย");
 
   const repo = readFileSync(join(import.meta.dirname, "..", "lib", "media", "repository.ts"), "utf8");
   assert.ok(repo.includes("limit $2 offset $3"), "คิวรีคลังต้องรองรับ offset");
   assert.ok(repo.includes("export async function searchMediaCount"), "ต้องมีตัวนับจำนวนภาพตามคำค้น");
+});
+
+/**
+ * ★ 2026-12-23 — ต้นเหตุ "ภาพซ้ำในคลัง":
+ * - `storeImageFile()` เดิมสร้าง id ใหม่ทุกครั้ง ไม่คำนวณ sha256 และไม่เช็กภาพเดิม
+ * - `findMediaIdBySha256()` คืนภาพในถังได้ ⇒ นำเข้าซ้ำแล้วได้พาธที่เสิร์ฟ 404
+ * - `replaceMediaData()` ไม่แก้ sha256 ⇒ dedupe รอบถัดไปเทียบลายนิ้วมือผิด
+ */
+test("media: อัปโหลดทุกทาง dedupe ด้วย sha256 แบบ atomic และไม่นำภาพในถังกลับมาใช้", () => {
+  const upload = codeOf("lib/media/upload.ts");
+  assert.ok(upload.includes('createHash("sha256")'), "ต้องคำนวณลายนิ้วมือไฟล์จริงก่อนบันทึก");
+  assert.ok(upload.includes("insertMediaIfAbsent("), "ต้องใช้ตัวบันทึกกลางที่กันไฟล์ซ้ำ");
+  assert.ok(!upload.includes("insertMedia({"), "ห้าม insert ตรง ๆ โดยไม่ผ่าน dedupe");
+
+  const repo = readFileSync(join(import.meta.dirname, "..", "lib", "media", "repository.ts"), "utf8");
+  assert.ok(repo.includes("export async function insertMediaIfAbsent"), "ต้องมีตัวบันทึกกันซ้ำ");
+  assert.ok(repo.includes("pg_advisory_xact_lock"), "ต้องล็อกตาม sha256 กันสองคำขอพร้อมกันสร้างซ้ำ");
+  assert.ok(repo.includes("where sha256 = $1 and deleted_at is null"), "dedupe ต้องดูเฉพาะภาพที่ใช้งานอยู่");
+  assert.ok(
+    repo.includes("where sha256 = $1 and deleted_at is null order by created_at asc, id asc limit 1"),
+    "findMediaIdBySha256 ต้องไม่คืนภาพที่อยู่ในถัง",
+  );
+
+  const recur = repo.slice(repo.indexOf("export async function replaceMediaData"));
+  assert.ok(recur.includes("sha256 = $7"), "แทนไฟล์ต้องอัปเดต sha256");
+  assert.ok(recur.includes("where id = $1 and deleted_at is null"), "แทนไฟล์ต้องไม่แตะภาพในถัง");
+
+  const importer = codeOf("lib/import/media.ts");
+  assert.ok(importer.includes("insertMediaIfAbsent("), "ตัวนำเข้าต้องใช้ dedupe ตัวเดียวกับหน้าอัปโหลด");
+});
+
+test("media: การตรวจ 'ภาพถูกใช้ที่ไหน' ครอบคลุม hero slide · news OG · recipe image · content_field", () => {
+  const repo = readFileSync(join(import.meta.dirname, "..", "lib", "media", "repository.ts"), "utf8");
+  assert.ok(repo.includes("from hero_slide"), "ต้องเห็นภาพที่สไลด์หน้าแรกใช้");
+  assert.ok(repo.includes("og_image_path = $1"), "ต้องเห็นภาพแชร์ SEO ของข่าว");
+  assert.ok(repo.includes("recipe_image_media_id = $1"), "ต้องเห็นภาพประกอบเมนูอาหาร");
+  assert.ok(repo.includes("from content_field"), "ต้องเห็นภาพใน content_field (hero/การ์ด PR)");
+  assert.ok(repo.includes('kind: "hero-slide"'), "ต้องรายงานชนิด hero-slide ในหน้าคลังภาพ");
+});
+
+test("media: ช่องเลือกไฟล์กันผลย่อของไฟล์เก่าทับไฟล์ใหม่ (race)", () => {
+  const input = readFileSync(join(import.meta.dirname, "..", "features", "admin", "ui", "image-file-input.tsx"), "utf8");
+  assert.ok(input.includes("selectionSeq"), "ต้องมีลำดับการเลือกไฟล์");
+  assert.ok(input.includes("if (seq !== selectionSeq.current) return;"), "ผลย่อที่มาช้าต้องไม่เขียนทับไฟล์ล่าสุด");
 });

@@ -33,6 +33,8 @@ function usageKindLabel(kind: MediaUsageKind, strings: Messages["admin"]): strin
   switch (kind) {
     case "document":
       return strings.mediaUsage;
+    case "hero-slide":
+      return strings.mediaUsageHero;
     case "og-image":
     case "favicon":
       /* ทั้งคู่คือคอลัมน์ SEO ของหน้า/ตั้งค่าส่วนกลาง — ใช้ป้ายเดียวกันพอ (detail บอกว่าเป็นอะไร) */
@@ -209,7 +211,17 @@ export default async function AdminMediaPage({
                 </div>
 
                 <div className="flex flex-col gap-1 text-xs">
-                  <span className="text-fg truncate font-semibold">{item.filename}</span>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-fg min-w-0 truncate font-semibold">{item.filename}</span>
+                    {/* บอกทันทีบนการ์ดว่าภาพนี้ถูกใช้งานอยู่ไหม — ไม่ต้องกดเปิดรายละเอียดก่อน */}
+                    <span
+                      className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                        used ? "border-brand-yellow bg-surface-raised text-fg" : "border-line text-fg-muted"
+                      }`}
+                    >
+                      {used ? fillTemplate(strings.mediaUsedBadge, { count: String(usage.length) }) : strings.mediaUnused}
+                    </span>
+                  </div>
 
                   <details className="product-card-details border-line rounded-xl border px-2.5 py-2">
                     <summary className="product-card-details-summary text-fg focus-visible:ring-ring flex cursor-pointer items-center justify-between gap-2 text-[11px] font-semibold focus-visible:ring-2 focus-visible:outline-none">
