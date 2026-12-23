@@ -161,6 +161,15 @@ export default async function CookiePolicyPage({ params }: PageProps<"/[lang]/co
           >
             {m.thirdPartyYouTubeLink}
           </a>
+          <p className="text-base leading-relaxed text-fg-muted">{m.thirdPartyClarity}</p>
+          <a
+            href="https://privacy.microsoft.com/privacystatement"
+            target="_blank"
+            rel="noreferrer noopener"
+            className="text-link focus-visible:ring-ring w-fit text-sm font-semibold underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+          >
+            {m.thirdPartyClarityLink}
+          </a>
         </section>
 
         <section className="flex flex-col gap-3">

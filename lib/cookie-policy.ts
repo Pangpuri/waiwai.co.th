@@ -9,6 +9,7 @@
 
 import { ADMIN_SIDEBAR_STORAGE_KEY } from "@/lib/admin/ui-storage";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
+import { CLARITY_FIRST_PARTY_COOKIES } from "@/lib/clarity";
 import { COOKIE_CONSENT_STORAGE_KEY } from "@/lib/cookie-consent";
 import { HERO_CARD_STORAGE_KEY } from "@/lib/hero-card";
 import { MAINTENANCE_BYPASS_COOKIE } from "@/lib/maintenance/bypass";
@@ -24,6 +25,9 @@ export type CookiePolicyScope = (typeof COOKIE_POLICY_SCOPES)[number];
 export const COOKIE_POLICY_ITEMS = [
   { id: "adminSession", name: SESSION_COOKIE_NAME, kind: "cookie", scope: "staff" },
   { id: "maintenanceBypass", name: MAINTENANCE_BYPASS_COOKIE, kind: "cookie", scope: "staff" },
+  /* Microsoft Clarity — ตั้งเฉพาะเมื่อผู้ใช้กด "ยอมรับทั้งหมด" (ดู lib/clarity.ts) */
+  { id: "clarityId", name: CLARITY_FIRST_PARTY_COOKIES[0], kind: "cookie", scope: "public" },
+  { id: "claritySession", name: CLARITY_FIRST_PARTY_COOKIES[1], kind: "cookie", scope: "public" },
   { id: "theme", name: THEME_STORAGE_KEY, kind: "localStorage", scope: "public" },
   { id: "cookieConsent", name: COOKIE_CONSENT_STORAGE_KEY, kind: "localStorage", scope: "public" },
   { id: "mourningNotice", name: MOURNING_STORAGE_KEY, kind: "localStorage", scope: "public" },

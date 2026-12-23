@@ -97,7 +97,7 @@ export const footer = {
 
 export const cookie = {
     title: "This site uses cookies and browser storage",
-    body: "We use cookies and browser storage only as needed to operate the site and remember your preferences — we do not use cookies for marketing or tracking.",
+    body: "We use cookies and browser storage needed to operate the site and remember your preferences · If you click \"Accept all\", we enable Microsoft Clarity to analyse usage (heatmaps and session replay) without sharing data with Microsoft Ads · Choose \"Essential only\" to keep Clarity unloaded · We do not use cookies for marketing or advertising.",
     accept: "Accept all",
     essentialOnly: "Essential only",
     policyLink: "Read the cookie policy",

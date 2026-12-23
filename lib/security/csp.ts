@@ -15,8 +15,8 @@
  * - `frame-ancestors 'self'` — กัน clickjacking จากเว็บอื่น **แต่ยังยอมให้ตัวสร้างหน้าเว็บฝังพรีวิวของตัวเอง**
  *   (⚠️ ห้ามใช้ `'none'` เด็ดขาด — จะบล็อก iframe พรีวิวใน `/admin/builder/*` แล้วหลังบ้านพัง)
  * - `frame-src 'self' <youtube-nocookie>` — ฝังได้เฉพาะพรีวิวของเรา + ผู้เล่นวิดีโอเมนูอาหาร (มติ D20)
- * - `connect-src 'self'` — กันการส่งข้อมูลออกไปโดเมนอื่น (ไม่มีการเรียก API ภายนอก)
- * - `img-src 'self' blob: data:` · `font-src 'self'` · `media-src 'self'`
+ * - `connect-src 'self' <Clarity>` — เปิดเฉพาะโดเมนของ Microsoft Clarity (ไม่ใช้ wildcard)
+ * - `img-src 'self' blob: data: <Clarity>` · `font-src 'self'` · `media-src 'self'`
  *
  * ⚠️ ข้อจำกัดที่รู้ตัว (ต้องพูดตรง ๆ)
  *   `script-src`/`style-src` ยังต้องมี `'unsafe-inline'` เพราะ Next ฝังสคริปต์ RSC ต่อคำขอ
@@ -27,6 +27,29 @@
 
 /** โดเมนผู้เล่นวิดีโอที่อนุญาตให้ฝัง (มติ D20 — ใช้ `youtube-nocookie` เท่านั้น) */
 export const CSP_FRAME_SOURCES = ["https://www.youtube-nocookie.com"] as const;
+
+/**
+ * โดเมน Microsoft Clarity (รอบ 430) — ระบุตรงตัวทุกโฮสต์ **ไม่ใช้ `*`**
+ *
+ * Microsoft ระบุว่า Clarity กระจายโหลดระหว่าง `a.clarity.ms` … `z.clarity.ms`
+ * และใช้ `www.clarity.ms` / `scripts.clarity.ms` สำหรับตัวแท็ก/ไลบรารี
+ * · สคริปต์ถูกโหลดเฉพาะเมื่อผู้ใช้กด "ยอมรับทั้งหมด" (`features/analytics/ui/microsoft-clarity.tsx`)
+ * · `c.bing.com` เป็นปลายทางที่ Microsoft ระบุในเอกสาร CSP ของ Clarity
+ */
+const CLARITY_BALANCE_SOURCES = "abcdefghijklmnopqrstuvwxyz"
+  .split("")
+  .map((letter) => `https://${letter}.clarity.ms`);
+
+export const CSP_CLARITY_SCRIPT_SOURCES = ["https://www.clarity.ms", "https://scripts.clarity.ms"] as const;
+
+export const CSP_CLARITY_CONNECT_SOURCES = [
+  "https://www.clarity.ms",
+  "https://scripts.clarity.ms",
+  ...CLARITY_BALANCE_SOURCES,
+  "https://c.bing.com",
+] as const;
+
+export const CSP_CLARITY_IMG_SOURCES = ["https://www.clarity.ms", ...CLARITY_BALANCE_SOURCES, "https://c.bing.com"] as const;
 
 /** directive ที่ต้องมีเสมอ — เขียนเป็นรายการเพื่อให้เทสต์ตรวจทีละตัวได้ */
 export const CSP_REQUIRED_DIRECTIVES: Readonly<Record<string, string>> = {
@@ -48,10 +71,11 @@ export function contentSecurityPolicy(options: { readonly isDev: boolean }): str
 
   const directives: string[] = [
     `default-src ${CSP_REQUIRED_DIRECTIVES["default-src"] ?? "'self'"}`,
-    /* Next ฝังสคริปต์ RSC + สคริปต์ก่อน paint ⇒ ต้องมี unsafe-inline (ตั้งใจ — ดูเหตุผลด้านบน) */
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    /* Next ฝังสคริปต์ RSC + สคริปต์ก่อน paint ⇒ ต้องมี unsafe-inline (ตั้งใจ — ดูเหตุผลด้านบน)
+       + Clarity: อนุญาตเฉพาะโฮสต์ของ Clarity (สคริปต์จะถูกโหลดหลังผู้ใช้ยอมรับเท่านั้น) */
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${CSP_CLARITY_SCRIPT_SOURCES.join(" ")}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data:",
+    `img-src 'self' blob: data: ${CSP_CLARITY_IMG_SOURCES.join(" ")}`,
     "font-src 'self'",
     "media-src 'self'",
     `object-src ${CSP_REQUIRED_DIRECTIVES["object-src"] ?? "'none'"}`,
@@ -59,7 +83,7 @@ export function contentSecurityPolicy(options: { readonly isDev: boolean }): str
     `form-action ${CSP_REQUIRED_DIRECTIVES["form-action"] ?? "'self'"}`,
     `frame-ancestors ${CSP_REQUIRED_DIRECTIVES["frame-ancestors"] ?? "'self'"}`,
     `frame-src 'self' ${CSP_FRAME_SOURCES.join(" ")}`,
-    `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+    `connect-src 'self'${isDev ? " ws: wss:" : ""} ${CSP_CLARITY_CONNECT_SOURCES.join(" ")}`,
   ];
 
   if (!isDev) directives.push("upgrade-insecure-requests");

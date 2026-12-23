@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { ADMIN_SIDEBAR_STORAGE_KEY } from "@/lib/admin/ui-storage";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
+import { CLARITY_FIRST_PARTY_COOKIES } from "@/lib/clarity";
 import { COOKIE_POLICY_ITEMS, COOKIE_POLICY_ITEM_NAMES } from "@/lib/cookie-policy";
 import { COOKIE_CONSENT_STORAGE_KEY } from "@/lib/cookie-consent";
 import { HERO_CARD_STORAGE_KEY } from "@/lib/hero-card";
@@ -42,6 +43,8 @@ test("cookie policy: ชื่อรายการทั้งหมดตร�
   assert.deepEqual(COOKIE_POLICY_ITEM_NAMES, {
     adminSession: SESSION_COOKIE_NAME,
     maintenanceBypass: MAINTENANCE_BYPASS_COOKIE,
+    clarityId: CLARITY_FIRST_PARTY_COOKIES[0],
+    claritySession: CLARITY_FIRST_PARTY_COOKIES[1],
     theme: THEME_STORAGE_KEY,
     cookieConsent: COOKIE_CONSENT_STORAGE_KEY,
     mourningNotice: MOURNING_STORAGE_KEY,
@@ -54,17 +57,23 @@ test("cookie policy: ชื่อรายการทั้งหมดตร�
   assert.ok(names.every((name) => name.trim() !== ""), "ต้องไม่มีชื่อว่าง");
 });
 
-test("cookie policy: มีทั้งคุกกี้และ localStorage และคุกกี้ที่ตั้งมีเฉพาะของเจ้าหน้าที่", () => {
+test("cookie policy: มีทั้งคุกกี้และ localStorage และคุกกี้ผู้เข้าชมมีเฉพาะ Clarity ที่ยินยอมแล้ว", () => {
   const kinds = new Set(COOKIE_POLICY_ITEMS.map((item) => item.kind));
   assert.deepEqual([...kinds].sort(), ["cookie", "localStorage"]);
 
+  const publicCookies = new Set<string>(CLARITY_FIRST_PARTY_COOKIES);
   for (const item of COOKIE_POLICY_ITEMS) {
     assert.ok(item.scope === "public" || item.scope === "staff", `${item.id}: scope ไม่ถูกต้อง`);
     assert.ok(item.kind === "cookie" || item.kind === "localStorage", `${item.id}: kind ไม่ถูกต้อง`);
-    if (item.kind === "cookie") {
-      assert.equal(item.scope, "staff", `${item.id}: เว็บนี้ต้องไม่ตั้งคุกกี้ให้ผู้เข้าชมทั่วไป`);
+    if (item.kind === "cookie" && item.scope === "public") {
+      assert.ok(publicCookies.has(item.name), `${item.id}: คุกกี้ผู้เข้าชมต้องเป็นของ Microsoft Clarity เท่านั้น`);
+    }
+    if (item.kind === "cookie" && item.scope === "staff") {
+      assert.ok(!publicCookies.has(item.name), `${item.id}: คุกกี้ Clarity ต้องไม่ถูกจัดเป็นคุกกี้เจ้าหน้าที่`);
     }
   }
+  /* คุกกี้ Clarity ต้องมีครบทั้งสองรายการ */
+  assert.ok([...publicCookies].every((name) => COOKIE_POLICY_ITEMS.some((item) => item.name === name)));
 });
 
 test("cookie policy: พจนานุกรม TH/EN มีคำอธิบาย/ระยะเวลาครบทุกคีย์", () => {
@@ -79,10 +88,19 @@ test("cookie policy: พจนานุกรม TH/EN มีคำอธิบ�
     }
 
     assert.ok(dict.updatedBody.includes(locale === "th" ? "มีผลตั้งแต่วันที่" : "Effective"), `${locale}: ต้องมีวันที่มีผล`);
-    assert.ok(dict.notUsedBody.includes("Google Analytics"), `${locale}: ต้องบอกว่าไม่มี analytics`);
+    assert.ok(dict.notUsedBody.includes("Google Analytics"), `${locale}: ต้องบอกว่ายังไม่ใช้ Google Analytics`);
     assert.ok(dict.thirdPartyBody.includes("Vercel"), `${locale}: ต้องระบุผู้ให้บริการโฮสต์`);
     assert.ok(dict.thirdPartyBody.includes("Neon"), `${locale}: ต้องระบุผู้ให้บริการฐานข้อมูล`);
     assert.ok(dict.thirdPartyYouTube.includes("youtube-nocookie"), `${locale}: ต้องบอกเรื่อง YouTube`);
+    assert.ok(dict.thirdPartyClarity.includes("Microsoft"), `${locale}: ต้องระบุ Microsoft Clarity`);
+    assert.ok(dict.thirdPartyClarity.includes("Microsoft Ads"), `${locale}: ต้องบอกว่าไม่แชร์กับ Microsoft Ads`);
+    assert.ok(dict.thirdPartyClarityLink.includes("Microsoft"), `${locale}: ต้องมีลิงก์นโยบาย Microsoft`);
+    assert.ok(dict.choicesAll.includes("Microsoft Clarity"), `${locale}: ตัวเลือกยอมรับทั้งหมดต้องบอกว่าเปิด Clarity`);
+    assert.ok(
+      dict.choicesEssential.includes("Microsoft Clarity") &&
+        dict.choicesEssential.includes(locale === "th" ? "ไม่โหลด" : "do not load"),
+      `${locale}: ตัวเลือกเฉพาะที่จำเป็นต้องบอกว่าไม่โหลด Clarity`,
+    );
   }
 });
 
@@ -126,10 +144,14 @@ test("cookie policy: ไม่อยู่ในรายการ pending แ�
   }
 });
 
-test("cookie policy: แถบคุกกี้ไม่บอกว่ามีการวิเคราะห์ และปุ่มตั้งค่าล้างคำตอบจริง", () => {
-  assert.ok(!th.cookie.body.includes("วิเคราะห์"), "ข้อความแถบคุกกี้ต้องไม่บอกว่ามีการวิเคราะห์");
+test("cookie policy: แถบคุกกี้บอกเรื่อง Clarity ตามความยินยอม และปุ่มตั้งค่าล้างคำตอบจริง", () => {
+  assert.ok(th.cookie.body.includes("Microsoft Clarity"), "TH: ต้องบอกว่าจะเปิด Clarity เมื่อยอมรับทั้งหมด");
+  assert.ok(th.cookie.body.includes("ไม่โหลด Clarity"), "TH: ต้องบอกว่าตัวเลือกเฉพาะที่จำเป็นไม่โหลด Clarity");
+  assert.ok(th.cookie.body.includes("ไม่ใช้คุกกี้เพื่อการตลาด"), "TH: ต้องบอกว่าไม่ใช้เพื่อการตลาด");
+  assert.ok(enMessages.cookie.body.includes("Microsoft Clarity"), "EN: ต้องบอกว่าจะเปิด Clarity เมื่อยอมรับทั้งหมด");
+  assert.ok(enMessages.cookie.body.includes("keep Clarity unloaded"), "EN: ต้องบอกว่าตัวเลือกเฉพาะที่จำเป็นไม่โหลด Clarity");
   assert.ok(
-    enMessages.cookie.body.includes("do not use cookies for marketing"),
+    enMessages.cookie.body.includes("We do not use cookies for marketing"),
     "EN ต้องบอกว่าไม่ใช้เพื่อการตลาด",
   );
 

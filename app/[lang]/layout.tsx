@@ -5,6 +5,7 @@ import { Anuphan, IBM_Plex_Sans_Thai } from "next/font/google";
 import "../globals.css";
 
 import { CookieBanner } from "@/features/shell/ui/cookie-banner";
+import { MicrosoftClarity } from "@/features/analytics/ui/microsoft-clarity";
 import { PageViewTracker } from "@/features/analytics/ui/page-view-tracker";
 import { DocumentStateSync } from "@/features/shell/ui/document-state-sync";
 import { InlineScript } from "@/features/shell/ui/inline-script";
@@ -176,6 +177,8 @@ export default async function LocaleLayout({
         </Suspense>
         {/* คง attribute ที่สคริปต์ก่อน paint ตั้งไว้ (คุกกี้/ประกาศ/hero/reveal) ข้ามการสลับภาษา */}
         <DocumentStateSync />
+        {/* Microsoft Clarity — ฉีดแท็ก <script async> ต่อท้าย <head> เฉพาะเมื่อผู้ใช้กด "ยอมรับทั้งหมด" */}
+        <MicrosoftClarity locale={chromeLocale} />
 
         <a
           href="#main"

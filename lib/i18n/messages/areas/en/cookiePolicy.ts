@@ -26,15 +26,15 @@ export const cookiePolicyPage = {
   eyebrow: "Cookies",
   title: "Cookie policy",
   intro:
-    "www.waiwai.co.th uses cookies and browser storage only as needed to operate the site and remember the choices you make. We do not use cookies for marketing, advertising, or behavioural tracking.",
+    "www.waiwai.co.th uses cookies and browser storage as needed to operate the site, remember the choices you make, and analyse usage through Microsoft Clarity **only when you click \"Accept all\"**. We do not use cookies for marketing, advertising, or cross-site tracking.",
 
   summaryTitle: "In short",
   summaryBody:
-    "This site does not use analytics or advertising cookies. Public page openings and selected clicks are counted as first-party daily aggregates on the server, without cookies or identifying visitors, and retained continuously without a scheduled deletion date. The only cookies we set are for administrator sessions.",
+    "This site uses Microsoft Clarity (heatmaps and session replay) only when you click \"Accept all\". If you choose \"Essential only\", the Clarity script is never loaded. We do not share data with Microsoft Ads. We also count public page openings and selected clicks as first-party daily aggregates on the server, without cookies or identifying visitors.",
 
   whatTitle: "What cookies and localStorage are",
   whatBody:
-    "A cookie is a small piece of data a website asks your browser to store and sends back when you visit again. localStorage is browser storage that remains after you close a tab, but is not sent to the server automatically. We use both only where needed, as listed below.",
+    "A cookie is a small piece of data a website asks your browser to store and sends back when you visit again. localStorage is browser storage that remains after you close a tab, but is not sent to the server automatically. We use both as listed below.",
 
   itemsTitle: "What we use",
   itemsIntro: "This table lists everything the site currently uses.",
@@ -52,6 +52,14 @@ export const cookiePolicyPage = {
     maintenanceBypass: {
       purpose: "Let an authorised administrator view the site while maintenance mode is on",
       duration: "Up to 15 minutes",
+    },
+    clarityId: {
+      purpose: "Store the Microsoft Clarity user ID and preferences to group visits from the same user — loaded only when you click \"Accept all\"",
+      duration: "Up to 1 year",
+    },
+    claritySession: {
+      purpose: "Connect multiple page views in one visit into a single Microsoft Clarity session — loaded only when you click \"Accept all\"",
+      duration: "Up to 1 day",
     },
     theme: {
       purpose: "Remember the light/dark/system theme you chose",
@@ -77,7 +85,7 @@ export const cookiePolicyPage = {
 
   notUsedTitle: "Cookies we do not use",
   notUsedBody:
-    "We do not use analytics cookies (such as Google Analytics), advertising or remarketing cookies, or third-party cookies that track you across sites. Aggregate public page-view and click counts do not use cookies, record full URLs, or build visitor profiles.",
+    "We do not use Google Analytics, advertising or remarketing cookies, or third-party cookies that track you across sites. Microsoft Clarity is used only when you click \"Accept all\" and is configured not to share data with Microsoft Ads (ad_Storage = denied). Aggregate public page-view and click counts are first-party daily totals that do not record full URLs or build visitor profiles.",
 
   thirdPartyTitle: "Service providers and third parties",
   thirdPartyBody:
@@ -85,14 +93,17 @@ export const cookiePolicyPage = {
   thirdPartyYouTube:
     "When you press play on a YouTube video on the recipes page, your browser connects to YouTube (youtube-nocookie), which may set cookies or collect data under Google's policies. Nothing is sent to YouTube before you press play.",
   thirdPartyYouTubeLink: "Google privacy policy",
+  thirdPartyClarity:
+    "When you click \"Accept all\", the site loads Microsoft Clarity (Microsoft Corporation), which records mouse movement, clicks, scrolling and page structure to produce heatmaps and session replays for improving the user experience. We do not share data with Microsoft Ads and do not use it for advertising. Data is processed on Microsoft servers (United States) under Clarity's retention periods (recordings about 30 days; heatmaps/summary data up to 9 months). Input fields are masked by default.",
+  thirdPartyClarityLink: "Microsoft privacy statement",
 
   choicesTitle: "Your choices",
   choicesBody:
     "The cookie banner appears on your first visit (after closing the memorial notice, if one is shown). You can choose:",
-  choicesAll: "Accept all — record that you consent",
-  choicesEssential: "Essential only — record that you consent to essential items only",
+  choicesAll: "Accept all — enable Microsoft Clarity (usage analytics) and record your answer",
+  choicesEssential: "Essential only — do not load Microsoft Clarity and record your answer",
   choicesSame:
-    "Both choices currently use exactly the same items because the site has no analytics or marketing cookies. Aggregate page-view and click statistics do not use cookies and are not affected by this choice.",
+    "If you choose \"Essential only\", the site will not load the Microsoft Clarity script or its cookies. Both choices still receive the same first-party aggregate page-view and click statistics, and neither is used for marketing.",
   choicesChange: "You can change your mind at any time by using the button below to clear your previous answer; the cookie banner will then appear again.",
   consentButton: "Change cookie settings",
   consentStatus: "Your previous answer was cleared — the cookie banner will appear at the bottom of the screen.",
@@ -101,7 +112,7 @@ export const cookiePolicyPage = {
 
   noConsentTitle: "What happens if you do not consent",
   noConsentBody:
-    "You can still use the site normally. Administrator session cookies do not apply to general visitors. If you do not consent or block localStorage, we cannot remember your preferences and the cookie banner may appear again.",
+    "You can still use the site normally. If you choose \"Essential only\" or do not consent, the Microsoft Clarity script is never loaded. Administrator session cookies do not apply to general visitors. If localStorage is blocked, we cannot remember your preferences and the cookie banner may appear again.",
 
   privacyTitle: "More information",
   privacyBody:
@@ -114,6 +125,6 @@ export const cookiePolicyPage = {
   contactLink: "Go to the contact page",
 
   updatedTitle: "Effective date and version",
-  updatedBody: "Effective 16 November 2026 · Version 1.2 · Last updated 16 November 2026",
+  updatedBody: "Effective 23 December 2026 · Version 1.3 · Last updated 23 December 2026",
   backHome: "Back to home",
 };

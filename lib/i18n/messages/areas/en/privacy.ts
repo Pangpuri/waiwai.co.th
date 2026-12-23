@@ -50,11 +50,11 @@ export const privacyPage = {
   collectCareersTitle: "Job application form",
   collectCareersBody:
     "Your name, the position you applied for, email, phone number, a short introduction, and the résumé file you attach (if any)",
-  collectAnalyticsTitle: "Website engagement statistics",
+  collectAnalyticsTitle: "Website engagement statistics and experience analytics",
   collectAnalyticsBody:
-    "Each opening or navigation to a public page is counted, including direct visits from search results without first visiting the home page, along with marketplace, news, recipe, and job application clicks. Counts are daily aggregates, do not identify individuals, and are retained continuously without a scheduled deletion date",
+    "Each opening or navigation to a public page is counted, including direct visits from search results without first visiting the home page, along with marketplace, news, recipe, and job application clicks. Counts are daily aggregates, do not identify individuals, and are retained continuously without a scheduled deletion date · When you click \"Accept all\", the site uses Microsoft Clarity to record mouse movement, clicks, scrolling and page structure for heatmaps and session replay to improve the user experience. We do not share data with Microsoft Ads, and input fields are masked by default",
   collectNote:
-    "Page views count page openings, not unique visitors · These statistics do not record IP addresses, sessions, full URLs, names, or email addresses · We do not collect sensitive personal data through this website · Our hosting provider may separately keep technical access logs (such as IP address and time) for system security",
+    "Page views count page openings, not unique visitors · Server-side statistics do not record IP addresses, sessions, full URLs, names, or email addresses · Microsoft Clarity (loaded only after you accept all) processes device and interaction data on Microsoft servers in the United States under Microsoft's privacy statement · We do not collect sensitive personal data through this website · Our hosting provider may separately keep technical access logs (such as IP address and time) for system security",
 
   purposeTitle: "What we use it for",
   purposeIntro: "We use your information only for the purposes below — nothing else",
@@ -110,10 +110,10 @@ export const privacyPage = {
 
   sharingTitle: "Who we share it with",
   sharingBody:
-    "We do not sell your data or disclose it for marketing · We disclose it only as necessary to service providers engaged by the Company, who process it on our instructions: our website hosting provider (Vercel) and our database provider (Neon — the database is located in Singapore) · When you press play on a YouTube video on the recipes page, your browser connects directly to YouTube (no connection is made before you press play) · We may disclose data to government or regulatory authorities where required by law",
+    "We do not sell your data or disclose it for marketing · We disclose it only as necessary to service providers engaged by the Company, who process it on our instructions: our website hosting provider (Vercel), our database provider (Neon — the database is located in Singapore), and our experience analytics provider Microsoft Clarity (Microsoft Corporation — processed on Microsoft servers in the United States; loaded only when you click \"Accept all\" and configured not to share data with Microsoft Ads) · When you press play on a YouTube video on the recipes page, your browser connects directly to YouTube (no connection is made before you press play) · We may disclose data to government or regulatory authorities where required by law",
   cookiesTitle: "Cookies and similar technologies",
   cookiesBody:
-    "This website uses no analytics cookies or third-party tracking scripts · Each public page opening is counted with selected clicks as first-party daily aggregates on the server, without cookies, full URLs, or links to individual visitors, and retained continuously without a scheduled deletion date · localStorage remembers your theme, cookie notice choice, announcement notice and PR card · A session cookie is used only by back-office staff to sign in",
+    "This website uses Microsoft Clarity (heatmaps and session replay) only when you click \"Accept all\", using Clarity's `_clck` and `_clsk` cookies · If you choose \"Essential only\", the Clarity script is never loaded · We do not use Google Analytics, advertising or remarketing cookies, or third-party cookies that track you across sites · Each public page opening is counted with selected clicks as first-party daily aggregates on the server, without cookies, full URLs, or links to individual visitors · localStorage remembers your theme, cookie notice choice, announcement notice and PR card · A session cookie is used only by back-office staff to sign in",
   securityTitle: "Security measures",
   securityBody:
     "We apply security measures for personal data, including role-based access control · staff passwords stored as one-way hashes · sign-in rate limiting · activity logging for content changes · separate database credentials for the public site, public forms and the back office · data backups and restore testing",
@@ -126,6 +126,6 @@ export const privacyPage = {
     "To exercise your rights or ask about your personal data, contact the Data Protection Officer using the data controller details above, or send us a message through the contact form",
   contactFormLabel: "Go to the contact form",
   updatedTitle: "Effective date and version",
-  updatedBody: "Effective 16 November 2026 · Version 1.1 · Last updated 16 November 2026",
+  updatedBody: "Effective 23 December 2026 · Version 1.2 · Last updated 23 December 2026",
   backHome: "Back to home",
 };

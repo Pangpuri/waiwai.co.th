@@ -3,7 +3,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
-import { CSP_FRAME_SOURCES, CSP_REQUIRED_DIRECTIVES, contentSecurityPolicy } from "@/lib/security/csp";
+import {
+  CSP_CLARITY_CONNECT_SOURCES,
+  CSP_CLARITY_IMG_SOURCES,
+  CSP_CLARITY_SCRIPT_SOURCES,
+  CSP_FRAME_SOURCES,
+  CSP_REQUIRED_DIRECTIVES,
+  contentSecurityPolicy,
+} from "@/lib/security/csp";
 
 /**
  * เทสต์ CSP (รอบที่ 170)
@@ -37,12 +44,24 @@ test("csp: production ล็อก object/base/form/frame ตามที่ต�
     assert.equal(directives.get(directive), expected, `${directive} ต้องเป็น "${expected}"`);
   }
 
-  /* ไฟล์อื่นในเว็บเป็น self ทั้งหมด → origin ภายนอกมีได้เฉพาะผู้เล่นวิดีโอที่อนุญาต */
+  /* ไฟล์อื่นในเว็บเป็น self ทั้งหมด → origin ภายนอกมีได้เฉพาะรายการที่อนุญาตชัดเจน */
   assert.equal(directives.get("default-src"), "'self'");
   assert.ok(directives.get("connect-src")?.startsWith("'self'"), "connect-src ต้องเริ่มที่ 'self'");
   assert.ok(!policy.includes("*"), "ห้ามใช้ * ในนโยบาย");
-  const httpsOrigins = policy.match(/https:\/\//g) ?? [];
-  assert.equal(httpsOrigins.length, CSP_FRAME_SOURCES.length, "origin ภายนอกมีได้เฉพาะผู้เล่นวิดีโอที่อนุญาต");
+  const allowedOrigins = new Set<string>([
+    ...CSP_FRAME_SOURCES,
+    ...CSP_CLARITY_SCRIPT_SOURCES,
+    ...CSP_CLARITY_CONNECT_SOURCES,
+    ...CSP_CLARITY_IMG_SOURCES,
+  ]);
+  const policyOrigins = policy.match(/https:\/\/[a-z0-9.-]+/g) ?? [];
+  for (const origin of policyOrigins) {
+    assert.ok(allowedOrigins.has(origin), `origin ภายนอกไม่ได้รับอนุญาต: ${origin}`);
+  }
+  const scriptSrc = directives.get("script-src") ?? "";
+  const connectSrc = directives.get("connect-src") ?? "";
+  assert.ok(scriptSrc.includes("https://www.clarity.ms"), "script-src ต้องเปิด Clarity");
+  assert.ok(connectSrc.includes("https://c.bing.com"), "connect-src ต้องเปิดปลายทาง Clarity");
 });
 
 test("csp: frame-ancestors ต้องเป็น 'self' — หลังบ้านฝัง iframe พรีวิวของตัวเอง", () => {
