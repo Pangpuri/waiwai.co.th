@@ -14,6 +14,7 @@ import { WHERE_TO_BUY_ANCHOR, marketplaceLinksView } from "@/lib/blocks/marketpl
 import { newsShowcaseView } from "@/lib/blocks/news-showcase";
 import type { NewsShowcaseData } from "@/lib/blocks/news-showcase-data";
 import { firstMediaBlockId, type BlockMediaSizes, type MediaDimensions } from "@/lib/blocks/media-size";
+import { blockCardBackgroundClass } from "@/lib/blocks/card-style";
 import { isSafeMapEmbedSrc } from "@/lib/blocks/map-embed";
 import { isTrackableMarketplaceId } from "@/lib/analytics/model";
 
@@ -198,11 +199,18 @@ function CardView({
     </>
   );
 
-  const shellClass = "block-theme-card block-theme-border rounded-2xl border p-4";
+  /*
+    สีพื้นการ์ด: `auto` = พื้นการ์ดเดิม · `palette-N` = ใช้ช่องสีของธีมเว็บ (`.site-theme-palette-N`)
+    ⚠️ ห้ามใส่ `block-theme-card` คู่กับ palette — กฎ CSS ของ `block-theme-card` จะทับสีที่เลือก
+       และใน `.dark` มี override ของ `.site-theme-palette-N` ให้เป็นเฉดเข้มอยู่แล้ว (ตัวอักษรอ่านได้)
+  */
+  const customBackground = card.background !== undefined && card.background !== null && card.background !== "auto";
+  const shellClass = `${blockCardBackgroundClass(card.background)} block-theme-border rounded-2xl border p-4`;
   const map = card.map ?? null;
+  const mapTitleSource = map === null ? "" : text(map.title, language).trim() === "" ? text(card.title, language) : text(map.title, language);
   const mapEmbed =
     map !== null && isSafeMapEmbedSrc(map.src) ? (
-      <MapEmbed src={map.src} title={text(map.title, language)} className="mt-4" />
+      <MapEmbed src={map.src} title={mapTitleSource} className="mt-4" />
     ) : null;
 
   /*
@@ -215,6 +223,7 @@ function CardView({
         className={`${shellClass} border-line-strong border-2`}
         data-card-index={editable ? index : undefined}
         data-card-map=""
+        data-card-background={card.background ?? "auto"}
       >
         {card.href.trim() === "" ? (
           body
@@ -233,7 +242,11 @@ function CardView({
 
   if (card.href.trim() === "") {
     return (
-      <div className={shellClass} data-card-index={editable ? index : undefined}>
+      <div
+        className={shellClass}
+        data-card-index={editable ? index : undefined}
+        data-card-background={card.background ?? "auto"}
+      >
         {body}
       </div>
     );
@@ -242,8 +255,11 @@ function CardView({
   return (
     <a
       href={localizedBlockHref(card.href, language)}
-      className={`${shellClass} hover:bg-surface-raised focus-visible:ring-ring block focus-visible:ring-2 focus-visible:outline-none`}
+      className={`${shellClass} ${
+        customBackground ? "" : "hover:bg-surface-raised"
+      } focus-visible:ring-ring block focus-visible:ring-2 focus-visible:outline-none`}
       data-card-index={editable ? index : undefined}
+      data-card-background={card.background ?? "auto"}
     >
       {body}
     </a>

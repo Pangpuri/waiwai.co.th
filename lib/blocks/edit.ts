@@ -28,6 +28,7 @@ import {
   nextPrefixedId,
   type Block,
   type BlockCard,
+  type BlockCardBackground,
   type BlockColumnWidth,
   type BlockDocument,
   type BlockDocumentLanguage,
@@ -276,7 +277,18 @@ export function setCardText(
   return withCards(document, id, (cards) => {
     const card = cards[index];
     if (card === undefined) return;
+    const previousTitle = { th: card.title.th, en: card.title.en };
     card[field][language] = value;
+    /* ถ้าหัวแผนที่เคยใช้ข้อความเดียวกับการ์ด ให้ตามชื่อใหม่ด้วย (แผนที่ที่ตั้งชื่อเองไม่ถูกแตะ) */
+    if (
+      field === "title" &&
+      card.map !== undefined &&
+      card.map !== null &&
+      card.map.title.th === previousTitle.th &&
+      card.map.title.en === previousTitle.en
+    ) {
+      card.map.title = { th: card.title.th, en: card.title.en };
+    }
   });
 }
 
@@ -285,6 +297,44 @@ export function setCardString(document: BlockDocument, id: string, index: number
     const card = cards[index];
     if (card === undefined) return;
     card[field] = value;
+  });
+}
+
+/**
+ * ตั้ง/แก้ลิงก์ Google Maps embed ของการ์ดใบนี้ (รอบ 432)
+ * - ค่าว่าง = เอาแผนที่ออก (`map = null`)
+ * - มีแผนที่อยู่แล้ว = เปลี่ยนเฉพาะ `src` (คงหัวแผนที่เดิม)
+ * - ยังไม่มีแผนที่ = สร้างใหม่โดยใช้ชื่อการ์ดเป็นหัวแผนที่เริ่มต้น
+ * ⚠️ URL ต้องผ่าน `isSafeMapEmbedSrc()` ก่อนเรนเดอร์/บันทึก (validator ตรวจเป็น error)
+ */
+export function setCardMapSrc(document: BlockDocument, id: string, index: number, src: string): BlockDocument {
+  return withCards(document, id, (cards) => {
+    const card = cards[index];
+    if (card === undefined) return;
+    const next = src.trim();
+    if (next === "") {
+      card.map = null;
+      return;
+    }
+    if (card.map !== undefined && card.map !== null) {
+      card.map.src = next;
+      return;
+    }
+    card.map = { src: next, title: { th: card.title.th, en: card.title.en } };
+  });
+}
+
+/** ตั้งสีพื้นการ์ดตามธีม (`auto` = พื้นเดิม) */
+export function setCardBackground(
+  document: BlockDocument,
+  id: string,
+  index: number,
+  background: BlockCardBackground,
+): BlockDocument {
+  return withCards(document, id, (cards) => {
+    const card = cards[index];
+    if (card === undefined) return;
+    card.background = background;
   });
 }
 

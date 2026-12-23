@@ -39,6 +39,7 @@ import {
   MAX_HERO_SLIDES,
   type Block,
   type BlockCard,
+  type BlockCardBackground,
   type BlockCardMap,
   type BlockColumn,
   type BlockColumnWidth,
@@ -54,6 +55,7 @@ import {
   type RecipeCardItem,
   type RosterMember,
 } from "@/lib/blocks/types";
+import { isBlockCardBackground } from "@/lib/blocks/card-style";
 import { MARKETPLACE_CARD_TONE_VALUES } from "@/lib/blocks/marketplace-links";
 import { showcaseOptionsFromUnknown } from "@/lib/blocks/product-showcase";
 import { recipeShowcaseOptionsFromUnknown } from "@/lib/blocks/recipe-showcase";
@@ -206,6 +208,18 @@ function readCardMap(container: Record<string, unknown>, path: string, problems:
   };
 }
 
+function readCardBackground(
+  container: Record<string, unknown>,
+  path: string,
+  problems: string[],
+): BlockCardBackground | undefined {
+  const value = container["background"];
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "string" && isBlockCardBackground(value)) return value;
+  problems.push(`${path}: ต้องเป็น auto หรือ palette-1…palette-6`);
+  return undefined;
+}
+
 function readCards(container: Record<string, unknown>, path: string, problems: string[]): readonly BlockCard[] {
   const value = container["items"];
   if (value === undefined || value === null) return [];
@@ -225,12 +239,14 @@ function readCards(container: Record<string, unknown>, path: string, problems: s
       return { title: emptyText(), body: emptyText(), href: "", image: null };
     }
     const map = readCardMap(entry, `${cardPath}.map`, problems);
+    const background = readCardBackground(entry, `${cardPath}.background`, problems);
     return {
       title: readText(entry, "title", `${cardPath}.title`, problems),
       body: readText(entry, "body", `${cardPath}.body`, problems),
       href: readString(entry, "href", `${cardPath}.href`, problems),
       image: readMedia(entry, "image", `${cardPath}.image`, problems),
       ...(map === null ? {} : { map }),
+      ...(background === undefined ? {} : { background }),
     };
   });
 }

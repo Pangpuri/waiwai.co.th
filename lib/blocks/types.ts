@@ -137,6 +137,9 @@ export type BlockCardMap = {
   readonly title: LocalizedValue;
 };
 
+/** สีพื้นการ์ด: auto = ตามธีม (ค่าเริ่มต้น) · palette-N = ใช้ช่องสีของธีมเว็บ (รองรับ dark mode) */
+export type BlockCardBackground = "auto" | ThemePaletteSlot;
+
 export type BlockCard = {
   readonly title: LocalizedValue;
   readonly body: LocalizedValue;
@@ -145,6 +148,8 @@ export type BlockCard = {
   readonly image: BlockMedia | null;
   /** แผนที่ฝัง (ไม่บังคับ) — ไม่มี/undefined = การ์ดแบบเดิม */
   readonly map?: BlockCardMap | null;
+  /** สีพื้นการ์ดตามธีม (ไม่บังคับ; ไม่มี/auto = พื้นการ์ดเดิม) */
+  readonly background?: BlockCardBackground | null;
 };
 
 /**

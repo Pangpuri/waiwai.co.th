@@ -19,8 +19,10 @@ export function MapEmbed({
   if (!isSafeMapEmbedSrc(src) || title.trim() === "") return null;
 
   return (
+    /* `category-section-palette` = รีเซ็ตสีตัวอักษรของหัวแผนที่กลับเป็นสีธีมปกติ
+       (ไม่ให้ inherits สีขาวจากสีพื้นการ์ดที่ผู้ใช้เลือก เช่น แดง) */
     <div
-      className={`border-line-strong bg-surface overflow-hidden rounded-xl border-2 ${className}`}
+      className={`border-line-strong bg-surface category-section-palette overflow-hidden rounded-xl border-2 ${className}`}
       data-map-embed=""
     >
       <div className="border-line bg-surface-raised text-fg border-b px-3 py-2 text-[11px] font-semibold">

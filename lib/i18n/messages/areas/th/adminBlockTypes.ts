@@ -28,6 +28,11 @@ export const adminBlockTypes = {
   /* แผนที่ */
   blockMapLink: "ลิงก์เปิดแผนที่ (https://…)",
   blockMapLinkText: "ข้อความบนปุ่ม (ไม่บังคับ)",
+  /* การ์ด: แผนที่มินิ + สีพื้นตามธีม (รอบ 432) */
+  blockCardMapLink: "ลิงก์ Google Maps embed (ไม่บังคับ)",
+  blockCardMapHint:
+    "วางลิงก์จาก Google Maps → แชร์ → ฝังแผนที่ (ต้องขึ้นต้น https://www.google.com/maps/embed...) · เว้นว่าง = ไม่มีแผนที่ · ใช้ได้กับทุกการ์ด",
+  blockCardBackground: "สีพื้นการ์ด (ตามธีมเว็บ)",
   blockShowcaseCtaHref: "ลิงก์ปุ่มท้ายส่วน (เว้นว่าง = ไม่มีปุ่ม) เช่น /products",
   blockRecipeLimit: "จำนวนเมนูที่แสดง",
   blockRecipeDates: "แสดงวันที่เผยแพร่",

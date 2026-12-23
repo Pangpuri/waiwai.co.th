@@ -98,7 +98,9 @@ import {
   setBlockStyle,
   setBlockVisibility,
   setBlockText,
+  setCardBackground,
   setCardImage,
+  setCardMapSrc,
   setCardString,
   setCardText,
   setColumnWidth,
@@ -123,6 +125,7 @@ import {
   setTableColumnText,
   setTableFirstColumnHeader,
 } from "@/lib/blocks/edit";
+import { isBlockCardBackground } from "@/lib/blocks/card-style";
 import { isUnresolvedConflict, latestVersionOf } from "@/lib/blocks/version";
 import {
   marketplaceCardTextSurface,
@@ -1525,6 +1528,28 @@ export function BlockBuilder({
                     value={card.href}
                     onChange={(next) => update(setCardString(document, block.id, selectedCard, "href", next))}
                   />
+                  {/* สีพื้นการ์ดตามธีมเว็บ (auto = พื้นเดิม) — ใน dark mode ใช้เฉดเข้มของธีมนั้น ๆ */}
+                  <ColorSwatchSelect
+                    id={`${cardBase}-background`}
+                    label={strings.blockCardBackground}
+                    options={showcaseCardBackgroundChoices}
+                    value={card.background ?? "auto"}
+                    onChange={(next) => {
+                      if (isBlockCardBackground(next)) {
+                        update(setCardBackground(document, block.id, selectedCard, next));
+                      }
+                    }}
+                  />
+                  {/* ลิงก์ Google Maps embed ของการ์ดใบนี้ (เว้นว่าง = ไม่มีแผนที่) */}
+                  <div className="flex flex-col gap-1">
+                    <SingleField
+                      idBase={`${cardBase}-map-src`}
+                      label={strings.blockCardMapLink}
+                      value={card.map?.src ?? ""}
+                      onChange={(next) => update(setCardMapSrc(document, block.id, selectedCard, next))}
+                    />
+                    <p className="text-fg-muted text-[11px]">{strings.blockCardMapHint}</p>
+                  </div>
                   <div id={`${cardBase}-image`}>
                     <ImageDrop
                       strings={strings}

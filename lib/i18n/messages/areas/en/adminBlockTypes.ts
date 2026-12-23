@@ -27,6 +27,11 @@ export const adminBlockTypes = {
   /* Map */
   blockMapLink: "Map link (https://…)",
   blockMapLinkText: "Button label (optional)",
+  /* Cards: mini map + theme-based surface (round 432) */
+  blockCardMapLink: "Google Maps embed link (optional)",
+  blockCardMapHint:
+    "Paste the link from Google Maps → Share → Embed a map (must start with https://www.google.com/maps/embed...) · leave empty for no map · works on any card",
+  blockCardBackground: "Card background (site theme)",
   blockShowcaseCtaHref: "Section button link (empty = no button), e.g. /products",
   blockRecipeLimit: "Recipes shown",
   blockRecipeDates: "Show publish date",
