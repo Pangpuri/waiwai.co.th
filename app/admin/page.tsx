@@ -49,17 +49,24 @@ export default async function AdminHomePage({
     readonly analyticsPeriod?: string | string[] | undefined;
   }>;
 }) {
-  const user = await requireAdminUser("content");
+  const user = await requireAdminUser("overview");
   const messages = await getMessagesFor("th");
   const strings = messages.admin;
-  const canAnalytics = can(user.role, "analytics");
+  /*
+    HR เข้าหน้าภาพรวมได้และเห็น "เฉพาะสถิติการใช้งาน" (มติเจ้าของ 2026-12-24)
+    - ส่วนอื่นทั้งหมด (ขั้นถัดไป · ระยะเก็บ · ถังขยะ · กำหนดเผยแพร่ · ร่องรอยการใช้งาน) ต้องมีสิทธิ์ content
+    - export CSV ยังเป็นของผู้ดูแลระบบเท่านั้น (analytics) — HR ดูรายงานบนหน้าจอได้แต่ไม่เห็นปุ่มส่งออก
+  */
+  const canManageContent = can(user.role, "content");
+  const canAnalytics = can(user.role, "analytics") || user.role === "hr";
+  const canExportAnalytics = can(user.role, "analytics");
   const search = await searchParams;
   const requestedPeriod = Array.isArray(search.analyticsPeriod) ? null : search.analyticsPeriod;
   const analyticsPeriod = isAnalyticsPeriod(requestedPeriod) ? requestedPeriod : "week";
   const analyticsReport = canAnalytics ? await loadAnalyticsReport(analyticsPeriod) : null;
 
   /* ร่องรอยการใช้งาน (X2.2) — เดิมตาราง audit_log แต่ว่างเปล่า ⇒ ตอนนี้เขียนทุกครั้งที่ล็อกอิน/เผยแพร่ */
-  const audit = await listRecentAudit(8);
+  const audit = canManageContent ? await listRecentAudit(8) : [];
   /* แปลงรหัสเหตุการณ์เป็นข้อความ — ตรรกะอยู่ที่ `features/admin/audit-labels.ts` (ใช้ร่วมกับหน้าอื่น) */
   const actionLabel = (action: string): string => auditActionLabel(strings, action);
 
@@ -108,7 +115,7 @@ export default async function AdminHomePage({
     งานที่ตั้งกำหนดเวลาเผยแพร่ไว้ (X2.7) — แสดงให้บทบาทที่มีสิทธิ์ `content`
     อ่านล้วน + คืน null เมื่อยังไม่มีฐานข้อมูล ⇒ การ์ดนี้ไม่ทำให้หน้าภาพรวมพัง
   */
-  const schedule = await scheduledPublishOverview();
+  const schedule = canManageContent ? await scheduledPublishOverview() : null;
   const labelByClass: Readonly<Record<RetentionClass, string>> = {
     contact: strings.retentionLabelContact,
     newsletter: strings.retentionLabelNewsletter,
@@ -150,6 +157,7 @@ export default async function AdminHomePage({
         <p className="text-fg-muted text-xs">{strings.securityNote}</p>
       </section>
 
+      {canManageContent ? (
       <section className="border-line bg-surface-raised flex flex-col gap-3 rounded-2xl border p-5 sm:p-6">
         <h2 className="text-fg text-lg font-semibold">{strings.nextStepTitle}</h2>
         <p className="text-fg-muted text-sm">{strings.nextStepBody}</p>
@@ -160,12 +168,14 @@ export default async function AdminHomePage({
           >
             {strings.builderTitle}
           </Link>
-          <Link
-            href="/admin/builder/chrome?part=notice"
-            className="border-line text-fg hover:bg-surface-raised focus-visible:ring-ring rounded-xl border px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
-          >
-            {strings.mourningTitle}
-          </Link>
+          {can(user.role, "presets") ? (
+            <Link
+              href="/admin/builder/chrome?part=notice"
+              className="border-line text-fg hover:bg-surface-raised focus-visible:ring-ring rounded-xl border px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
+            >
+              {strings.mourningTitle}
+            </Link>
+          ) : null}
           <Link
             href="/th"
             className="text-link focus-visible:ring-ring w-fit text-sm font-semibold underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
@@ -174,11 +184,13 @@ export default async function AdminHomePage({
           </Link>
         </div>
       </section>
+      ) : null}
 
       {canAnalytics ? (
         <AnalyticsDashboard
           report={analyticsReport}
           collectorConfigured={isAnalyticsIngestConfigured()}
+          canExport={canExportAnalytics}
           strings={strings}
         />
       ) : null}
@@ -448,6 +460,7 @@ export default async function AdminHomePage({
       </section>
       ) : null}
 
+      {canManageContent ? (
       <section className="border-line bg-surface flex flex-col gap-3 rounded-2xl border p-5 sm:p-6">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-fg text-sm font-semibold">{strings.auditTitle}</h2>
@@ -472,6 +485,7 @@ export default async function AdminHomePage({
           </ul>
         )}
       </section>
+      ) : null}
     </main>
   );
 }

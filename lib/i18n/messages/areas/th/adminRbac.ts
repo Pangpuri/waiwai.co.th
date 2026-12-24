@@ -16,6 +16,7 @@ export const adminRbac = {
   rbacRoleScopeTitle: "ขอบเขตงานของแต่ละบทบาท",
   rbacRoleScopeHint: "แต่ละบทบาททำได้เฉพาะสิทธิ์ที่ระบุ · สิ่งที่ไม่อยู่ในรายการคือยังทำไม่ได้",
   rbacRoleSelectedScope: "ขอบเขตของบทบาทที่เลือก: {role}",
+  rbacPermissionOverview: "เข้าดูหน้าภาพรวมหลังบ้าน (เห็นเฉพาะข้อมูลที่บทบาทนี้มีสิทธิ์)",
   rbacPermissionContent: "สร้าง/แก้ไข/เผยแพร่เนื้อหาและบล็อก",
   rbacPermissionCareers: "ดู/สร้าง/แก้ไข/เผยแพร่ประกาศงาน และจัดการถังขยะของประกาศงาน (กู้คืน/ลบถาวร)",
   rbacPermissionMedia: "อัปโหลดและจัดการคลังภาพ",

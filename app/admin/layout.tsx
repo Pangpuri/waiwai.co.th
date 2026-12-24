@@ -100,6 +100,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   /* สิทธิ์ของแต่ละลิงก์ในเมนูด้านข้าง (ให้ตรงกับเมนูด้านบน — ซ่อนเฉพาะที่ไม่ควรกด ไม่ใช่มาตรการความปลอดภัย) */
   const sidebarPermission: Readonly<Record<string, AdminPermission>> = {
+    "/admin": "overview",
     "/admin/builder/chrome": "presets",
     "/admin/careers": "careers",
     "/admin/media": "media",

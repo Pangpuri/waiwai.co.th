@@ -77,8 +77,45 @@ export type CareersSpreadsheetWrite = {
 
 const REQUIRED_HEADERS = ["ลำดับ", "ตำแหน่งงาน", "แผนก/ฝ่าย", "เพศ", "จำนวน", "อายุ", "คุณสมบัติ", "ประสบการณ์"];
 
+/**
+ * เพดานคอลัมน์ที่สแกนจริง (ไม่ใช้ `sheet.columnCount` ตรง ๆ)
+ * ⚠️ ไฟล์ Excel จากสำนักงานมักมีรูปแบบ/formatted range ถึงคอลัมน์ XFD ทำให้ `sheet.columnCount = 16384`
+ *    ทั้งที่ข้อมูลจริงมี 8 คอลัมน์ — เคสจริง 2026-12-24: ไฟล์ "ตำแหน่งงานว่าง.xlsx" จึงถูกปฏิเสธเป็น invalid-file
+ */
+const MAX_SCANNED_COLUMNS = 30;
+
+function scannedColumnCount(sheet: ExcelJS.Worksheet): number {
+  return Math.min(sheet.columnCount, MAX_SCANNED_COLUMNS);
+}
+
+/** อ่านข้อความจากค่าเซลล์เอง — รองรับ richText (`.text` ของ ExcelJS คืน "[object Object]" บางกรณี) และสูตร */
+function textOfCellValue(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return "";
+  const record = value as Record<string, unknown>;
+  const richText = record["richText"];
+  if (Array.isArray(richText)) {
+    return richText
+      .map((part) => {
+        if (typeof part !== "object" || part === null) return "";
+        const text = (part as Record<string, unknown>)["text"];
+        return typeof text === "string" ? text : "";
+      })
+      .join("");
+  }
+  const plainText = record["text"];
+  if (typeof plainText === "string") return plainText;
+  if (record["result"] !== undefined) return textOfCellValue(record["result"]);
+  return "";
+}
+
 function cellText(row: ExcelJS.Row, column: number): string {
-  return row.getCell(column).text.trim();
+  const cell = row.getCell(column);
+  /* เซลล์ลูกของการผสาน (merged) ให้ค่าเดียวกับเซลล์หลัก — อ่านเฉพาะเซลล์หลัก ไม่ให้ข้อความซ้ำไปคอลัมน์อื่น */
+  if (cell.isMerged && cell.master.address !== cell.address) return "";
+  return textOfCellValue(cell.value).trim();
 }
 
 function normalizeHeader(value: string): string {
@@ -99,7 +136,7 @@ function columnsForHeader(sheet: ExcelJS.Worksheet): { readonly row: number; rea
   for (let rowNumber = 1; rowNumber <= lastHeaderRow; rowNumber += 1) {
     const row = sheet.getRow(rowNumber);
     const columns = new Map<string, number>();
-    for (let column = 1; column <= sheet.columnCount; column += 1) {
+    for (let column = 1; column <= scannedColumnCount(sheet); column += 1) {
       const label = normalizeHeader(cellText(row, column));
       if (label !== "") columns.set(label, column);
     }
@@ -166,7 +203,7 @@ export async function parseCareersWorkbook(data: Uint8Array): Promise<readonly C
   }
 
   const sheet = workbook.worksheets[0];
-  if (sheet === undefined || sheet.rowCount > 500 || sheet.columnCount > 30) {
+  if (sheet === undefined || sheet.rowCount > 500) {
     throw new CareersWorkbookParseError("invalid-file");
   }
 
@@ -182,12 +219,13 @@ export async function parseCareersWorkbook(data: Uint8Array): Promise<readonly C
   const qualificationsColumn = column(header.columns, "คุณสมบัติ");
   const experienceColumn = column(header.columns, "ประสบการณ์");
   const parsedRows: MutableSpreadsheetRow[] = [];
+  const scanColumns = scannedColumnCount(sheet);
 
   for (let rowNumber = header.row + 1; rowNumber <= sheet.rowCount; rowNumber += 1) {
     const row = sheet.getRow(rowNumber);
     const sequence = cellText(row, sequenceColumn);
     let populated = false;
-    for (let currentColumn = 1; currentColumn <= sheet.columnCount; currentColumn += 1) {
+    for (let currentColumn = 1; currentColumn <= scanColumns; currentColumn += 1) {
       if (cellText(row, currentColumn) !== "") {
         populated = true;
         break;
@@ -199,7 +237,7 @@ export async function parseCareersWorkbook(data: Uint8Array): Promise<readonly C
       const previous = parsedRows.at(-1);
       if (previous === undefined) throw new CareersWorkbookParseError("invalid-row", rowNumber);
       const continuation = new Set<string>();
-      for (let currentColumn = 1; currentColumn <= sheet.columnCount; currentColumn += 1) {
+      for (let currentColumn = 1; currentColumn <= scanColumns; currentColumn += 1) {
         if (currentColumn === sequenceColumn) continue;
         const value = cellText(row, currentColumn);
         if (value !== "") continuation.add(value);

@@ -29,7 +29,7 @@ export default async function AdminDeniedPage() {
           {fillTemplate(strings.deniedYourRole, { role: roleLabelOf(user.role, strings) })}
         </p>
         <Link
-          href={can(user.role, "content") ? "/admin" : "/admin/careers"}
+          href={can(user.role, "overview") ? "/admin" : "/admin/careers"}
           className="bg-brand-red text-on-brand focus-visible:ring-ring w-fit rounded-xl px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
         >
           {strings.deniedBack}

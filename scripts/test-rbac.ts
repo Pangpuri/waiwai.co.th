@@ -138,11 +138,11 @@ test("rbac: การตั้งค่าบัญชีจำกัดผู�
   assert.ok(sidebar.includes("<form action={logoutAction}"), "sidebar ต้องมีฟอร์มออกจากระบบ");
 });
 
-test("rbac: สถิติคลิกและ export จำกัดเฉพาะ admin", () => {
+test("rbac: สิทธิ์ analytics/export ยังเป็นของ admin — HR ดูรายงานบนหน้าภาพรวมได้แบบอ่านล้วน", () => {
   assert.ok(can("admin", "analytics"));
   assert.ok(!can("publisher", "analytics"));
   assert.ok(!can("editor", "analytics"));
-  assert.ok(!can("hr", "analytics"));
+  assert.ok(!can("hr", "analytics"), "HR ต้องไม่ได้รับสิทธิ์ analytics เต็ม (ไม่มี export)");
 
   const exportRoute = sourceOf("app/admin/analytics/export/route.ts");
   assert.ok(exportRoute.includes('requireAdminUser("analytics")'));
@@ -150,6 +150,13 @@ test("rbac: สถิติคลิกและ export จำกัดเฉพ
   const dashboard = sourceOf("app/admin/page.tsx");
   assert.ok(dashboard.includes('can(user.role, "analytics")'));
   assert.ok(dashboard.includes("canAnalytics ? await loadAnalyticsReport"));
+  assert.ok(
+    dashboard.includes('can(user.role, "analytics") || user.role === "hr"'),
+    "HR ต้องเห็นรายงานสถิติการใช้งานบนหน้าภาพรวม",
+  );
+  assert.ok(dashboard.includes("canExport={canExportAnalytics}"), "ปุ่มส่งออก CSV ต้องผูกกับสิทธิ์ analytics เต็ม");
+  assert.ok(dashboard.includes('canManageContent ? await listRecentAudit'), "ร่องรอยการใช้งานต้องซ่อนจาก HR");
+  assert.ok(dashboard.includes('canManageContent ? await scheduledPublishOverview'), "การ์ดกำหนดเผยแพร่ต้องซ่อนจาก HR");
 });
 
 test("rbac: action ล็อกอิน/ออกจากระบบต้องไม่ผูกกับสิทธิ์ และ action ลบข้อมูลส่วนบุคคลต้องเป็น admin", () => {
@@ -315,9 +322,10 @@ test("rbac: สิทธิ์ให้แบบเพิ่มขึ้น (edi
   */
   assert.deepEqual(
     [...permissionsOf("hr")],
-    ["careers", "account", "manual"],
-    "HR ได้เฉพาะ Careers, บัญชีของตัวเอง และคู่มือการใช้งาน",
+    ["overview", "careers", "account", "manual"],
+    "HR ได้ภาพรวมหลังบ้าน (เห็นเฉพาะสถิติการใช้งาน), Careers, บัญชีของตัวเอง และคู่มือการใช้งาน",
   );
+  assert.equal(can("hr", "overview"), true, "HR ต้องเข้าหน้าภาพรวมหลังบ้านได้");
   assert.equal(can("hr", "manual"), true, "HR ต้องเปิดคู่มือการใช้งานหลังบ้านได้");
   assert.equal(can("hr", "content"), false);
   assert.equal(can("hr", "users"), false);
@@ -435,9 +443,9 @@ test("rbac: เมนูหลังบ้านซ่อนลิงก์ต�
   assert.equal(layout.includes("messages.admin.chromeTitle"), false, "ห้ามเหลือป้ายเมนูของแถบด้านบน");
   const denied = sourceOf("app/admin/denied/page.tsx");
   assert.ok(denied.includes('requireAdminUser("careers")'), "HR ต้องเปิดหน้าแจ้งไม่มีสิทธิ์ได้");
-  assert.ok(denied.includes('can(user.role, "content") ? "/admin" : "/admin/careers"'), "HR ต้องกลับไปหน้า Careers ได้");
+  assert.ok(denied.includes('can(user.role, "overview") ? "/admin" : "/admin/careers"'), "ผู้มีสิทธิ์ overview ต้องกลับหน้าภาพรวมได้");
   const login = sourceOf("app/admin/actions.ts");
-  assert.ok(login.includes('redirect(can(outcome.user.role, "content") ? "/admin" : "/admin/careers")'), "HR ต้องเข้าหน้า Careers หลังล็อกอิน");
+  assert.ok(login.includes('redirect(can(outcome.user.role, "overview") ? "/admin" : "/admin/careers")'), "HR ต้องเข้าหน้าภาพรวมหลังล็อกอิน");
 });
 
 test("rbac: พจนานุกรมสองภาษามีคีย์ของ RBAC ครบ และไม่พิมพ์รายชื่อบทบาทซ้ำในโค้ด UI", () => {

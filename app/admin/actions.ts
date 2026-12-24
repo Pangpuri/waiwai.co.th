@@ -126,7 +126,7 @@ export async function loginAction(_previous: LoginState, formData: FormData): Pr
   }
 
   /* redirect ต้องอยู่นอก try/catch — ตัวมันเองโยน error ภายในเพื่อหยุด render */
-  redirect(can(outcome.user.role, "content") ? "/admin" : "/admin/careers");
+  redirect(can(outcome.user.role, "overview") ? "/admin" : "/admin/careers");
 }
 
 export async function logoutAction(): Promise<void> {

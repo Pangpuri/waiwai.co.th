@@ -92,3 +92,36 @@ test("Excel Careers: preview ต้องผ่านการตรวจซ้
   assert.ok(writes.every((row) => row.postedAt === null && row.status === "draft"));
   assert.ok(writes.every((row) => row.sortOrder >= 1000));
 });
+
+test("Excel Careers: ไฟล์ที่มี formatted range กว้างเกิน 30 คอลัมน์ (columnCount = 16384) ยังอ่านได้", async () => {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("ตำแหน่งที่ต้องการ");
+  sheet.addRow(["ตำแหน่งงานที่ต้องการ"]);
+  sheet.addRow(HEADERS);
+  sheet.addRow([1, "พนักงานขาย", "ฝ่ายขาย", "ไม่จำกัด", 2, "20 ปีขึ้นไป", "ม.6", "1 ปี"]);
+  /* จำลองไฟล์จากสำนักงานที่มีเซลล์/formatted range ไปถึงคอลัมน์ XFD แต่ข้อมูลจริงอยู่ใน 8 คอลัมน์แรก */
+  sheet.getCell(4, 16384).value = "";
+
+  const rows = await parseCareersWorkbook(Buffer.from(await workbook.xlsx.writeBuffer()));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0]?.titleTh, "พนักงานขาย");
+});
+
+test("Excel Careers: richText อ่านครบ และเซลล์ลูกของการผสานไม่ไปซ้ำคอลัมน์อื่น", async () => {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("ตำแหน่งที่ต้องการ");
+  sheet.addRow(HEADERS);
+  sheet.addRow([1, "", "ฝ่ายผลิต", "ชาย", 1, "20 ปีขึ้นไป", "", ""]);
+  sheet.getCell("B2").value = { richText: [{ text: "พนักงาน" }, { text: "ไฟฟ้า" }] };
+  sheet.getCell("G2").value = { richText: [{ text: "ปวส. " }, { text: "ไฟฟ้า" }] };
+  sheet.mergeCells("G2:H2");
+  sheet.addRow([null, "", "", "", "", "", "", ""]);
+  sheet.getCell("B3").value = "ทำงานกะได้";
+  sheet.mergeCells("B3:H3");
+
+  const rows = await parseCareersWorkbook(Buffer.from(await workbook.xlsx.writeBuffer()));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0]?.titleTh, "พนักงานไฟฟ้า");
+  assert.equal(rows[0]?.qualificationsTh, "ปวส. ไฟฟ้า\nทำงานกะได้");
+  assert.equal(rows[0]?.experienceTh, "");
+});

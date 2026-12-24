@@ -16,6 +16,7 @@ export const adminRbac = {
   rbacRoleScopeTitle: "What each role can do",
   rbacRoleScopeHint: "Each role can do only what is listed · anything not listed is not permitted.",
   rbacRoleSelectedScope: "Scope of the selected role: {role}",
+  rbacPermissionOverview: "Open the admin overview (only data this role is allowed to see)",
   rbacPermissionContent: "Create, edit and publish content and blocks",
   rbacPermissionCareers: "View, create, edit and publish job postings; manage their trash (restore/permanently delete)",
   rbacPermissionMedia: "Upload and manage the media library",

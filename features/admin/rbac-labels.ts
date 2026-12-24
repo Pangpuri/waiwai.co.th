@@ -29,6 +29,8 @@ export function roleLabelOf(role: AdminRole, strings: Messages["admin"]): string
  */
 export function permissionLabelOf(permission: AdminPermission, strings: Messages["admin"]): string {
   switch (permission) {
+    case "overview":
+      return strings.rbacPermissionOverview;
     case "content":
       return strings.rbacPermissionContent;
     case "careers":

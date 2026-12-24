@@ -149,10 +149,13 @@ function TrendChart({
 export function AnalyticsDashboard({
   report,
   collectorConfigured,
+  canExport,
   strings,
 }: {
   readonly report: AnalyticsReport | null;
   readonly collectorConfigured: boolean;
+  /** ผู้ดูรายงานมีสิทธิ์ส่งออก CSV หรือไม่ (HR ดูบนหน้าจอได้แต่ส่งออกไม่ได้) */
+  readonly canExport: boolean;
   readonly strings: AnalyticsStrings;
 }) {
   if (report === null) {
@@ -206,12 +209,14 @@ export function AnalyticsDashboard({
             {strings.range.replace("{from}", report.from).replace("{through}", report.through)}
           </p>
         </div>
-        <Link
-          href={exportHref}
-          className="border-line text-fg hover:bg-surface-raised focus-visible:ring-ring shrink-0 rounded-xl border px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
-        >
-          {strings.export}
-        </Link>
+        {canExport ? (
+          <Link
+            href={exportHref}
+            className="border-line text-fg hover:bg-surface-raised focus-visible:ring-ring shrink-0 rounded-xl border px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
+          >
+            {strings.export}
+          </Link>
+        ) : null}
       </header>
 
       <div className="flex min-w-0 flex-wrap items-end gap-3">

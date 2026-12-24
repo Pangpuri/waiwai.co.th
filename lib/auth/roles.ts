@@ -12,7 +12,7 @@ import { ADMIN_ROLES, type AdminRole } from "@/lib/auth/types";
  * - `editor`    = ทำงานเนื้อหา: สร้าง/แก้บล็อก · ประกาศงาน · จัดการคลังภาพ · พรีวิว · พรีเซ็ต
  * - `publisher` = editor + กล่องข้อความลูกค้า (ข้อมูลส่วนบุคคล) + SEO + ถังขยะ (กู้คืน/ลบถาวร)
  * - `admin`     = ทุกอย่าง + บัญชีผู้ใช้ + ตั้งค่าส่วนกลาง + ระยะเก็บข้อมูล/PDPA + โหมดปิดปรับปรุง
- * - `hr`        = ประกาศรับสมัครงาน + เปลี่ยนข้อมูลเข้าสู่ระบบของบัญชีตัวเองเท่านั้น
+ * - `hr`        = ประกาศรับสมัครงาน + ภาพรวมหลังบ้าน (เห็นเฉพาะสถิติการใช้งาน) + เปลี่ยนข้อมูลเข้าสู่ระบบของบัญชีตัวเองเท่านั้น
  *
  * หลักการที่ตั้งใจ
  * - `editor ⊂ publisher ⊂ admin`; บทบาทเฉพาะทางอย่าง `hr` แยกจากสายนี้ · `account` จำกัดการแก้ไขไว้ที่บัญชีของ session ปัจจุบัน
@@ -21,6 +21,8 @@ import { ADMIN_ROLES, type AdminRole } from "@/lib/auth/types";
  */
 
 export const ADMIN_PERMISSIONS = [
+  /** เข้าหน้าภาพรวมหลังบ้าน (เห็นเฉพาะการ์ดที่บทบาทนั้นมีสิทธิ์ — HR เห็นเฉพาะสถิติการใช้งาน) */
+  "overview",
   /** สร้าง/แก้/เผยแพร่หน้าเว็บและเนื้อหา (ตัวสร้างหน้าเว็บ · เนื้อหาแบบฟิลด์ · หน้า/SEO รายหน้า) */
   "content",
   /** จัดการประกาศรับสมัครงาน โดยไม่แก้ข้อความหน้า/SEO หรือข้อมูลส่วนอื่น */
@@ -55,12 +57,12 @@ export const ADMIN_PERMISSIONS = [
 
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 
-const EDITOR_PERMISSIONS: readonly AdminPermission[] = ["content", "careers", "media", "presets", "preview", "account", "manual"];
+const EDITOR_PERMISSIONS: readonly AdminPermission[] = ["overview", "content", "careers", "media", "presets", "preview", "account", "manual"];
 
 const PUBLISHER_PERMISSIONS: readonly AdminPermission[] = [...EDITOR_PERMISSIONS, "inbox", "seo", "trash"];
 
 const ADMIN_PERMISSIONS_ALL: readonly AdminPermission[] = [...ADMIN_PERMISSIONS];
-const HR_PERMISSIONS: readonly AdminPermission[] = ["careers", "account", "manual"];
+const HR_PERMISSIONS: readonly AdminPermission[] = ["overview", "careers", "account", "manual"];
 
 /**
  * ตารางสิทธิ์จริง — **แหล่งความจริงเดียว**
