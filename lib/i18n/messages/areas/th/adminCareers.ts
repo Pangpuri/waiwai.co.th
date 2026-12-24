@@ -92,6 +92,7 @@ export const adminCareers = {
   xlsxImportApply: "นำเข้าทั้งหมดเป็นฉบับร่าง",
   xlsxImportApplying: "กำลังนำเข้า…",
   xlsxImportNoDate: "ไม่ระบุวันที่",
+  xlsxImportSourceRow: "แถวในไฟล์ Excel",
   xlsxImportSummary: "พบ {count} ตำแหน่ง · วันที่ประกาศเว้นว่างตามไฟล์ต้นฉบับ",
   xlsxImportSuccess: "นำเข้าแล้ว {count} รายการ · ใหม่ {created} · คงรายการที่แก้แล้ว {protected}",
   xlsxImportErrorFile: "ไฟล์ไม่ถูกต้องหรืออ่านไม่ได้ — กรุณาเลือกไฟล์ .xlsx",

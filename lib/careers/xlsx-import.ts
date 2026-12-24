@@ -46,7 +46,10 @@ export class CareersWorkbookParseError extends Error {
 }
 
 export type CareersSpreadsheetRow = {
+  /** เลขแถวในชีต Excel — ใช้ชี้ตำแหน่งเมื่อแจ้ง error เท่านั้น (ไม่ใช่ \"ลำดับ\" ของไฟล์) */
   readonly sourceRow: number;
+  /** ค่าในคอลัมน์ \"ลำดับ\" ของไฟล์ต้นฉบับ — ส่งต่อมาให้ preview แสดงตรงกับไฟล์ */
+  readonly sequence: string;
   readonly titleTh: string;
   readonly departmentTh: string;
   readonly gender: string;
@@ -155,6 +158,7 @@ function column(columns: ReadonlyMap<string, number>, name: string): number {
 
 type MutableSpreadsheetRow = {
   sourceRow: number;
+  sequence: string;
   titleTh: string;
   departmentTh: string;
   gender: string;
@@ -266,6 +270,7 @@ export async function parseCareersWorkbook(data: Uint8Array): Promise<readonly C
 
     const parsed: MutableSpreadsheetRow = {
       sourceRow: rowNumber,
+      sequence,
       titleTh,
       departmentTh,
       gender,
@@ -295,6 +300,7 @@ export function validateCareersSpreadsheetRows(value: unknown): readonly Careers
     if (typeof item !== "object" || item === null || Array.isArray(item)) return null;
     const record = item as Record<string, unknown>;
     const sourceRow = record["sourceRow"];
+    const sequence = record["sequence"];
     const titleTh = record["titleTh"];
     const departmentTh = record["departmentTh"];
     const gender = record["gender"];
@@ -307,6 +313,9 @@ export function validateCareersSpreadsheetRows(value: unknown): readonly Careers
       !Number.isInteger(sourceRow) ||
       sourceRow < 1 ||
       sourceRows.has(sourceRow) ||
+      typeof sequence !== "string" ||
+      !/^\d+$/.test(sequence) ||
+      sequence.length > 10 ||
       typeof titleTh !== "string" ||
       titleTh.length > MAX_JOB_TITLE_LENGTH ||
       typeof departmentTh !== "string" ||
@@ -328,6 +337,7 @@ export function validateCareersSpreadsheetRows(value: unknown): readonly Careers
     }
     const parsed: CareersSpreadsheetRow = {
       sourceRow,
+      sequence,
       titleTh,
       departmentTh,
       gender,

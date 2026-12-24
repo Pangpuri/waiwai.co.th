@@ -117,6 +117,7 @@ export function CareersSpreadsheetImport({ strings }: { readonly strings: String
               <thead className="bg-bg-subtle text-fg-muted sticky top-0 text-left text-xs">
                 <tr>
                   <th scope="col" className="px-3 py-2 font-semibold">{strings.colOrder}</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">{strings.xlsxImportSourceRow}</th>
                   <th scope="col" className="px-3 py-2 font-semibold">{strings.colTitle}</th>
                   <th scope="col" className="px-3 py-2 font-semibold">{strings.fieldDepartmentTh}</th>
                   <th scope="col" className="px-3 py-2 font-semibold">{strings.fieldOpenings}</th>
@@ -126,6 +127,7 @@ export function CareersSpreadsheetImport({ strings }: { readonly strings: String
               <tbody>
                 {preview.rows.map((row) => (
                   <tr key={row.sourceRow} className="border-line border-t align-top">
+                    <td className="text-fg px-3 py-2 font-semibold">{row.sequence}</td>
                     <td className="text-fg-muted px-3 py-2">{row.sourceRow}</td>
                     <td className="text-fg px-3 py-2">{row.titleTh}</td>
                     <td className="text-fg-muted px-3 py-2">{row.departmentTh}</td>

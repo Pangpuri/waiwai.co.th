@@ -44,6 +44,7 @@ test("Excel Careers: อ่านประกาศและรวมแถว�
   assert.equal(rows.length, 2);
   assert.deepEqual(rows[0], {
     sourceRow: 3,
+    sequence: "1",
     titleTh: "พนักงานขาย",
     departmentTh: "ฝ่ายขาย",
     gender: "any",
@@ -53,6 +54,8 @@ test("Excel Careers: อ่านประกาศและรวมแถว�
     experienceTh: "1 ปี",
   });
   assert.equal(rows[1]?.gender, "female");
+  assert.equal(rows[1]?.sourceRow, 5);
+  assert.equal(rows[1]?.sequence, "2", "ลำดับต้องมาจากคอลัมน์ในไฟล์ ไม่ใช่เลขแถว Excel");
 });
 
 test("Excel Careers: ปฏิเสธหัวคอลัมน์หายและข้อมูลเพศหรือจำนวนที่ไม่รู้จักพร้อมเลขแถว", async () => {
@@ -85,6 +88,7 @@ test("Excel Careers: preview ต้องผ่านการตรวจซ้
   const rows: readonly CareersSpreadsheetRow[] = parsed;
   assert.deepEqual(validateCareersSpreadsheetRows(rows), rows);
   assert.equal(validateCareersSpreadsheetRows([{ ...rows[0], openings: 1000 }]), null);
+  assert.equal(validateCareersSpreadsheetRows([{ ...rows[0], sequence: "abc" }]), null);
 
   const writes = careersSpreadsheetWrites(rows);
   assert.deepEqual(careersSpreadsheetWrites(rows), writes);
@@ -121,6 +125,8 @@ test("Excel Careers: richText อ่านครบ และเซลล์ล�
 
   const rows = await parseCareersWorkbook(Buffer.from(await workbook.xlsx.writeBuffer()));
   assert.equal(rows.length, 1);
+  assert.equal(rows[0]?.sequence, "1");
+  assert.equal(rows[0]?.sourceRow, 2);
   assert.equal(rows[0]?.titleTh, "พนักงานไฟฟ้า");
   assert.equal(rows[0]?.qualificationsTh, "ปวส. ไฟฟ้า\nทำงานกะได้");
   assert.equal(rows[0]?.experienceTh, "");

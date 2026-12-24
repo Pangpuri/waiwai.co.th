@@ -317,6 +317,10 @@ test("ประกาศงาน: นำเข้าอยู่หน้าส
   );
   assert.ok(listPage.includes("CareersBulkPublish"), "ต้องแสดงปุ่มเผยแพร่รวมบนหน้ารายการ");
   assert.ok(importUi.includes("/admin/careers?tab=draft"), "นำเข้าแล้วต้องมีทางไปดูฉบับร่างทั้งหมด");
+  assert.ok(
+    importUi.includes("row.sequence") && importUi.includes("row.sourceRow"),
+    "พรีวิวต้องแสดงลำดับจากคอลัมน์ในไฟล์ และเลขแถว Excel แยกกัน (ห้ามเอาเลขแถวมาแทนลำดับ)",
+  );
   assert.ok(listPage.includes("buildPostingBoard([previewPosting]"), "พรีวิวต้องใช้ข้อมูลประกาศจริงกับตัวแปลงกระดาน");
   assert.ok(listPage.includes("m.previewPosting"), "ประกาศฉบับร่างต้องมีปุ่มพรีวิว");
   assert.ok(listPage.includes('form="bulk-publish-form"'), "checkbox ของแต่ละแถวต้องผูกกับฟอร์มเผยแพร่รวม");

@@ -89,6 +89,7 @@ export const adminCareers = {
   xlsxImportApply: "Import all as drafts",
   xlsxImportApplying: "Importing…",
   xlsxImportNoDate: "No date provided",
+  xlsxImportSourceRow: "Excel row",
   xlsxImportSummary: "{count} positions found · posted dates remain blank as in the source file",
   xlsxImportSuccess: "Imported {count} postings · {created} new · {protected} edited postings protected",
   xlsxImportErrorFile: "The file is invalid or unreadable — choose an .xlsx file",
