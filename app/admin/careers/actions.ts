@@ -384,7 +384,7 @@ export async function applyCareersSpreadsheetAction(
 ): Promise<CareersSpreadsheetImportState> {
   const user = await requireAdminUser("careers");
   if (!isDatabaseConfigured()) {
-    return { status: "error", reason: "database", count: 0, created: 0, protected: 0 };
+    return { status: "error", reason: "database", count: 0, created: 0, trashedDuplicates: 0, protected: 0 };
   }
 
   let rows: ReturnType<typeof validateCareersSpreadsheetRows>;
@@ -395,7 +395,7 @@ export async function applyCareersSpreadsheetAction(
     rows = null;
   }
   if (rows === null) {
-    return { status: "error", reason: "invalid-preview", count: 0, created: 0, protected: 0 };
+    return { status: "error", reason: "invalid-preview", count: 0, created: 0, trashedDuplicates: 0, protected: 0 };
   }
 
   const writes = careersSpreadsheetWrites(rows);
@@ -403,16 +403,17 @@ export async function applyCareersSpreadsheetAction(
   try {
     results = await upsertJobPostings(writes, "careers-excel-import", "protect-edited");
   } catch {
-    return { status: "error", reason: "database", count: 0, created: 0, protected: 0 };
+    return { status: "error", reason: "database", count: 0, created: 0, trashedDuplicates: 0, protected: 0 };
   }
 
   const created = results.filter((result) => result.created).length;
+  const trashedDuplicates = results.filter((result) => result.trashedDuplicate).length;
   const protectedEdits = results.filter((result) => result.protectedEdit).length;
   await recordAudit({
     actorEmail: user.email,
     action: "careers-excel-import",
     target: "job-postings",
-    detail: `count=${results.length} · created=${created} · protected=${protectedEdits}`,
+    detail: `count=${results.length} · created=${created} · trashedDuplicates=${trashedDuplicates} · protected=${protectedEdits}`,
   });
   revalidateAdminPath(LIST_PATH);
   await refreshPublicSite("page");
@@ -421,6 +422,7 @@ export async function applyCareersSpreadsheetAction(
     reason: "",
     count: results.length,
     created,
+    trashedDuplicates,
     protected: protectedEdits,
   };
 }

@@ -5283,6 +5283,24 @@ async function checkJobPostings(): Promise<void> {
     assert.equal(forced.protectedEdit, false, "โหมด replace ต้องไม่รายงานว่ากันไว้");
     assert.equal((await loadJobPostingForAdmin(JOB_CHECK_ID))?.titleTh, "จากตัวนำเข้า", "โหมด replace ต้องทับจริง");
 
+    /*
+      6b) แถวเดิมอยู่ในถังขยะ + นำเข้าด้วย id คงที่ = ต้องข้ามและรายงาน "ซ้ำในถังขยะ" (ไม่กู้คืนเอง)
+      เคสจริง 2026-12-24: ย้ายของเก่าเข้าถังแล้วนำเข้าไฟล์ใหม่ ⇒ รายการที่ซ้ำถูกข้ามและต้องแจ้งผู้ใช้ให้ชัด
+    */
+    await updateJobPosting({ ...base, titleTh: "ของเก่าในถัง" }, JOB_CHECK_ACTOR);
+    assert.equal(await setJobPostingTrashed(JOB_CHECK_ID, true, JOB_CHECK_ACTOR), true, "ย้ายเข้าถังก่อนทดสอบนำเข้า");
+    const trashedResult = await upsertJobPosting(
+      { ...base, titleTh: "จากตัวนำเข้าหลังถัง" },
+      JOB_CHECK_IMPORTER,
+      "protect-edited",
+    );
+    assert.equal(trashedResult.trashedDuplicate, true, "ต้องรายงานว่ามีรายการซ้ำอยู่ในถังขยะ");
+    assert.equal(trashedResult.protectedEdit, false, "แถวในถังไม่ใช่ 'งานคนที่ต้องป้องกัน'");
+    const trashedRow = await loadJobPostingForAdmin(JOB_CHECK_ID);
+    assert.notEqual(trashedRow?.deletedAt, null, "ต้องคงอยู่ในถัง (ไม่กู้คืนเอง)");
+    assert.equal(trashedRow?.deletedBy, JOB_CHECK_ACTOR, "ต้องคงคนลบเดิม");
+    assert.equal(trashedRow?.titleTh, "ของเก่าในถัง", "ต้องไม่เขียนทับข้อมูลในถัง");
+
     /* 7) นำเข้าหลายแถวใน transaction เดียว + วันที่ถูกอ่านกลับ + ป้องกันแก้มือ */
     const batch = [
       { ...base, id: JOB_CHECK_BATCH_IDS[0], titleTh: "Batch 1", postedAt: "2026-11-14T01:23:00.000Z" },

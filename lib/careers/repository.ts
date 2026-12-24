@@ -244,10 +244,13 @@ const PROTECTED_COLUMNS = [
  * - `replace` — หลังบ้านใช้: ผู้ดูแลกดบันทึก = ค่าที่กรอกต้องชนะ
  * - `protect-edited` — ตัวนำเข้าใช้: แถวที่ **คนอื่นแก้ล่าสุด** ไม่ถูกทับ (รันนำเข้าซ้ำปลอดภัย)
  * ⚠️ โหมดป้องกันต้องคง `updated_at`/`updated_by` เดิมด้วย ไม่งั้นการนำเข้าครั้งที่ 2 จะทับงานคน
+ * ⚠️ แถวที่อยู่ใน **ถังขยะ** (`deleted_at is not null`) ถือเป็น "รายการซ้ำที่ยังอยู่ในถัง" — โหมดนำเข้าจะไม่กู้คืน
+ *    และไม่เขียนทับ แต่จะคืน `trashedDuplicate = true` ให้หน้าจอแจ้งผู้ใช้ (เคสจริง 2026-12-24)
  */
 export type JobWriteMode = "replace" | "protect-edited";
 
-const PROTECTED_EDIT_CONDITION = "job_posting.updated_by is distinct from excluded.updated_by";
+const PROTECTED_EDIT_CONDITION =
+  "job_posting.deleted_at is not null or job_posting.updated_by is distinct from excluded.updated_by";
 
 function guarded(mode: JobWriteMode, column: string): string {
   if (mode !== "protect-edited") return `excluded.${column}`;
@@ -256,6 +259,8 @@ function guarded(mode: JobWriteMode, column: string): string {
 
 export type JobUpsertResult = {
   readonly created: boolean;
+  /** มีรายการรหัสเดียวกันอยู่ในถังขยะ — ตัวนำเข้าไม่กู้คืน/ไม่ทับ แต่ข้ามและรายงานให้ผู้ใช้ทราบ */
+  readonly trashedDuplicate: boolean;
   readonly protectedEdit: boolean;
 };
 
@@ -310,9 +315,16 @@ async function upsertJobPostingOnClient(
   const updatedAt = mode === "protect-edited" ? `case when ${PROTECTED_EDIT_CONDITION} then job_posting.updated_at else now() end` : "now()";
   const updatedBy = mode === "protect-edited" ? `case when ${PROTECTED_EDIT_CONDITION} then job_posting.updated_by else excluded.updated_by end` : "excluded.updated_by";
 
-  const result = await client.query<{ previous_total: number; previous_actor: string | null }>(
+  const result = await client.query<{
+    previous_total: number;
+    previous_actor: string | null;
+    previous_trashed: boolean;
+  }>(
     `with previous as (
-       select count(*)::int as total, max(updated_by) as actor from job_posting where id = $1
+       select count(*)::int as total,
+              max(updated_by) as actor,
+              coalesce(bool_or(deleted_at is not null), false) as trashed
+         from job_posting where id = $1
      ),
      upserted as (
        insert into job_posting (${JOB_COLUMN_LIST}, created_by, updated_by)
@@ -320,15 +332,22 @@ async function upsertJobPostingOnClient(
        on conflict (id) do update set ${assignments}, updated_at = ${updatedAt}, updated_by = ${updatedBy}
        returning id
      )
-     select previous.total as previous_total, previous.actor as previous_actor
+     select previous.total as previous_total,
+            previous.actor as previous_actor,
+            previous.trashed as previous_trashed
        from previous left join upserted on true`,
     jobValues(input, actor),
   );
 
   const total = result.rows[0]?.previous_total ?? 0;
   const previousActor = result.rows[0]?.previous_actor ?? null;
+  const previousTrashed = result.rows[0]?.previous_trashed ?? false;
   const created = total === 0;
-  return { created, protectedEdit: !created && mode === "protect-edited" && previousActor !== actor };
+  return {
+    created,
+    trashedDuplicate: !created && previousTrashed,
+    protectedEdit: !created && mode === "protect-edited" && !previousTrashed && previousActor !== actor,
+  };
 }
 
 /** เพิ่มประกาศใหม่จากหลังบ้าน — รหัสซ้ำ = ไม่ทับของเดิม (คืน false) */

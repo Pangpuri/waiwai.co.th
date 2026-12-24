@@ -33,10 +33,13 @@ async function main(): Promise<void> {
 
   const results = await upsertJobPostings(writes, ACTOR, "protect-edited");
   const created = results.filter((result) => result.created).length;
-  const updated = results.filter((result) => !result.created && !result.protectedEdit).length;
+  const trashedDuplicates = results.filter((result) => result.trashedDuplicate).length;
+  const updated = results.filter(
+    (result) => !result.created && !result.trashedDuplicate && !result.protectedEdit,
+  ).length;
   const protectedEdits = results.filter((result) => result.protectedEdit).length;
   console.log(
-    `✓ นำเข้า ${String(results.length)} รายการ · ใหม่ ${String(created)} · อัปเดต ${String(updated)} · คงรายการที่แก้แล้ว ${String(protectedEdits)}`,
+    `✓ นำเข้า ${String(results.length)} รายการ · ใหม่ ${String(created)} · ข้ามซ้ำในถังขยะ ${String(trashedDuplicates)} · อัปเดต ${String(updated)} · คงรายการที่แก้แล้ว ${String(protectedEdits)}`,
   );
 }
 

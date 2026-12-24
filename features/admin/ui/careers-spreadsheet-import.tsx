@@ -66,6 +66,7 @@ export function CareersSpreadsheetImport({ strings }: { readonly strings: String
       ? fillTemplate(strings.xlsxImportSuccess, {
           count: String(result.count),
           created: String(result.created),
+          trashedDuplicates: String(result.trashedDuplicates),
           protected: String(result.protected),
         })
       : result.status === "error"
@@ -171,12 +172,22 @@ export function CareersSpreadsheetImport({ strings }: { readonly strings: String
         </p>
       )}
       {result.status === "saved" ? (
-        <Link
-          href="/admin/careers?tab=draft"
-          className="text-link mt-3 inline-flex text-sm font-semibold underline underline-offset-4"
-        >
-          {strings.xlsxImportViewDrafts}
-        </Link>
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          <Link
+            href="/admin/careers?tab=draft"
+            className="text-link inline-flex text-sm font-semibold underline underline-offset-4"
+          >
+            {strings.xlsxImportViewDrafts}
+          </Link>
+          {result.trashedDuplicates > 0 ? (
+            <Link
+              href="/admin/careers?tab=trash"
+              className="text-link inline-flex text-sm font-semibold underline underline-offset-4"
+            >
+              {strings.xlsxImportViewTrash}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
     </section>
   );

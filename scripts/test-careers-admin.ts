@@ -321,6 +321,15 @@ test("ประกาศงาน: นำเข้าอยู่หน้าส
     importUi.includes("row.sequence") && importUi.includes("row.sourceRow"),
     "พรีวิวต้องแสดงลำดับจากคอลัมน์ในไฟล์ และเลขแถว Excel แยกกัน (ห้ามเอาเลขแถวมาแทนลำดับ)",
   );
+  assert.ok(
+    repo.includes("previous_trashed") && repo.includes("trashedDuplicate"),
+    "ตัวนำเข้าต้องตรวจแถวซ้ำที่อยู่ในถังขยะและรายงานให้หน้าจอ (ไม่กู้คืน/ไม่ทับเอง)",
+  );
+  assert.ok(actions.includes("result.trashedDuplicate"), "action ต้องนับจำนวนรายการซ้ำในถังขยะ");
+  assert.ok(
+    importUi.includes("result.trashedDuplicates") && importUi.includes("xlsxImportViewTrash"),
+    "หน้าจอต้องแจ้งจำนวนรายการซ้ำในถังขยะพร้อมลิงก์ไปดูถังขยะ",
+  );
   assert.ok(listPage.includes("buildPostingBoard([previewPosting]"), "พรีวิวต้องใช้ข้อมูลประกาศจริงกับตัวแปลงกระดาน");
   assert.ok(listPage.includes("m.previewPosting"), "ประกาศฉบับร่างต้องมีปุ่มพรีวิว");
   assert.ok(listPage.includes('form="bulk-publish-form"'), "checkbox ของแต่ละแถวต้องผูกกับฟอร์มเผยแพร่รวม");

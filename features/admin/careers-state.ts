@@ -66,6 +66,7 @@ export type CareersSpreadsheetImportState = {
   readonly reason: "" | "database" | "invalid-preview";
   readonly count: number;
   readonly created: number;
+  readonly trashedDuplicates: number;
   readonly protected: number;
 };
 
@@ -74,5 +75,6 @@ export const INITIAL_CAREERS_SPREADSHEET_IMPORT_STATE: CareersSpreadsheetImportS
   reason: "",
   count: 0,
   created: 0,
+  trashedDuplicates: 0,
   protected: 0,
 };
