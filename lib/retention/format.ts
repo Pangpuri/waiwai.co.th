@@ -40,3 +40,15 @@ export function describeRetention(days: number, locale: "th" | "en"): string {
   const plural = locale === "en" && count > 1 ? "s" : "";
   return `${count} ${word}${plural}`;
 }
+
+/**
+ * แสดงจำนวนวันตรง ๆ (ไม่แปลงเป็นเดือน/ปี) — ใช้เมื่อต้องสื่อ "120 วัน" ตามนโยบายถังขยะ
+ * ยังคงดึงตัวเลขจากค่ากลางและเก็บคำไทยไว้ใน lib ไม่ใช่ใน .tsx (ด่าน check:i18n)
+ */
+export function describeDays(days: number, locale: "th" | "en"): string {
+  if (!Number.isInteger(days) || days < 1) {
+    throw new Error(`retention phrase needs a positive integer (got ${String(days)})`);
+  }
+  const word = locale === "th" ? UNITS.th.day : days === 1 ? UNITS.en.day : `${UNITS.en.day}s`;
+  return `${days} ${word}`;
+}

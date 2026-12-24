@@ -37,7 +37,7 @@ export const adminCareers = {
   restore: "Restore",
   deleteForever: "Delete forever",
   deleteForeverWarning: "This cannot be undone",
-  trashHint: "Items in the trash are permanently deleted automatically after 30 days (same as everywhere else)",
+  trashHint: "Items in the trash are permanently deleted automatically after {days}",
   reorderTitle: "Reorder postings",
   reorderHint: "Newest publication date always comes first · this order is used when dates match or are blank",
   reorderUp: "Move up",

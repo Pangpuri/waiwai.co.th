@@ -6,6 +6,7 @@ import { test } from "node:test";
 
 import { codeOf } from "./source-scan.ts";
 import { CONTENT_TRASH_KINDS, CONTENT_TRASH_SCREENS } from "@/lib/trash/plan.ts";
+import { JOB_TRASH_RETENTION_DAYS, TRASH_RETENTION_DAYS } from "@/lib/retention/plan.ts";
 import {
   JOB_GENDERS,
   formatJobPostedAt,
@@ -362,14 +363,25 @@ test("ประกาศงาน: พจนานุกรมพื้นที
 
 /* ── 4) ถังขยะกลาง + ตัวลบอัตโนมัติ ──────────────────────────────────────── */
 
-test("ประกาศงาน: อยู่ในทะเบียนถังขยะเนื้อหา (ของในถังถูกลบถาวรอัตโนมัติใน 30 วัน) + ชี้แท็บที่มีจริง", () => {
+test("ประกาศงาน: อยู่ในทะเบียนถังขยะเนื้อหา (ของในถังถูกลบอัตโนมัติเมื่อครบ 120 วัน) + ชี้แท็บที่มีจริง", () => {
   assert.ok([...CONTENT_TRASH_KINDS].includes("job"), "ประกาศงานต้องอยู่ใน CONTENT_TRASH_KINDS");
   assert.equal(CONTENT_TRASH_SCREENS.job, "/admin/careers?tab=trash", "ต้องลิงก์ไปแท็บถังขยะของจอประกาศงาน");
+  assert.equal(JOB_TRASH_RETENTION_DAYS, 120, "มติเจ้าของ 2026-12-24: ประกาศงานในถังเก็บ 120 วัน");
+  assert.ok(JOB_TRASH_RETENTION_DAYS > TRASH_RETENTION_DAYS, "ต้องนานกว่าชนิดอื่น (30 วัน)");
 
   const page = codeOf("app/admin/careers/page.tsx");
   assert.ok(page.includes('["all", "draft", "published", "trash"]'), "หน้าจอต้องมีแท็บ trash จริง");
+  assert.ok(page.includes("JOB_TRASH_RETENTION_DAYS"), "หน้าประกาศงานต้องบอกระยะเก็บจากค่ากลาง (120 วัน)");
+  assert.ok(page.includes("fillTemplate(m.trashHint"), "ข้อความระยะเก็บต้องเติมจำนวนวันจากค่ากลาง");
   const repo = codeOf("lib/careers/repository.ts");
   assert.ok(repo.includes("and deleted_at is not null"), "ตัวลบถาวรต้องมีประตู SQL");
+
+  for (const locale of ["th", "en"]) {
+    const dictionary = codeOf(`lib/i18n/messages/areas/${locale}/adminCareers.ts`);
+    assert.ok(!dictionary.includes("30 วัน"), `${locale}: ห้าม hardcode 30 วันในข้อความถังขยะประกาศงาน`);
+    assert.ok(!dictionary.includes("30 days"), `${locale}: ห้าม hardcode 30 days ในข้อความถังขยะประกาศงาน`);
+    assert.ok(dictionary.includes("{days}"), `${locale}: ต้องใช้ {days} ให้หน้าจอเติมจากค่ากลาง`);
+  }
 });
 
 test("ประกาศงาน: ตัวนำเข้ามีจริง + ลงทะเบียนใน package.json + ค่าเริ่มต้นไม่ทับงานคน", () => {

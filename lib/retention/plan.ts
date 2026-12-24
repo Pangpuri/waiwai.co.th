@@ -73,7 +73,7 @@ export const REVISION_RETENTION_CLASSES: readonly RetentionClass[] = ["blockRevi
 export const LOG_RETENTION_CLASSES: readonly RetentionClass[] = ["loginAttempt", "auditLog", "adminSession"];
 
 /**
- * ระยะเก็บของ **"ถังขยะ"** (X2.4 · รอบที่ 78) = 30 วัน
+ * ระยะเก็บของ **"ถังขยะ"** (X2.4 · รอบที่ 78) = 30 วัน (ภาพ/พรีเซ็ต/สินค้า/เมนู/ข่าว/สไลด์)
  *
  * ⚠️ ต่างจากชั้นข้อมูลด้านบน: ของในถังคือ **ภาพ/พรีเซ็ตบล็อกที่ผู้ดูแลเป็นคนลบ** ไม่ใช่ข้อมูลส่วนบุคคล
  *    ⇒ ไม่ถูกนับใน `RETENTION_CLASSES` และ **ไม่แสดงบนหน้า `/privacy`** (แต่ตัวเลขยังอยู่ที่ไฟล์นี้ที่เดียว
@@ -81,6 +81,13 @@ export const LOG_RETENTION_CLASSES: readonly RetentionClass[] = ["loginAttempt",
  * ⚠️ ของในถัง **ยังไม่หาย** จนกว่าจะพ้นระยะนี้ (กู้คืนได้ตลอด) — แล้วจึงถูกลบถาวรอัตโนมัติ
  */
 export const TRASH_RETENTION_DAYS = 30;
+
+/**
+ * ระยะเก็บของ **ประกาศรับสมัครงานในถังขยะ** = 120 วัน (มติเจ้าของ 2026-12-24)
+ * - เฉพาะ `job_posting` (โพสต์หางาน) — ชนิดอื่นยังใช้ `TRASH_RETENTION_DAYS` (30 วัน)
+ * - ประกาศงานเปลี่ยนบ่อยและฝ่าย HR อยากเก็บสำรองนานขึ้นก่อนลบถาวร
+ */
+export const JOB_TRASH_RETENTION_DAYS = 120;
 
 /**
  * จำนวนรุ่นล่าสุดของ **แต่ละหน้า** ที่เก็บไว้เสมอ แม้เก่ากว่าระยะเก็บ
@@ -122,13 +129,16 @@ export function cutoffIsoFor(cls: RetentionClass, now: Date): string {
   return cutoffFor(cls, now).toISOString();
 }
 
-/** เวลาตัดของถังขยะ — รายการที่ถูกลบก่อนเวลานี้ = ถูกลบถาวร (X2.4) */
-export function trashCutoffFor(now: Date): Date {
-  return new Date(now.getTime() - TRASH_RETENTION_DAYS * MS_PER_DAY);
+/** เวลาตัดของถังขยะ — รายการที่ถูกลบก่อนเวลานี้ = ถูกลบถาวร (X2.4) · ระบุจำนวนวันแยกได้ (เช่น ประกาศงาน 120 วัน) */
+export function trashCutoffFor(now: Date, days: number = TRASH_RETENTION_DAYS): Date {
+  if (!Number.isInteger(days) || days < 1) {
+    throw new Error(`trash retention days must be a positive integer (got ${String(days)})`);
+  }
+  return new Date(now.getTime() - days * MS_PER_DAY);
 }
 
-export function trashCutoffIsoFor(now: Date): string {
-  return trashCutoffFor(now).toISOString();
+export function trashCutoffIsoFor(now: Date, days: number = TRASH_RETENTION_DAYS): string {
+  return trashCutoffFor(now, days).toISOString();
 }
 
 export function isExpired(createdAt: Date | string, cls: RetentionClass, now: Date): boolean {

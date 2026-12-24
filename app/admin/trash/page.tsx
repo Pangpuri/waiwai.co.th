@@ -6,8 +6,8 @@ import { isDatabaseConfigured } from "@/lib/content/repository";
 import { formatBytes } from "@/lib/format/bytes";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
 import { fillTemplate } from "@/lib/i18n/template";
-import { describeRetention } from "@/lib/retention/format";
-import { TRASH_RETENTION_DAYS } from "@/lib/retention/plan";
+import { describeDays, describeRetention } from "@/lib/retention/format";
+import { JOB_TRASH_RETENTION_DAYS, TRASH_RETENTION_DAYS } from "@/lib/retention/plan";
 import { contentTrashStats, listContentTrash } from "@/lib/trash/content";
 import { heroTrashStats, listHeroTrash } from "@/lib/trash/hero";
 import {
@@ -17,6 +17,7 @@ import {
   HERO_TRASH_SCREENS,
   daysLeftInTrash,
   mergeTrashEntries,
+  trashRetentionDaysFor,
   type ContentTrashKind,
   type HeroTrashKind,
 } from "@/lib/trash/plan";
@@ -35,7 +36,8 @@ import { listTrash, trashStats } from "@/lib/trash/repository";
  * - แถวเนื้อหา (สินค้า/เมนู/ข่าว) ถูกเรนเดอร์ในตารางเดียวกับภาพ/พรีเซ็ต ⇒ กดกู้คืน/ลบถาวรได้จากที่นี่
  *   (ไม่ต้องสลับไป 3 จอ) · บล็อกดัชนีด้านบนยังอยู่เพื่อ **กระโดดไปแก้ที่จอของชนิดนั้น** เมื่อต้องดูบริบท
  * - ยังไม่ย้ายการแก้ไข/เผยแพร่มาที่นี่ — ทำเฉพาะ "กู้คืน/ลบถาวร" ตามเจตนาของถัง
- * - ⚠️ ตัวเลขระยะเก็บของทุกชนิดใช้ค่าเดียวกัน (`TRASH_RETENTION_DAYS`) ⇒ 30 วันเท่ากันหมด
+ * - ⚠️ ระยะเก็บแยกตามชนิด: ชนิดทั่วไป `TRASH_RETENTION_DAYS` (30 วัน) · ประกาศรับสมัครงาน `JOB_TRASH_RETENTION_DAYS` (120 วัน)
+ *   ⇒ ทุกแถวคำนวณ `daysLeftInTrash(..., trashRetentionDaysFor(entry.kind))` ไม่ใช่ค่าคงที่ตัวเดียว
  *
  * ⚠️ ต้องล็อกอินก่อนเสมอ (`requireAdminUser("<permission>")`) — ของในถังยังเป็นข้อมูลของบริษัท
  * ⚠️ ตัวเลขระยะเก็บดึงจาก `lib/retention/plan.ts` (ห้ามพิมพ์จำนวนวันในหน้านี้)
@@ -84,7 +86,7 @@ export default async function AdminTrashPage() {
     sizeLabel: entry.sizeBytes === null ? null : formatBytes(entry.sizeBytes),
     deletedAt: entry.deletedAt,
     deletedBy: entry.deletedBy,
-    daysLeft: daysLeftInTrash(entry.deletedAt, now),
+    daysLeft: daysLeftInTrash(entry.deletedAt, now, trashRetentionDaysFor(entry.kind)),
   }));
 
   const trashStrings: TrashStrings = {
@@ -120,15 +122,18 @@ export default async function AdminTrashPage() {
     trashDbMissing: strings.trashDbMissing,
   };
 
-  /* วันที่อ่านง่ายจากค่ากลาง: "30 วัน" — เอกสารกับของจริงหลุดจากกันไม่ได้ */
+  /* วันที่อ่านง่ายจากค่ากลาง: "30 วัน" · ประกาศงาน "4 เดือน (120 วัน)" — เอกสารกับของจริงหลุดจากกันไม่ได้ */
   const retentionLabel = describeRetention(TRASH_RETENTION_DAYS, "th");
+  const jobRetentionLabel = `${describeRetention(JOB_TRASH_RETENTION_DAYS, "th")} (${describeDays(JOB_TRASH_RETENTION_DAYS, "th")})`;
 
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8">
       <header className="flex flex-col gap-1">
         <h1 className="text-fg text-2xl font-bold">{strings.trashTitle}</h1>
         <p className="text-fg-muted text-sm">{strings.trashHint}</p>
-        <p className="text-fg-muted text-xs">{fillTemplate(strings.trashRetentionNote, { days: retentionLabel })}</p>
+        <p className="text-fg-muted text-xs">
+          {fillTemplate(strings.trashRetentionNote, { days: retentionLabel, jobDays: jobRetentionLabel })}
+        </p>
       </header>
 
       {configured ? null : (

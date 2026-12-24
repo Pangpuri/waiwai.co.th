@@ -11,7 +11,7 @@
  * ⚠️ ชื่อตาราง/คอลัมน์อยู่ที่ `lib/trash/repository.ts` — ที่นี่เป็นแค่ "กติกา"
  */
 
-import { TRASH_RETENTION_DAYS, MS_PER_DAY, trashCutoffFor } from "@/lib/retention/plan";
+import { JOB_TRASH_RETENTION_DAYS, TRASH_RETENTION_DAYS, MS_PER_DAY, trashCutoffFor } from "@/lib/retention/plan";
 
 /** ชนิดของที่อยู่ในถัง — เพิ่มชนิดใหม่ต้องอัปเดตทุกที่ที่ผูกกับค่านี้ (type บังคับให้รู้ตัว) */
 export const TRASH_KINDS = ["media", "preset", "chromePreset"] as const;
@@ -50,13 +50,17 @@ export function isTrashKind(value: string): value is TrashKind {
  * อีกกี่วันจะถูกลบถาวร (ปัดขึ้น — "เหลือ 1 วัน" หมายถึงยังกู้คืนได้ในวันนี้)
  * คืน `null` ถ้าอ่านวันที่ไม่ได้ (ไม่เดา) · คืน 0 ถ้าหมดอายุแล้ว
  */
-export function daysLeftInTrash(deletedAtIso: string | null, now: Date): number | null {
+export function daysLeftInTrash(
+  deletedAtIso: string | null,
+  now: Date,
+  days: number = TRASH_RETENTION_DAYS,
+): number | null {
   if (deletedAtIso === null || deletedAtIso.trim() === "") return null;
 
   const deletedAt = new Date(deletedAtIso);
   if (Number.isNaN(deletedAt.getTime())) return null;
 
-  const remaining = deletedAt.getTime() - trashCutoffFor(now).getTime();
+  const remaining = deletedAt.getTime() - trashCutoffFor(now, days).getTime();
   if (remaining <= 0) return 0;
 
   return Math.ceil(remaining / MS_PER_DAY);
@@ -67,13 +71,17 @@ export function daysLeftInTrash(deletedAtIso: string | null, now: Date): number 
  * (ของที่เพิ่งลบ = ยังอยู่ครบ แม้เวลาจะพอดีจุดตัด)
  * ⚠️ ค่าที่อ่านไม่ได้ = `false` (ไม่ลบ) — ปลอดภัยกว่าสำหรับถังขยะ เพราะกู้คืนได้เสมอ
  */
-export function isTrashExpired(deletedAtIso: string | null, now: Date): boolean {
+export function isTrashExpired(
+  deletedAtIso: string | null,
+  now: Date,
+  days: number = TRASH_RETENTION_DAYS,
+): boolean {
   if (deletedAtIso === null || deletedAtIso.trim() === "") return false;
 
   const deletedAt = new Date(deletedAtIso);
   if (Number.isNaN(deletedAt.getTime())) return false;
 
-  return deletedAt.getTime() < trashCutoffFor(now).getTime();
+  return deletedAt.getTime() < trashCutoffFor(now, days).getTime();
 }
 
 /** ยอดรวมของทุกชนิด */
@@ -98,7 +106,8 @@ export function trashRetentionDays(): number {
  * - `CONTENT_TRASH_KINDS` = สินค้า/เมนู/ข่าว ที่มี **แท็บถังขยะของตัวเอง** ในหน้าจอของแต่ละชนิด
  *   (กู้คืน/ลบถาวรอยู่ที่นั่น) — ที่นี่มีไว้เพื่อให้ **ตัวลบอัตโนมัติ** รู้จักและลบถาวรเมื่อพ้นกำหนด
  *   เดิมของ 3 ชนิดนี้ค้างในถังตลอดไป (ไม่มีตัวลบ) ⇒ ปิดหนี้รอบที่ 170
- * ⚠️ ใช้ระยะเก็บเดียวกัน (`TRASH_RETENTION_DAYS`) และไม่ขึ้นหน้า /privacy (ไม่ใช่ข้อมูลส่วนบุคคล)
+ * ⚠️ ระยะเก็บ: ชนิดทั่วไป `TRASH_RETENTION_DAYS` (30) · ประกาศรับสมัครงาน (`job`) = `JOB_TRASH_RETENTION_DAYS` (120)
+ *    และไม่ขึ้นหน้า /privacy (ไม่ใช่ข้อมูลส่วนบุคคล)
  */
 
 export const CONTENT_TRASH_KINDS = ["product", "recipe", "news", "job"] as const;
@@ -192,6 +201,16 @@ export const HERO_TRASH_SCREENS: Readonly<Record<HeroTrashKind, string>> = {
 export type TrashViewKind = TrashKind | ContentTrashKind | HeroTrashKind;
 
 export const TRASH_VIEW_KINDS: readonly TrashViewKind[] = [...TRASH_KINDS, ...CONTENT_TRASH_KINDS, ...HERO_TRASH_KINDS];
+
+/**
+ * ระยะเก็บของของในถังตามชนิด — แหล่งความจริงเดียว
+ * - ประกาศรับสมัครงาน (`job`) = 120 วัน (มติเจ้าของ 2026-12-24)
+ * - ชนิดอื่นทั้งหมด = `TRASH_RETENTION_DAYS` (30 วัน)
+ * ⚠️ ใช้ทั้งหน้าจอ (`daysLeftInTrash`) และตัวลบ (`purgeExpiredContentTrash`) ⇒ ตัวเลขบนจอตรงกับของจริงเสมอ
+ */
+export function trashRetentionDaysFor(kind: TrashViewKind): number {
+  return kind === "job" ? JOB_TRASH_RETENTION_DAYS : TRASH_RETENTION_DAYS;
+}
 
 export function isContentTrashKind(value: string): value is ContentTrashKind {
   return (CONTENT_TRASH_KINDS as readonly string[]).includes(value);

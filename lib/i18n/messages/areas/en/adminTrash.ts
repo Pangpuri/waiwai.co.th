@@ -11,7 +11,7 @@ import type { adminTrash as thAdminTrash } from "@/lib/i18n/messages/areas/th/ad
 export const adminTrash: Pick<Messages["admin"], keyof typeof thAdminTrash> = {
   trashTitle: "Trash",
   trashHint: "Items deleted from the media library or presets land here first — restorable until the retention window ends.",
-  trashRetentionNote: "Kept for {days}, then permanently deleted automatically (or delete it permanently right away).",
+  trashRetentionNote: "Kept for {days}, then permanently deleted automatically · job postings are kept for {jobDays} (or delete it permanently right away).",
   trashDbMissing: "Database not configured — the trash cannot be opened until it is set up.",
   trashEmpty: "Trash is empty — nothing to restore.",
   trashStats: "In trash: {media} images · {preset} presets · {chrome} site presets",

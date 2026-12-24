@@ -7,7 +7,7 @@ import { codeOf } from "./source-scan.ts";
 
 import { EMPTY_PAGE_SEO, type PageRecord } from "@/lib/pages/model";
 import { CODE_ONLY_PAGE_PATHS } from "@/lib/pages/paths";
-import { describeRetention, retentionPhrase } from "@/lib/retention/format";
+import { describeDays, describeRetention, retentionPhrase } from "@/lib/retention/format";
 import {
   FORM_RETENTION_CLASSES,
   LAZY_PURGE_INTERVAL_HOURS,
@@ -199,6 +199,11 @@ test("retention: คำอธิบายสองภาษาตรงกับ
   assert.equal(describeRetention(180, "en"), "6 months");
   assert.equal(describeRetention(90, "en"), "3 months");
   assert.equal(describeRetention(30, "en"), "30 days");
+
+  /* ตัวเลขวันตรง ๆ (ไม่แปลง 120 เป็น 4 เดือน) — ใช้กับนโยบายถังขยะประกาศงาน */
+  assert.equal(describeDays(120, "th"), "120 วัน");
+  assert.equal(describeDays(120, "en"), "120 days");
+  assert.equal(describeDays(1, "en"), "1 day");
 });
 
 test("retention: ค่าที่ไม่มีความหมายต้องโยน error ไม่ใช่ลบมั่ว", () => {

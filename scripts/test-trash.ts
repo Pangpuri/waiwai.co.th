@@ -4,7 +4,12 @@ import { test } from "node:test";
 
 import { codeOf, rawOf } from "./source-scan.ts";
 
-import { TRASH_RETENTION_DAYS, RETENTION_CLASSES, trashCutoffFor } from "@/lib/retention/plan";
+import {
+  JOB_TRASH_RETENTION_DAYS,
+  TRASH_RETENTION_DAYS,
+  RETENTION_CLASSES,
+  trashCutoffFor,
+} from "@/lib/retention/plan";
 import { can } from "@/lib/auth/roles";
 import {
   CONTENT_TRASH_KINDS,
@@ -29,6 +34,7 @@ import {
   summarizeContentTrash,
   summarizeHeroTrash,
   summarizeTrash,
+  trashRetentionDaysFor,
   trashTotal,
   type TrashEntryLike,
 } from "@/lib/trash/plan";
@@ -56,6 +62,27 @@ test("trash: ระยะเก็บของถังขยะ = 30 วัน 
 
   const now = new Date("2026-10-03T00:00:00.000Z");
   assert.equal(trashCutoffFor(now).toISOString(), "2026-09-03T00:00:00.000Z");
+});
+
+test("trash: ประกาศรับสมัครงานในถังเก็บ 120 วัน — ชนิดอื่นยัง 30 วัน", () => {
+  assert.equal(JOB_TRASH_RETENTION_DAYS, 120, "มติเจ้าของ 2026-12-24: เฉพาะประกาศงานเก็บ 120 วัน");
+  assert.equal(trashRetentionDaysFor("job"), 120, "kind=job ต้องได้ 120 วัน");
+  for (const kind of TRASH_VIEW_KINDS) {
+    if (kind === "job") continue;
+    assert.equal(trashRetentionDaysFor(kind), TRASH_RETENTION_DAYS, `${kind}: ยังใช้ 30 วันเท่าเดิม`);
+  }
+
+  const now = new Date("2026-10-03T00:00:00.000Z");
+  const agoDays = (days: number): string => new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
+  assert.equal(daysLeftInTrash(agoDays(0), now, JOB_TRASH_RETENTION_DAYS), 120, "เพิ่งลบ = เหลือ 120 วัน");
+  assert.equal(daysLeftInTrash(agoDays(119), now, JOB_TRASH_RETENTION_DAYS), 1, "วันสุดท้ายยังกู้คืนได้");
+  assert.equal(daysLeftInTrash(agoDays(120), now, JOB_TRASH_RETENTION_DAYS), 0, "ครบ 120 วัน = หมดเวลา");
+  assert.equal(isTrashExpired(agoDays(119), now, JOB_TRASH_RETENTION_DAYS), false, "119 วันยังไม่หมดอายุ");
+  assert.equal(isTrashExpired(agoDays(121), now, JOB_TRASH_RETENTION_DAYS), true, "เกิน 120 วัน = หมดอายุ");
+
+  const diffDays =
+    (trashCutoffFor(now).getTime() - trashCutoffFor(now, JOB_TRASH_RETENTION_DAYS).getTime()) / (24 * 60 * 60 * 1000);
+  assert.equal(diffDays, JOB_TRASH_RETENTION_DAYS - TRASH_RETENTION_DAYS, "จุดตัดต่างกัน 90 วันตามนโยบาย");
 });
 
 test("trash: ถังขยะไม่ใช่ชั้นข้อมูลส่วนบุคคล ⇒ ต้องไม่อยู่ในตาราง /privacy", () => {
@@ -176,6 +203,7 @@ test("trash: การลบถาวรมีเงื่อนไข 'ต้�
   const page = sourceOf("app/admin/trash/page.tsx");
   assert.ok(page.includes('requireAdminUser("trash")'), "หน้าถังขยะต้องมีสิทธิ์ถังขยะ (X1.10)");
   assert.ok(page.includes("TRASH_RETENTION_DAYS"), "หน้าต้องบอกระยะเก็บจากค่ากลาง");
+  assert.ok(page.includes("JOB_TRASH_RETENTION_DAYS"), "หน้าต้องบอกระยะเก็บของประกาศงาน (120 วัน) จากค่ากลาง");
 });
 
 test("trash: 'ลบ' จากคลังภาพและพรีเซ็ต ต้องย้ายเข้าถัง (ไม่ลบถาวร)", () => {
@@ -240,6 +268,7 @@ test("trash: พจนานุกรมต้องไม่ hardcode จำน
     const source = sourceOf(`lib/i18n/messages/areas/${locale}/adminTrash.ts`);
     assert.ok(!source.includes(String(TRASH_RETENTION_DAYS)), `${locale}/adminTrash.ts ห้ามมีตัวเลขระยะเก็บ`);
     assert.ok(source.includes("{days}"), `${locale}/adminTrash.ts ต้องใช้ตัวเติม {days}`);
+    assert.ok(source.includes("{jobDays}"), `${locale}/adminTrash.ts ต้องใช้ตัวเติม {jobDays}`);
   }
 });
 
@@ -297,6 +326,10 @@ test("trash-content: ตัวลบต้องมีประตู 'อยู
   assert.equal(deletes.length, 1, "ต้องมีคำสั่งลบเดียวที่ครอบทุกชนิด");
   assert.equal(counts.length, 1, "dryRun ต้องใช้เงื่อนไขเดียวกับตอนลบจริง");
   assert.ok(content.includes("trashCutoffIsoFor"), "เวลาตัดต้องมาจาก lib/retention/plan.ts (ค่ากลางเดียว)");
+  assert.ok(
+    content.includes("trashRetentionDaysFor(kind)"),
+    "ตัวลบต้องใช้ระยะเก็บแยกตามชนิด (ประกาศงาน 120 วัน · ชนิดอื่น 30 วัน)",
+  );
   assert.ok(content.includes("recordAudit"), "การลบถาวรต้องมีร่องรอย");
   assert.ok(content.includes("if (!dryRun && total > 0)"), "dry run ต้องไม่บันทึก audit");
   assert.ok(content.includes("const table = CONTENT_TABLES[kind]"), "ชื่อตารางต้องมาจากค่าคงที่ (ไม่รับจากผู้ใช้)");
@@ -593,6 +626,10 @@ test("trash-view: ตารางรวม + ป้ายชนิดครบ 7
   assert.ok(page.includes("listContentTrash("), "หน้าถังขยะต้องดึงรายการเนื้อหาด้วย");
   assert.ok(page.includes("mergeTrashEntries("), "ต้องรวมเป็นตารางเดียว");
   assert.ok(page.includes("daysLeftInTrash("), "แถวเนื้อหาต้องมีเวลาก่อนลบถาวรเหมือนภาพ/พรีเซ็ต");
+  assert.ok(
+    page.includes("trashRetentionDaysFor(entry.kind)"),
+    "แต่ละแถวต้องคำนวณวันคงเหลือตามชนิด (ประกาศงาน 120 วัน)",
+  );
   assert.equal(page.match(/listContentTrash\(\)/g)?.length, 1, "ต้องอ่านเนื้อหาครั้งเดียว (ไม่ยิงคิวรีซ้ำ)");
   /* รอบที่ 237 — สไลด์ต้องถูกอ่านรวมเข้าไปในตารางเดียวด้วย (ครั้งเดียว) */
   assert.ok(page.includes("listHeroTrash("), "หน้าถังขยะต้องดึงรายการสไลด์ในถังด้วย");

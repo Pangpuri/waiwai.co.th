@@ -20,7 +20,13 @@
  */
 import { closePool, isDatabaseConfigured } from "@/db/pool";
 import { describeRetention } from "@/lib/retention/format";
-import { RETENTION_CLASSES, TRASH_RETENTION_DAYS, retentionDaysFor, summarizePurge } from "@/lib/retention/plan";
+import {
+  JOB_TRASH_RETENTION_DAYS,
+  RETENTION_CLASSES,
+  TRASH_RETENTION_DAYS,
+  retentionDaysFor,
+  summarizePurge,
+} from "@/lib/retention/plan";
 import { purgeExpired, purgeNow, type PurgeReport } from "@/lib/retention/purge";
 import { summarizeContentTrash, summarizeTrash } from "@/lib/trash/plan";
 import { purgeExpiredTrash, type TrashPurgeReport } from "@/lib/trash/repository";
@@ -70,7 +76,10 @@ function printRetentionTable(): void {
   }
   /* ถังขยะ (X2.4) — คนละนโยบายกับข้อมูลส่วนบุคคล แต่ถูกลบในรอบเดียวกัน */
   process.stdout.write(
-    `    · ${"trash (ถังขยะ)".padEnd(13)} ${describeRetention(TRASH_RETENTION_DAYS, "th")} (${TRASH_RETENTION_DAYS} วัน) — ภาพ/พรีเซ็ตที่ผู้ดูแลลบ\n`,
+    `    · ${"trash (ถังขยะ)".padEnd(13)} ${describeRetention(TRASH_RETENTION_DAYS, "th")} (${TRASH_RETENTION_DAYS} วัน) — ภาพ/พรีเซ็ต/สินค้า/เมนู/ข่าว/สไลด์\n`,
+  );
+  process.stdout.write(
+    `    · ${"trash-job".padEnd(13)} ${describeRetention(JOB_TRASH_RETENTION_DAYS, "th")} (${JOB_TRASH_RETENTION_DAYS} วัน) — ประกาศรับสมัครงานในถังขยะ\n`,
   );
   /* ลิงก์พรีวิว (X2.6) — เก็บกวาดหลังปิด/หมดอายุ · ไม่แตะลิงก์ที่ยังใช้ได้ */
   process.stdout.write(
