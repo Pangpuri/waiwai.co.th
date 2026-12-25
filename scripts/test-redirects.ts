@@ -191,10 +191,10 @@ test("redirects: หน้า detail สินค้าเว็บเดิม�
   }
 });
 
-test("redirects: หน้าคณะผู้บริหารเดิม 30746 → /executives และหน้าร่วมงานเดิม 11874 → /careers (มาก่อน catch-all)", () => {
+test("redirects: หน้าคณะผู้บริหารเดิม 30746 → /about/executives และหน้าร่วมงานเดิม 11874 → /careers (มาก่อน catch-all)", () => {
   const rules = legacyRedirectRules();
   const expected: readonly (readonly [string, string])[] = [
-    ["30746", "/executives"],
+    ["30746", "/about/executives"],
     ["11874", "/careers"],
   ];
 

@@ -173,8 +173,8 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   },
   {
     from: "/pages/:slug(30746-.*)",
-    to: "/executives",
-    reason: "หน้าคณะผู้บริหารเดิม /pages/30746-คณะผู้บริหาร → หน้า executives (กัน 404)",
+    to: "/about/executives",
+    reason: "หน้าคณะผู้บริหารเดิม /pages/30746-คณะผู้บริหาร → หน้า /about/executives (กัน 404)",
   },
   {
     from: "/pages/:slug(11874-.*)",
