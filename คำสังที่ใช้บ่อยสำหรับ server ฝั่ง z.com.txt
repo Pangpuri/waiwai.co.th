@@ -4,7 +4,8 @@
    cd /opt/waiwai
    git pull
    cd deploy
-   docker compose run --rm ops npm run db:migrate
+   docker compose run --rm ops 
+   npm run db:migrate
    ./build.sh
    docker compose up -d app
 

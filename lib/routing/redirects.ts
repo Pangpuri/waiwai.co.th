@@ -229,12 +229,12 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
     reason: "หน้าค้นหาเว็บเดิม (/search?category_id=...) ที่ยังติดในผลค้นหา → หน้าแรก (กัน 404)",
   },
   {
-    from: "pages/30746-คณะผู้บริหาร",
+    from: "/30746-คณะผู้บริหาร",
     to: "/executives",
     reason: "หน้าคณะผู้บริหารเดิม /pages/30746-คณะผู้บริหาร → หน้า executives (กัน 404)",
   },
   {
-    from: "/pages/11874-ร่วมงานไวไว",
+    from: "/11874-ร่วมงานไวไว",
     to: "/careers",
     reason: "เดิมคือหน้าร่วมงานไวไว /pages/11874-ร่วมงานไวไว → หน้า careers (กัน 404)",
   }
