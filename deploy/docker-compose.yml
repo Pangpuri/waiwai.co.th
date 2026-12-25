@@ -46,6 +46,8 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
       target: runner
+      # ใช้ network ของ host เพื่อให้ขั้น prerender ต่อ BUILD_DATABASE_URL (127.0.0.1:DB_HOST_PORT) ได้
+      network: host
       # ส่ง BUILD_DATABASE_URL เป็น BuildKit secret ให้ขั้น prerender (เหมือน ./build.sh)
       # ⇒ `docker compose up -d --build` / `docker compose build app` จะไม่ bake ข้อมูลสำรองลงหน้าเว็บ
       secrets:

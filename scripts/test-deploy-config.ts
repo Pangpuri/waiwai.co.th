@@ -207,11 +207,15 @@ test("docker-compose: เปิด 8080 สู่ host และไม่เป�
   );
 });
 
-test("docker-compose: build app ต้องส่ง BUILD_DATABASE_URL เป็น BuildKit secret (กัน `up --build` bake ข้อมูลสำรอง)", () => {
+test("docker-compose: build app ต้องส่ง BUILD_DATABASE_URL เป็น BuildKit secret + ใช้ network host (กัน `up --build` bake ข้อมูลสำรอง)", () => {
   const compose = projectFile("deploy/docker-compose.yml");
 
-  /* app.build.secrets ต้องมี database_url */
-  assert.match(compose, /target: runner\s+#[\s\S]*?secrets:\s*\n\s*- database_url/, "app.build ต้องมี secret database_url");
+  /* app.build ต้องใช้ network host เพราะ BUILD_DATABASE_URL ชี้ 127.0.0.1:DB_HOST_PORT */
+  assert.match(
+    compose,
+    /target: runner\s+#[\s\S]*?network: host[\s\S]*?secrets:\s*\n\s*- database_url/,
+    "app.build ต้องมี network: host + secret database_url",
+  );
   /* secret ต้องมาจาก environment BUILD_DATABASE_URL (ใน deploy/.env) ไม่ใช่ค่าฝังในไฟล์ */
   assert.match(
     compose,
