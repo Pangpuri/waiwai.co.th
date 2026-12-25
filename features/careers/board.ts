@@ -65,7 +65,9 @@ export type BoardLabels = {
   readonly openingsUnit: string;
   /** ข้อความเมื่อกรองแล้วไม่พบตำแหน่ง */
   readonly empty: string;
+  readonly fieldDepartment: string;
   readonly fieldGender: string;
+  readonly fieldOpenings: string;
   readonly fieldAge: string;
   readonly fieldQualifications: string;
   readonly fieldExperience: string;
@@ -127,7 +129,9 @@ export function buildBoard(messages: Messages, jobs: readonly Job[] = JOBS): Boa
       positionUnit: m.positionUnit,
       openingsUnit: m.openingsUnit,
       empty: m.empty,
+      fieldDepartment: m.fields.department,
       fieldGender: m.fields.gender,
+      fieldOpenings: m.fields.openings,
       fieldAge: m.fields.age,
       fieldQualifications: m.fields.qualifications,
       fieldExperience: m.fields.experience,
@@ -197,7 +201,9 @@ export function buildPostingBoard(
       positionUnit: m.positionUnit,
       openingsUnit: m.openingsUnit,
       empty: m.empty,
+      fieldDepartment: m.fields.department,
       fieldGender: m.fields.gender,
+      fieldOpenings: m.fields.openings,
       fieldAge: m.fields.age,
       fieldQualifications: m.fields.qualifications,
       fieldExperience: m.fields.experience,

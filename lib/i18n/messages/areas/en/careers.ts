@@ -38,7 +38,9 @@ export const careersPage = {
     empty: "There are no positions in this department yet.",
     notSpecified: "Not specified",
     fields: {
+      department: "Department",
       gender: "Gender",
+      openings: "Openings",
       age: "Age",
       qualifications: "Qualifications",
       experience: "Experience",

@@ -37,7 +37,9 @@ export const careersPage = {
     empty: "ยังไม่มีตำแหน่งในฝ่ายนี้",
     notSpecified: "ไม่ระบุ",
     fields: {
+      department: "แผนก/ฝ่าย",
       gender: "เพศ",
+      openings: "อัตรา",
       age: "อายุ",
       qualifications: "คุณสมบัติ",
       experience: "ประสบการณ์",

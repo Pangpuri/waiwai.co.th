@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { buildBoard, buildPostingBoard, filterCards } from "@/features/careers/board";
@@ -70,6 +71,13 @@ test("พจนานุกรม careersPage: ทุกตำแหน่งต
       ["intro", m.intro],
       ["boardTitle", m.boardTitle],
       ["boardIntro", m.boardIntro],
+      ["fields.department", m.fields.department],
+      ["fields.gender", m.fields.gender],
+      ["fields.openings", m.fields.openings],
+      ["fields.age", m.fields.age],
+      ["fields.qualifications", m.fields.qualifications],
+      ["fields.experience", m.fields.experience],
+      ["fields.postedAt", m.fields.postedAt],
       ["filterGroup", m.filterGroup],
       ["filterAll", m.filterAll],
       ["positionUnit", m.positionUnit],
@@ -192,6 +200,57 @@ test("กระดานประกาศงาน: แสดงป้ายใ
   assert.equal(thai.labels.newBadge, "ใหม่");
   assert.equal(english.labels.newBadge, "NEW");
   assert.equal(buildBoard(th).cards.every((card) => !card.isNewThisMonth), true);
+});
+
+test("กระดานประกาศงาน: แสดงแผนก/ฝ่ายและอัตราครบทั้งสองภาษา (ป้ายอัตราใช้คำว่า 'อัตรา' ไม่ใช่ 'จำนวน')", () => {
+  const posting = {
+    id: "job-dept",
+    titleTh: "พนักงานขาย",
+    titleEn: "Sales officer",
+    departmentTh: "ฝ่ายขายกรุงเทพ",
+    departmentEn: "Bangkok sales",
+    openings: 3,
+    gender: "any",
+    ageTh: "20 ปีขึ้นไป",
+    ageEn: "20 and over",
+    qualificationsTh: "ป.ตรี",
+    qualificationsEn: "Bachelor's degree",
+    experienceTh: "1 ปี",
+    experienceEn: "1 year",
+    postedAt: null,
+    updatedAt: null,
+    sortOrder: 1,
+  } as const;
+
+  const thai = buildPostingBoard([posting], th, "th");
+  const english = buildPostingBoard([posting], en, "en");
+
+  assert.equal(thai.cards[0]?.departmentLabel, "ฝ่ายขายกรุงเทพ");
+  assert.equal(thai.cards[0]?.openings, 3);
+  assert.equal(english.cards[0]?.departmentLabel, "Bangkok sales");
+  assert.equal(english.cards[0]?.openings, 3);
+
+  assert.equal(thai.labels.fieldDepartment, "แผนก/ฝ่าย");
+  assert.equal(thai.labels.fieldOpenings, "อัตรา");
+  assert.equal(english.labels.fieldDepartment, "Department");
+  assert.equal(english.labels.fieldOpenings, "Openings");
+  assert.ok(!thai.labels.fieldOpenings.includes("จำนวน"), "ป้ายหน้าบ้านต้องใช้คำว่า 'อัตรา' (คำสั่งเจ้าของ 2026-12-25)");
+
+  /* ทางถอยในโค้ด (ไม่มี DB) ต้องมีข้อมูลฝ่าย/อัตราครบเหมือนกัน */
+  const fallback = buildBoard(th);
+  assert.ok(fallback.cards.every((card) => card.departmentLabel.trim() !== ""), "การ์ดตั้งต้นต้องมีชื่อฝ่าย");
+  assert.ok(fallback.cards.every((card) => card.openings > 0), "การ์ดตั้งต้นต้องมีจำนวนอัตรา");
+  assert.equal(fallback.labels.fieldDepartment, "แผนก/ฝ่าย");
+  assert.equal(fallback.labels.fieldOpenings, "อัตรา");
+});
+
+test("JobBoard: เรนเดอร์แผนก/ฝ่าย + อัตรา (ไม่ซ่อนสองฟิลด์นี้อีก)", () => {
+  const source = readFileSync("features/careers/ui/job-board.tsx", "utf8");
+  assert.ok(source.includes("labels.fieldDepartment"), "การ์ดต้องมีป้ายแผนก/ฝ่าย");
+  assert.ok(source.includes("card.departmentLabel"), "การ์ดต้องแสดงชื่อฝ่ายของประกาศ");
+  assert.ok(source.includes("labels.fieldOpenings"), "การ์ดต้องมีป้ายอัตรา");
+  assert.ok(source.includes("card.openings"), "การ์ดต้องแสดงจำนวนอัตรา");
+  assert.ok(source.includes("labels.fieldPostedAt"), "การ์ดต้องยังแสดงวันที่ประกาศ");
 });
 
 test("ข้อมูลติดต่อ: อีเมล/เบอร์โทรต้องใช้ได้จริง (มี @ และขึ้นต้นด้วย +66 สำหรับ tel:)", () => {

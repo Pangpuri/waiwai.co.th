@@ -5,13 +5,14 @@ import { NewBadge } from "@/features/shell/ui/new-badge";
 import { trackClick } from "@/lib/analytics/tracking";
 
 /**
- * กระดานรับสมัครงาน — **แสดงเฉพาะตำแหน่งที่เปิดรับ** (รอบ 342 · คำสั่งเจ้าของ 2026-11-11)
+ * กระดานรับสมัครงาน — แสดงครบทุกฟิลด์ของประกาศ (รอบ 437 · คำสั่งเจ้าของ 2026-12-25)
  *
- * สิ่งที่ถูกถอดออกตามคำสั่งเจ้าของ:
- * - ตัวกรองตามฝ่าย (และป้ายฝ่ายบนการ์ด)
- * - จำนวนอัตราที่เปิดรับ
+ * ฟิลด์บนการ์ด: วันที่ประกาศ · แผนก/ฝ่าย · เพศ · อัตรา · อายุ · ประสบการณ์ · คุณสมบัติ
+ * ⚠️ รอบ 342 เคยถอด "ฝ่าย" กับ "จำนวนอัตรา" ออกจาการ์ดตามคำสั่งเจ้าของรอบนั้น
+ *    รอบ 437 เจ้าของขอดูครบฟิลด์อีกครั้ง โดยให้ใช้คำว่า "อัตรา" แทน "จำนวน"
+ *    (ตัวกรองตามฝ่าย/การ์ดสรุปยังไม่กลับมา — ไม่ได้ขอ)
  *
- * ยังคงเป็น client component ตามโครงเดิม (ไม่ต้องใช้ state แล้ว) และรับ `Board` ชนิดเดิม
+ * ยังคงเป็น client component ตามโครงเดิม และรับ `Board` ชนิดเดิม
  * เพื่อไม่ให้กระทบหน้าจอ/เทสต์ที่สร้างข้อมูลชุดเดียวกัน
  */
 type JobBoardProps = {
@@ -44,6 +45,13 @@ export function JobBoard({ board }: JobBoardProps) {
               </>
             )}
 
+            {card.departmentLabel.trim() === "" ? null : (
+              <>
+                <dt className="text-fg-muted">{labels.fieldDepartment}</dt>
+                <dd className="text-fg">{card.departmentLabel}</dd>
+              </>
+            )}
+
             {/* ประกาศใหม่ "ไม่บังคับ" กรอกเพศ/อายุ (มติ D26 ข้อ 4) ⇒ ไม่กรอก = ไม่แสดงบรรทัดว่าง */}
             {card.genderLabel.trim() === "" ? null : (
               <>
@@ -51,6 +59,13 @@ export function JobBoard({ board }: JobBoardProps) {
                 <dd className="text-fg">{card.genderLabel}</dd>
               </>
             )}
+
+            {card.openings > 0 ? (
+              <>
+                <dt className="text-fg-muted">{labels.fieldOpenings}</dt>
+                <dd className="text-fg">{card.openings}</dd>
+              </>
+            ) : null}
 
             {card.ageLabel.trim() === "" ? null : (
               <>
