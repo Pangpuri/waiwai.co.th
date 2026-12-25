@@ -171,6 +171,16 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
     to: "/products/instant-noodles",
     reason: "หน้าเว็บเดิม 15154 = หมวดบะหมี่กึ่งสำเร็จรูป (หน้าส่งออก) → หน้าหมวดใหม่",
   },
+  {
+    from: "/pages/:slug(30746-.*)",
+    to: "/executives",
+    reason: "หน้าคณะผู้บริหารเดิม /pages/30746-คณะผู้บริหาร → หน้า executives (กัน 404)",
+  },
+  {
+    from: "/pages/:slug(11874-.*)",
+    to: "/careers",
+    reason: "เดิมคือหน้าร่วมงานไวไว /pages/11874-ร่วมงานไวไว → หน้า careers (กัน 404)",
+  },
   ...legacyProductPageRedirects(),
   {
     from: "/pages/:slug*",
@@ -228,16 +238,6 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
     to: "/",
     reason: "หน้าค้นหาเว็บเดิม (/search?category_id=...) ที่ยังติดในผลค้นหา → หน้าแรก (กัน 404)",
   },
-  {
-    from: "/30746-คณะผู้บริหาร",
-    to: "/executives",
-    reason: "หน้าคณะผู้บริหารเดิม /pages/30746-คณะผู้บริหาร → หน้า executives (กัน 404)",
-  },
-  {
-    from: "/11874-ร่วมงานไวไว",
-    to: "/careers",
-    reason: "เดิมคือหน้าร่วมงานไวไว /pages/11874-ร่วมงานไวไว → หน้า careers (กัน 404)",
-  }
 ];
 
 export type NextRedirectRule = {

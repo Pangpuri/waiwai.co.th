@@ -190,3 +190,35 @@ test("redirects: หน้า detail สินค้าเว็บเดิม�
     assert.equal(rule?.destination, `/th/products/${categoryId}`, `ตัวอย่างสินค้า ${id}`);
   }
 });
+
+test("redirects: หน้าคณะผู้บริหารเดิม 30746 → /executives และหน้าร่วมงานเดิม 11874 → /careers (มาก่อน catch-all)", () => {
+  const rules = legacyRedirectRules();
+  const expected: readonly (readonly [string, string])[] = [
+    ["30746", "/executives"],
+    ["11874", "/careers"],
+  ];
+
+  for (const [sourceId, destination] of expected) {
+    for (const lang of SUPPORTED_LANGS) {
+      const rule = rules.find((item) => item.source === `/${lang}/pages/:slug(${sourceId}-.*)`);
+      assert.ok(rule, `ต้องมีกฎ ${sourceId} ภาษา ${lang}`);
+      assert.equal(rule.destination, `/${lang}${destination}`, `ปลายทางของ ${sourceId} ภาษา ${lang}`);
+      assert.equal(rule.permanent, true);
+
+      /* ต้องมาก่อน catch-all /pages/:slug* ไม่งั้นจะตกไปหน้าแรก */
+      const catchAllIndex = rules.findIndex((item) => item.source === `/${lang}/pages/:slug*`);
+      const ruleIndex = rules.findIndex((item) => item.source === `/${lang}/pages/:slug(${sourceId}-.*)`);
+      assert.ok(catchAllIndex >= 0 && ruleIndex >= 0 && ruleIndex < catchAllIndex, `กฎ ${sourceId} ต้องอยู่ก่อน catch-all`);
+    }
+  }
+
+  /* ต้องไม่มีกฎที่ลืม prefix /pages (keeps old broken rule from coming back) */
+  assert.ok(
+    !rules.some((item) => item.source.includes("/30746-") && !item.source.includes("/pages/")),
+    "ต้นทางของ 30746 ต้องเป็น /pages/...",
+  );
+  assert.ok(
+    !rules.some((item) => item.source.includes("/11874-") && !item.source.includes("/pages/")),
+    "ต้นทางของ 11874 ต้องเป็น /pages/...",
+  );
+});
