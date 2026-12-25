@@ -1,0 +1,93 @@
+   คำสั่งที่ใช้บ่อย:
+   [bash]
+   # อัปเดตเวอร์ชัน
+   cd /opt/waiwai
+   git pull
+   cd deploy
+   docker compose run --rm ops npm run db:migrate
+   ./build.sh
+   docker compose up -d app
+
+   # ดูสถานะ / log
+   cd /opt/waiwai/deploy
+   docker compose ps
+   docker compose logs -f app
+
+   # สำรองข้อมูล
+   cd /opt/waiwai/deploy && ./backup.sh && ./check-restore.sh
+
+   ## 2. ถ้าหมายถึง "ข้างใน docker container"
+
+   - WORKDIR ของทุก stage คือ **/app** (deploy/Dockerfile)
+   - service ใน compose มี 3 ตัว: app (เว็บ), db (Postgres 18), ops (เครื่องมือผู้ดูแล — รันแล้วอยู่ใน /app ให้เลย)
+   - เช่น docker compose exec app sh → จะอยู่ที่ /app (ในนั้นมี server.js, public/, .next/)
+   - docker compose run --rm ops npm run ... ไม่ต้อง cd เอง — container ตั้ง working_dir เป็น /app ไว้แล้ว และ mount ../backups ไปที่ /app/backups กับ ./.env
+   ไปที่ /app/.env
+
+   │ ⚠️ ต้อง cd /opt/waiwai/deploy ก่อนสั่ง docker compose ทุกครั้ง (ไม่งั้นจะหา docker-compose.yml/.env ไม่เจอ) เว้นแต่จะระบุ -f 
+   /opt/waiwai/deploy/docker-compose.yml เอง
+
+   --------------------------------------------------------
+    ✦ ได้ครับ — นี่คือบทความสรุปสั้น ๆ สำหรับโปรเจกต์นี้ ต่อท้ายเส้นคั่น:
+
+   ---
+
+   ## Waiwai.com — เว็บองค์กรที่มาพร้อม “Web App Builder” ครบชุด
+
+   ถ้ามองแค่หน้าตา อาจเห็นว่าเป็นเว็บไซต์องค์กรสองภาษา (ไทย/อังกฤษ) ของแบรนด์อาหารไทยทั่วไป แต่เบื้องหลังคือ
+   ระบบสร้างและจัดการเว็บไซต์คล้าย WordPress ที่พัฒนาขึ้นมาให้ครบทั้งหน้าเว็บ หลังบ้าน ฐานข้อมูล และระบบปฏิบัติการในชุดเดียว
+
+   ### 1. สร้างหน้าเว็บได้เองแบบ Block Builder
+   เนื้อหาหน้าเว็บประกอบจาก บล็อกกว่า 20 ชนิด ทั้ง hero, heading, rich text, image, cards, gallery, CTA, quote,
+   table, map, form, news showcase, product showcase, recipe showcase และ marketplace links
+   สั่งงานผ่านหลังบ้านได้โดยตรง:
+
+   - เพิ่ม/ลบ/ย้าย/ซ้อนบล็อก (มี row ซ้อนได้)
+   - คลิกแก้ข้อความในพรีวิวได้ทันที พร้อม autosave
+   - ดูประวัติการเผยแพร่และกู้คืนรุ่นเก่าได้
+   - ตั้งเวลาเผยแพร่ล่วงหน้าได้
+   - ปรับสีพื้น/ธีมของแต่ละบล็อกได้ตามชุดสีแบรนด์ (Brand / Christmas / Forest & Gold)
+   - จัดการ navbar, footer, ป้ายประกาศ และพรีเซ็ตส่วนกลางได้จากหน้าเดียว
+   - แยกฉบับร่าง/เผยแพร่ และกด “เผยแพร่” แล้วขึ้นเว็บทันที
+
+   เทียบได้กับแนวคิด WordPress + page builder แต่ถูกออกแบบมาให้ใช้กับโครงสร้างและข้อกำหนดของเว็บนี้โดยเฉพาะ
+
+   ### 2. เนื้อหาครบและแก้ได้จากฐานข้อมูล
+   ทุกส่วนของเว็บถูกจัดการจากหลังบ้าน ไม่ใช่แก้โค้ด:
+
+   - สินค้า 95 รายการ แยกในประเทศ/ส่งออก · ส่วนผสม 306 รายการ
+   - เมนูอาหาร 18 รายการ (facade วิดีโอ YouTube โหลดเมื่อกดเท่านั้น)
+   - ข่าวสาร 151+ รายการ เนื้อหาเป็นบล็อก พร้อมตัวกรองปี
+   - ประกาศรับสมัครงาน · หมวดสินค้า · ข้อความหัวหน้าแต่ละหน้า
+   - คลังภาพเก็บไฟล์ในฐานข้อมูล รองรับ dedupe ด้วย SHA-256, ย่อ/แปลง WebP ก่อนอัปโหลด, ถังขยะ 30 วัน
+   - ฟอร์มติดต่อ/ข่าวสาร/สมัครงานเก็บลงฐานข้อมูล อีเมลแจ้งเตือน พร้อมไฟล์แนบ
+   - SEO รายหน้า: title/description/OG/canonical/hreflang, sitemap, JSON-LD, redirect URL เก่า
+
+   ### 3. ระบบหลังบ้านและความปลอดภัยระดับใช้งานจริง
+   - RBAC 4 บทบาท (editor / publisher / admin / HR) และ audit log
+   - เพิกถอนเซสชันรายคน/ทั้งบัญชีได้ · rate limit · โหมดปิดปรับปรุงพร้อมบัตรผ่านชั่วคราว
+   - แยก DB role แบบ least privilege (อ่าน / ฟอร์ม / เจ้าของ)
+   - ฟอร์มสาธารณะมีกับดักบอต (honeypot + HMAC time-trap + content heuristic + per-form cap)
+   - PDPA: ระยะเก็บข้อมูลตามประเภท, ตัวลบอัตโนมัติ, เครื่องมือลบข้อมูลรายบุคคล, หน้า Privacy/Cookie Policy ฉบับใช้งานจริง
+   - Analytics ภายในแบบไม่เก็บ IP/ข้อมูลส่วนบุคคล + export CSV
+
+   ### 4. Performance — Static-first + ISR
+   เว็บถูกออกแบบให้เน้นความเร็วเป็นหลัก: หน้าเว็บถูก prerender เป็น static/ISR (ต่ออายุทุก 5 นาที) และมี on-demand
+   revalidation เมื่อกดเผยแพร่ ใช้ภาพ responsive ผ่าน next/image, ฟอนต์โหลดผ่าน next/font, ลด JavaScript ฝั่ง
+   client, lazy-load YouTube และแยกส่วนเนื้อหาให้เบาที่สุดเท่าที่ทำได้
+
+   จากการทดสอบใช้งานและวัดแบบไม่เป็นทางการ รู้สึกได้ว่าโหลดได้คล่องกว่าเว็บของแบรนด์บะหมี่กึ่งสำเร็จรูปบางราย (เช่น มาม่าและยำยำ)
+   และอยู่ในระดับใกล้เคียงกับแบรนด์ระดับโลกอย่างนิชชิน — อย่างไรก็ตาม ตัวเลขจริงยังขึ้นกับหน้า/อุปกรณ์/เครือข่ายและแคช ณ ขณะนั้น
+
+   ### 5. ระบบปฏิบัติการพร้อมใช้งานจริง
+   - Deploy บนเซิร์ฟเวอร์ตัวเองด้วย Docker (Next.js + PostgreSQL)
+   - 62 migrations · 1,657 automated tests · static gates ครบทั้ง typecheck/lint/security/i18n/content/a11y
+   - ระบบ backup/restore และสคริปต์ตรวจสอบว่ากู้คืนได้จริง
+   - /healthz ตรวจสถานะระบบ · cron สำหรับ backup, purge, ตั้งเวลาเผยแพร่
+
+   ### สรุป
+   Waiwai.com ไม่ใช่แค่ “เว็บไซต์องค์กร” แต่เป็น web application builder สำหรับแบรนด์ ที่รวมความยืดหยุ่นแบบ WordPress
+   เข้ากับความเร็วแบบ static-first และระบบหลังบ้านที่รัดกุมสำหรับงานจริง — แก้เนื้อหาเองได้ทุกหน้า
+   จัดการภาพ/สินค้า/ข่าว/ฟอร์มได้ครบ และมีโครงสร้างพร้อมขยายต่อในอนาคต
+
+   ---

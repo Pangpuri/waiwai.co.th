@@ -82,6 +82,10 @@ next-env.d.ts
 /BACKEND_DECISIONS.md
 # แผนงานเป็นเฟส/เซสชั่น (เอกสารภายใน — คู่กับ PRODUCT_ROADMAP.md)
 /WORK_PLAN.md
+# แผนพัฒนาการตลาดด้าน SEO (เอกสารภายใน — ใช้คุยกับฝ่ายการตลาด/เจ้าของข้อมูล)
+/SEO_MARKETING_PLAN.md
+# บันทึกข้อเสนอฉบับผู้บริหารสำหรับ SEO ระยะที่ 1 (เอกสารภายใน)
+/SEO_EXEC_BRIEF.md
 # ร่างบรีฟ/โน้ตสถาปัตยกรรมจากโมเดลอื่น (สแตกผิด: Drizzle/Zod/WordPress) — อ้างอิงในเครื่องเท่านั้น
 /PRODUCTROADMAP.md_Corporate_CMS_Backend_.md
 /roadmapWP.txt
