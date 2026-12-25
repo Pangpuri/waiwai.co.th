@@ -207,6 +207,20 @@ test("docker-compose: เปิด 8080 สู่ host และไม่เป�
   );
 });
 
+test("docker-compose: build app ต้องส่ง BUILD_DATABASE_URL เป็น BuildKit secret (กัน `up --build` bake ข้อมูลสำรอง)", () => {
+  const compose = projectFile("deploy/docker-compose.yml");
+
+  /* app.build.secrets ต้องมี database_url */
+  assert.match(compose, /target: runner\s+#[\s\S]*?secrets:\s*\n\s*- database_url/, "app.build ต้องมี secret database_url");
+  /* secret ต้องมาจาก environment BUILD_DATABASE_URL (ใน deploy/.env) ไม่ใช่ค่าฝังในไฟล์ */
+  assert.match(
+    compose,
+    /^secrets:\s*\n\s*database_url:\s*\n\s*environment: BUILD_DATABASE_URL/m,
+    "secret database_url ต้องมาจาก environment BUILD_DATABASE_URL",
+  );
+  assert.ok(!compose.includes("CHANGE_ME"), "ห้ามฝังรหัสผ่าน/ค่าจริงใน docker-compose.yml");
+});
+
 test("package.json: ต้องมี sharp สำหรับ image optimization บน self-host", () => {
   const pkg = JSON.parse(projectFile("package.json")) as {
     dependencies?: Record<string, string>;

@@ -46,6 +46,10 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
       target: runner
+      # ส่ง BUILD_DATABASE_URL เป็น BuildKit secret ให้ขั้น prerender (เหมือน ./build.sh)
+      # ⇒ `docker compose up -d --build` / `docker compose build app` จะไม่ bake ข้อมูลสำรองลงหน้าเว็บ
+      secrets:
+        - database_url
     restart: unless-stopped
     env_file:
       - .env
@@ -89,3 +93,8 @@ services:
 volumes:
   db-data:
   app-cache:
+
+# ค่ามาจาก deploy/.env (BUILD_DATABASE_URL = 127.0.0.1:DB_HOST_PORT) — ไม่ฝังใน image
+secrets:
+  database_url:
+    environment: BUILD_DATABASE_URL

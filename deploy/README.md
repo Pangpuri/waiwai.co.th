@@ -173,9 +173,15 @@ docker compose up -d app
 
 ```bash
 docker compose build app
+docker compose up -d app
 ```
 
-การ build โดยไม่มี DB ยังใช้งานได้ แต่หน้า ISR จะเริ่มด้วยข้อมูลสำรองและรีเฟรชเองภายใน ~5 นาที
+`docker-compose.yml` ส่ง `BUILD_DATABASE_URL` จาก `.env` เป็น BuildKit secret ให้ขั้น prerender อยู่แล้ว
+⇒ `docker compose build app` / `docker compose up -d --build app` ใช้ข้อมูลจริงจาก DB ได้เหมือน `./build.sh`
+(ยังแนะนำ `./build.sh` เพราะ build image `ops` ด้วยและรอ DB healthy ก่อน)
+
+⚠️ ถ้า `BUILD_DATABASE_URL` ไม่ถูกตั้งหรือชี้ไป DB ไม่ได้ การ build จะยังผ่านแต่หน้าเว็บจะเริ่มด้วยข้อมูลสำรอง
+(ค่าเริ่มต้นในโค้ด) — ต้องแก้ `.env` แล้ว build ใหม่ด้วย `./build.sh`
 
 > บนเครื่อง dev ผมทดสอบ build ด้วยข้อมูล staging จริงแล้ว: ได้ **469 หน้า static**
 > · `/th/careers` มีประกาศงานที่มีเฉพาะ Neon (“ช่างแอร์ โรงงาน 1”)
