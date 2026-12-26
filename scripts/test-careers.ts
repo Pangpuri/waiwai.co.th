@@ -11,7 +11,7 @@ import {
   jobsInDepartment,
   totalOpenings,
 } from "@/features/careers/jobs";
-import { isJobPostedThisMonth, jobPositionLabel } from "@/lib/careers/model";
+import { isJobPostedThisMonth, jobDepartment, jobPositionLabel, jobTitle } from "@/lib/careers/model";
 import { en } from "@/lib/i18n/messages/en";
 import { th } from "@/lib/i18n/messages/th";
 
@@ -276,4 +276,44 @@ test("jobPositionLabel: ตัวเลือกสมัครงานแส�
   assert.equal(jobPositionLabel("เจ้าหน้าที่ทั่วไป", "   "), "เจ้าหน้าที่ทั่วไป");
   assert.equal(jobPositionLabel("", "ฝ่ายผลิต"), "ฝ่ายผลิต");
   assert.equal(jobPositionLabel("", ""), "");
+});
+
+test("ปุ่ม 'สมัครตำแหน่งนี้' ต้องเลือก option ให้ตรงกับค่า 'ตำแหน่ง (ฝ่าย)' ของฟอร์ม", () => {
+  /* บั๊กรอบ 440: ปุ่มตั้งค่า card.title อย่างเดียว แต่ option ใช้ "ตำแหน่ง (ฝ่าย)" ⇒ เลือกไม่ติด */
+  const source = readFileSync("features/careers/ui/job-board.tsx", "utf8");
+  assert.ok(
+    source.includes("jobPositionLabel(card.title, card.departmentLabel)"),
+    "ปุ่มสมัครตำแหน่งนี้ต้องประกอบค่าแบบเดียวกับตัวเลือกในฟอร์ม",
+  );
+  assert.ok(!source.includes("position.value = card.title"), "ห้ามตั้งค่าเป็นชื่อตำแหน่งเดี่ยว (ไม่ตรงกับ option)");
+
+  const base = {
+    titleTh: "เจ้าหน้าที่ทั่วไป",
+    titleEn: "General officer",
+    departmentTh: "",
+    departmentEn: "",
+    openings: 1,
+    gender: "",
+    ageTh: "",
+    ageEn: "",
+    qualificationsTh: "",
+    qualificationsEn: "",
+    experienceTh: "",
+    experienceEn: "",
+    postedAt: null,
+    updatedAt: null,
+    sortOrder: 1,
+  } as const;
+  const postings = [
+    { ...base, id: "job-a", departmentTh: "บัญชีลูกหนี้", departmentEn: "AR" },
+    { ...base, id: "job-b", departmentTh: "บัญชีทั่วไป", departmentEn: "GL" },
+  ] as const;
+  const board = buildPostingBoard(postings, th, "th");
+
+  /* ค่าที่ปุ่มจะเซ็ต (จาก card) ต้องเท่ากับค่าที่หน้า /careers ส่งเข้า option (จาก posting) */
+  assert.deepEqual(
+    board.cards.map((card) => jobPositionLabel(card.title, card.departmentLabel)).sort(),
+    postings.map((posting) => jobPositionLabel(jobTitle(posting, "th"), jobDepartment(posting, "th"))).sort(),
+  );
+  assert.equal(new Set(board.cards.map((card) => jobPositionLabel(card.title, card.departmentLabel))).size, 2, "ชื่อซ้ำคนละฝ่ายต้องได้ค่าต่างกัน");
 });

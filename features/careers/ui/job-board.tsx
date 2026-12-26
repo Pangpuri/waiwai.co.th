@@ -3,6 +3,7 @@
 import type { Board } from "../board";
 import { NewBadge } from "@/features/shell/ui/new-badge";
 import { trackClick } from "@/lib/analytics/tracking";
+import { jobPositionLabel } from "@/lib/careers/model";
 
 /**
  * กระดานรับสมัครงาน — แสดงครบทุกฟิลด์ของประกาศ (รอบ 437 · คำสั่งเจ้าของ 2026-12-25)
@@ -87,8 +88,19 @@ export function JobBoard({ board }: JobBoardProps) {
           <a
             href="#careers-application"
             onClick={() => {
+              /*
+                ⚠️ รอบ 440: ตัวเลือกในฟอร์มใช้ค่า "ตำแหน่ง (ฝ่าย)" (รอบ 439) — ปุ่มนี้เคยตั้งค่าเป็น
+                `card.title` อย่างเดียว ⇒ ไม่ตรงกับ `<option value>` จึงเลือกไม่ติด
+                ต้องประกอบค่าด้วยตัวช่วยเดียวกันเพื่อให้ตรงกันเสมอ
+              */
+              const applyValue = jobPositionLabel(card.title, card.departmentLabel);
               const position = document.getElementById("apply-position");
-              if (position instanceof HTMLSelectElement) position.value = card.title;
+              if (position instanceof HTMLSelectElement) {
+                const matched = Array.from(position.options).find(
+                  (option) => option.value === applyValue || option.textContent?.trim() === applyValue,
+                );
+                if (matched !== undefined) position.value = matched.value;
+              }
               trackClick({ type: "career_apply", targetId: card.id, source: "careers" });
             }}
             className="bg-brand-red text-on-brand focus-visible:ring-ring mt-5 w-fit rounded-xl px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
