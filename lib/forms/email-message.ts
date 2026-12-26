@@ -61,7 +61,8 @@ export function normalizeSmtpFrom(value: string, authenticatedUser: string): str
 }
 
 function headerText(value: string): string {
-  return value.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+  /* เผื่อความยาวให้ "ตำแหน่ง (ฝ่าย)" ของใบสมัครงานไม่ถูกตัดก่อนถึงชื่อฝ่าย */
+  return value.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 400);
 }
 
 export function escapeHtml(value: string): string {

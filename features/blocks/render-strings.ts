@@ -120,6 +120,7 @@ function careersStringsOf(careers: CareersMessages): FormBlockStrings["careers"]
       positionLabel: careers.applyPositionLabel,
       positionPlaceholder: careers.applyPositionPlaceholder,
       jobTitle: (id) => careers.jobs[id].title,
+      jobDepartment: (id) => careers.departments[id],
       nameLabel: careers.applyNameLabel,
       phoneLabel: careers.applyPhoneLabel2,
       emailLabel: careers.applyEmailLabel2,

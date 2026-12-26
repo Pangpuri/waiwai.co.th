@@ -46,6 +46,8 @@ export type TrashStrings = {
   readonly trashKindJob: string;
   readonly trashDaysLeft: string;
   readonly trashDueNow: string;
+  /** ชนิดที่เก็บตลอด (รอบ 439 — ประกาศรับสมัครงาน) */
+  readonly trashKeptForever: string;
   readonly trashRestore: string;
   readonly trashRestoreDone: string;
   readonly trashDeleteForever: string;
@@ -70,6 +72,8 @@ export type TrashRow = {
   readonly deletedAt: string;
   readonly deletedBy: string | null;
   readonly daysLeft: number | null;
+  /** เก็บตลอด ไม่มีวันหมดอายุ (ประกาศรับสมัครงาน — รอบ 439) */
+  readonly keepForever: boolean;
 };
 
 /**
@@ -246,11 +250,13 @@ export function TrashTable({
               strings={strings}
               kindLabel={kindLabelOf(strings, row.kind)}
               expiryLabel={
-                row.daysLeft === null
-                  ? strings.trashDueNow
-                  : row.daysLeft <= 0
+                row.keepForever
+                  ? strings.trashKeptForever
+                  : row.daysLeft === null
                     ? strings.trashDueNow
-                    : fillTemplate(strings.trashDaysLeft, { days: row.daysLeft })
+                    : row.daysLeft <= 0
+                      ? strings.trashDueNow
+                      : fillTemplate(strings.trashDaysLeft, { days: row.daysLeft })
               }
             />
           ))}

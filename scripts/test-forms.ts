@@ -117,6 +117,19 @@ test("validateSubmission: ฟอร์มสมัครงานต้องก
   }
 });
 
+test("validateSubmission: topic ของใบสมัครงานยาวระดับ 'ตำแหน่ง (ฝ่าย)' ถูกเก็บครบไม่ตัด", () => {
+  const topic = `${"ก".repeat(200)} (${"ข".repeat(120)})`;
+  assert.equal(topic.length, 323);
+  const result = validateSubmission("careers", {
+    email: "a@b.test",
+    name: "สมหญิง",
+    topic,
+    consent: "1",
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.value.topic, topic);
+});
+
 test("validateSubmission: ฟอร์มที่ไม่รู้จัก = ไม่รับ", () => {
   const result = validateSubmission("unknown-form", contactFields);
   assert.equal(result.ok, false);

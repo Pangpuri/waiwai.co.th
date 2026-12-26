@@ -83,11 +83,12 @@ export const LOG_RETENTION_CLASSES: readonly RetentionClass[] = ["loginAttempt",
 export const TRASH_RETENTION_DAYS = 30;
 
 /**
- * ระยะเก็บของ **ประกาศรับสมัครงานในถังขยะ** = 120 วัน (มติเจ้าของ 2026-12-24)
+ * ระยะเก็บของ **ประกาศรับสมัครงานในถังขยะ** = เก็บตลอดไป (มติเจ้าของ 2026-12-26)
+ * - `null` = ไม่มีวันหมดอายุ ⇒ **ไม่ถูกลบอัตโนมัติ** (ยังกดลบถาวรเองได้)
  * - เฉพาะ `job_posting` (โพสต์หางาน) — ชนิดอื่นยังใช้ `TRASH_RETENTION_DAYS` (30 วัน)
- * - ประกาศงานเปลี่ยนบ่อยและฝ่าย HR อยากเก็บสำรองนานขึ้นก่อนลบถาวร
+ * - เหตุผล: ฝ่าย HR เก็บตำแหน่งที่เปิดซ้ำบ่อยไว้ใช้ซ้ำในเดือนถัด ๆ ไป
  */
-export const JOB_TRASH_RETENTION_DAYS = 120;
+export const JOB_TRASH_RETENTION_DAYS: number | null = null;
 
 /**
  * จำนวนรุ่นล่าสุดของ **แต่ละหน้า** ที่เก็บไว้เสมอ แม้เก่ากว่าระยะเก็บ
@@ -129,7 +130,7 @@ export function cutoffIsoFor(cls: RetentionClass, now: Date): string {
   return cutoffFor(cls, now).toISOString();
 }
 
-/** เวลาตัดของถังขยะ — รายการที่ถูกลบก่อนเวลานี้ = ถูกลบถาวร (X2.4) · ระบุจำนวนวันแยกได้ (เช่น ประกาศงาน 120 วัน) */
+/** เวลาตัดของถังขยะ — รายการที่ถูกลบก่อนเวลานี้ = ถูกลบถาวร (X2.4) · ชนิดที่เก็บตลอด (`null`) ไม่เรียกฟังก์ชันนี้ */
 export function trashCutoffFor(now: Date, days: number = TRASH_RETENTION_DAYS): Date {
   if (!Number.isInteger(days) || days < 1) {
     throw new Error(`trash retention days must be a positive integer (got ${String(days)})`);

@@ -1,5 +1,6 @@
-import { JOBS, type JobId } from "@/features/careers/jobs";
+import { JOBS, type DepartmentId, type JobId } from "@/features/careers/jobs";
 import { CONTACT_TOPICS, type ContactTopicId } from "@/features/contact/content";
+import { jobPositionLabel } from "@/lib/careers/model";
 
 /**
  * ช่องกรอกของฟอร์ม "ติดต่อ" และ "สมัครงาน" — **คอมโพเนนต์กลาง (รอบที่ 86)**
@@ -174,13 +175,23 @@ export function ContactFormFields({ strings }: { readonly strings: ContactFieldS
 
 /* ── ฟอร์มสมัครงาน ───────────────────────────────────────────────────────── */
 
-export type CareerFieldPosition = { readonly id: string; readonly title: string };
+export type CareerFieldPosition = {
+  readonly id: string;
+  readonly title: string;
+  /**
+   * ชื่อฝ่ายของตำแหน่งนั้น (รอบ 439) — แสดงต่อท้ายเป็น "ตำแหน่ง (ฝ่าย)"
+   * เพื่อแยกรายการที่ชื่อตำแหน่งซ้ำกันแต่คนละฝ่าย · ไม่ส่ง/ว่าง = แสดงชื่อตำแหน่งอย่างเดียว
+   */
+  readonly department?: string;
+};
 
 export type CareerFieldStrings = {
   readonly positionLabel: string;
   readonly positionPlaceholder: string;
   /** ชื่อตำแหน่งตาม id ของงาน (ดึงจากพจนานุกรมของหน้าสมัครงาน) */
   readonly jobTitle: (id: JobId) => string;
+  /** ชื่อฝ่ายตาม id ของฝ่าย (ใช้กับรายการตั้งต้น JOBS เมื่อผู้เรียกไม่ส่ง positions) */
+  readonly jobDepartment: (id: DepartmentId) => string;
   /**
    * รายการตำแหน่งที่จะให้เลือก (รอบที่ 265) — **ไม่ส่ง = ใช้ `JOBS` ในโค้ดเหมือนเดิม**
    * หน้า /careers ส่งรายการจากฐานข้อมูล (ประกาศที่เผยแพร่จริง) ⇒ สมัครได้เฉพาะตำแหน่งที่ประกาศอยู่
@@ -197,7 +208,11 @@ export type CareerFieldStrings = {
 
 export function CareerFormFields({ strings }: { readonly strings: CareerFieldStrings }) {
   const positions: readonly CareerFieldPosition[] =
-    strings.positions ?? JOBS.map((job) => ({ id: job.id, title: strings.jobTitle(job.id) }));
+    strings.positions ?? JOBS.map((job) => ({
+      id: job.id,
+      title: strings.jobTitle(job.id),
+      department: strings.jobDepartment(job.department),
+    }));
 
   return (
     <div className="grid gap-5 sm:grid-cols-2">
@@ -215,11 +230,19 @@ export function CareerFormFields({ strings }: { readonly strings: CareerFieldStr
             เดิมเก็บ `j<เวลา>`/คีย์พจนานุกรม ⇒ กล่องข้อความ/CSV อ่านไม่รู้เรื่อง
             (ฝั่งเซิร์ฟเวอร์ตรวจแค่ "ต้องมีค่า + ความยาว" ⇒ เปลี่ยนได้โดยไม่กระทบข้อมูลเดิม)
           */}
-          {positions.map((position) => (
-            <option key={position.id} value={position.title}>
-              {position.title}
-            </option>
-          ))}
+          {positions.map((position) => {
+            /*
+              รอบ 439 (คำขอฝ่าย HR): ตัวเลือกต้องบอกทั้งตำแหน่งและฝ่าย
+              ค่าที่ส่ง (`topic`) จึงเป็น "ตำแหน่ง (ฝ่าย)" — อ่านรู้เรื่องทั้งในกล่องข้อความหลังบ้าน
+              และหัวอีเมลแจ้ง HR (`[สมัครงาน] ตำแหน่ง (ฝ่าย)`) · ไม่ใช่รหัสภายใน
+            */
+            const label = jobPositionLabel(position.title, position.department ?? "");
+            return (
+              <option key={position.id} value={label}>
+                {label}
+              </option>
+            );
+          })}
         </select>
       </div>
 

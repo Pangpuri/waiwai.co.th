@@ -49,12 +49,14 @@ export function isTrashKind(value: string): value is TrashKind {
 /**
  * อีกกี่วันจะถูกลบถาวร (ปัดขึ้น — "เหลือ 1 วัน" หมายถึงยังกู้คืนได้ในวันนี้)
  * คืน `null` ถ้าอ่านวันที่ไม่ได้ (ไม่เดา) · คืน 0 ถ้าหมดอายุแล้ว
+ * `days = null` = ชนิดที่เก็บตลอด ⇒ คืน `null` (ไม่มีวันหมดอายุ)
  */
 export function daysLeftInTrash(
   deletedAtIso: string | null,
   now: Date,
-  days: number = TRASH_RETENTION_DAYS,
+  days: number | null = TRASH_RETENTION_DAYS,
 ): number | null {
+  if (days === null) return null;
   if (deletedAtIso === null || deletedAtIso.trim() === "") return null;
 
   const deletedAt = new Date(deletedAtIso);
@@ -70,12 +72,14 @@ export function daysLeftInTrash(
  * หมดอายุหรือยัง — ใช้ **"เก่ากว่าจุดตัดเท่านั้น"** เหมือน `isExpired` ของชั้นข้อมูลอื่น
  * (ของที่เพิ่งลบ = ยังอยู่ครบ แม้เวลาจะพอดีจุดตัด)
  * ⚠️ ค่าที่อ่านไม่ได้ = `false` (ไม่ลบ) — ปลอดภัยกว่าสำหรับถังขยะ เพราะกู้คืนได้เสมอ
+ * `days = null` = ชนิดที่เก็บตลอด ⇒ ไม่หมดอายุเสมอ
  */
 export function isTrashExpired(
   deletedAtIso: string | null,
   now: Date,
-  days: number = TRASH_RETENTION_DAYS,
+  days: number | null = TRASH_RETENTION_DAYS,
 ): boolean {
+  if (days === null) return false;
   if (deletedAtIso === null || deletedAtIso.trim() === "") return false;
 
   const deletedAt = new Date(deletedAtIso);
@@ -106,7 +110,7 @@ export function trashRetentionDays(): number {
  * - `CONTENT_TRASH_KINDS` = สินค้า/เมนู/ข่าว ที่มี **แท็บถังขยะของตัวเอง** ในหน้าจอของแต่ละชนิด
  *   (กู้คืน/ลบถาวรอยู่ที่นั่น) — ที่นี่มีไว้เพื่อให้ **ตัวลบอัตโนมัติ** รู้จักและลบถาวรเมื่อพ้นกำหนด
  *   เดิมของ 3 ชนิดนี้ค้างในถังตลอดไป (ไม่มีตัวลบ) ⇒ ปิดหนี้รอบที่ 170
- * ⚠️ ระยะเก็บ: ชนิดทั่วไป `TRASH_RETENTION_DAYS` (30) · ประกาศรับสมัครงาน (`job`) = `JOB_TRASH_RETENTION_DAYS` (120)
+ * ⚠️ ระยะเก็บ: ชนิดทั่วไป `TRASH_RETENTION_DAYS` (30) · ประกาศรับสมัครงาน (`job`) = เก็บตลอด (`null`)
  *    และไม่ขึ้นหน้า /privacy (ไม่ใช่ข้อมูลส่วนบุคคล)
  */
 
@@ -204,11 +208,11 @@ export const TRASH_VIEW_KINDS: readonly TrashViewKind[] = [...TRASH_KINDS, ...CO
 
 /**
  * ระยะเก็บของของในถังตามชนิด — แหล่งความจริงเดียว
- * - ประกาศรับสมัครงาน (`job`) = 120 วัน (มติเจ้าของ 2026-12-24)
+ * - ประกาศรับสมัครงาน (`job`) = **เก็บตลอด (`null`)** (มติเจ้าของ 2026-12-26)
  * - ชนิดอื่นทั้งหมด = `TRASH_RETENTION_DAYS` (30 วัน)
  * ⚠️ ใช้ทั้งหน้าจอ (`daysLeftInTrash`) และตัวลบ (`purgeExpiredContentTrash`) ⇒ ตัวเลขบนจอตรงกับของจริงเสมอ
  */
-export function trashRetentionDaysFor(kind: TrashViewKind): number {
+export function trashRetentionDaysFor(kind: TrashViewKind): number | null {
   return kind === "job" ? JOB_TRASH_RETENTION_DAYS : TRASH_RETENTION_DAYS;
 }
 

@@ -7,7 +7,7 @@ import { buildBoard, buildPostingBoard } from "@/features/careers/board";
 import { CAREERS_CONTACT } from "@/features/careers/contact";
 import { JOBS } from "@/features/careers/jobs";
 import { isDatabaseConfigured } from "@/db/pool";
-import { jobTitle } from "@/lib/careers/model";
+import { jobDepartment, jobTitle } from "@/lib/careers/model";
 import { listJobPostings } from "@/lib/careers/repository";
 import { loadCareersPageCopy } from "@/lib/careers/page-copy";
 import { ApplicationForm } from "@/features/careers/ui/application-form";
@@ -158,8 +158,16 @@ export default async function CareersPage({ params }: PageProps<"/[lang]/careers
             lang={lang}
             positions={
               databaseReady
-                ? postings.map((posting) => ({ id: posting.id, title: jobTitle(posting, lang) }))
-                : JOBS.map((job) => ({ id: job.id, title: m.jobs[job.id].title }))
+                ? postings.map((posting) => ({
+                    id: posting.id,
+                    title: jobTitle(posting, lang),
+                    department: jobDepartment(posting, lang),
+                  }))
+                : JOBS.map((job) => ({
+                    id: job.id,
+                    title: m.jobs[job.id].title,
+                    department: m.departments[job.department],
+                  }))
             }
           />
 

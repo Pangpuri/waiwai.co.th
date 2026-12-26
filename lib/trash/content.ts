@@ -19,7 +19,7 @@ import {
  * ที่มา: สินค้า/เมนูอาหาร/ข่าว ถูกย้ายเข้าถังขยะได้ตั้งแต่รอบที่ 123/135/139 แต่ **ไม่มีตัวลบอัตโนมัติ**
  * ⇒ ของที่ผู้ดูแลลบแล้วค้างในตารางตลอดไป (กู้คืนได้ก็จริง แต่ไม่มีใครเก็บกวาด)
  * รอบนี้ทำให้ใช้กติกาเดียวกับถังขยะภาพ/พรีเซ็ต: `deleted_at` เก่ากว่าจุดตัดตามชนิด = ลบถาวร
- * (ชนิดทั่วไป 30 วัน · ประกาศรับสมัครงาน `job` 120 วัน — ดู `trashRetentionDaysFor()` ใน `lib/trash/plan.ts`)
+ * (ชนิดทั่วไป 30 วัน · ประกาศรับสมัครงาน `job` เก็บตลอด ไม่ถูกนับ/ลบ — ดู `trashRetentionDaysFor()`)
  *
  * กติกาที่ตั้งใจ (เหมือน `lib/trash/repository.ts`)
  * - **ประตูอยู่ที่ SQL**: ทุกคำสั่งมี `deleted_at is not null` ⇒ ของที่ยังใช้งานอยู่ถูกลบไม่ได้เด็ดขาด
@@ -92,8 +92,12 @@ export async function purgeExpiredContentTrash(
   const pool = getPool();
 
   for (const kind of CONTENT_TRASH_KINDS) {
+    const retentionDays = trashRetentionDaysFor(kind);
+    /* ชนิดที่เก็บตลอด (`null` — ประกาศรับสมัครงาน) ⇒ ข้าม ไม่ถูกนับ/ลบอัตโนมัติ */
+    if (retentionDays === null) continue;
+
     const table = CONTENT_TABLES[kind];
-    const cutoffIso = trashCutoffIsoFor(now, trashRetentionDaysFor(kind));
+    const cutoffIso = trashCutoffIsoFor(now, retentionDays);
     if (dryRun) {
       const { rows } = await pool.query<{ n: number }>(
         `select count(*)::int as n from ${table} where deleted_at is not null and deleted_at < $1`,

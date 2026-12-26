@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { codeOf } from "./source-scan.ts";
 import { CONTENT_TRASH_KINDS, CONTENT_TRASH_SCREENS } from "@/lib/trash/plan.ts";
-import { JOB_TRASH_RETENTION_DAYS, TRASH_RETENTION_DAYS } from "@/lib/retention/plan.ts";
+import { JOB_TRASH_RETENTION_DAYS } from "@/lib/retention/plan.ts";
 import {
   JOB_GENDERS,
   formatJobPostedAt,
@@ -244,6 +244,10 @@ test("ประกาศงาน: ประตูถังขยะอยู่
     "ลบถาวรต้องบังคับ 'อยู่ในถัง' ที่ SQL",
   );
   assert.ok(repo.includes("deleted_by"), "ต้องบันทึกคนลบไว้ตรวจย้อนหลัง");
+  assert.ok(
+    repo.includes("posted_at = case when status = 'published' then now() else null end"),
+    "กู้คืนประกาศ = เริ่มรอบประกาศใหม่ (วันที่เผยแพร่ = เวลาที่กู้คืน · รอบ 439)",
+  );
 });
 
 test("ประกาศงาน: HR จัดการถังขยะของประกาศได้ แต่แก้หน้า/ลำดับไม่ได้ และประกาศใหม่เป็นฉบับร่าง", () => {
@@ -363,16 +367,15 @@ test("ประกาศงาน: พจนานุกรมพื้นที
 
 /* ── 4) ถังขยะกลาง + ตัวลบอัตโนมัติ ──────────────────────────────────────── */
 
-test("ประกาศงาน: อยู่ในทะเบียนถังขยะเนื้อหา (ของในถังถูกลบอัตโนมัติเมื่อครบ 120 วัน) + ชี้แท็บที่มีจริง", () => {
+test("ประกาศงาน: อยู่ในทะเบียนถังขยะเนื้อหา (เก็บตลอด ไม่ลบอัตโนมัติ) + ชี้แท็บที่มีจริง", () => {
   assert.ok([...CONTENT_TRASH_KINDS].includes("job"), "ประกาศงานต้องอยู่ใน CONTENT_TRASH_KINDS");
   assert.equal(CONTENT_TRASH_SCREENS.job, "/admin/careers?tab=trash", "ต้องลิงก์ไปแท็บถังขยะของจอประกาศงาน");
-  assert.equal(JOB_TRASH_RETENTION_DAYS, 120, "มติเจ้าของ 2026-12-24: ประกาศงานในถังเก็บ 120 วัน");
-  assert.ok(JOB_TRASH_RETENTION_DAYS > TRASH_RETENTION_DAYS, "ต้องนานกว่าชนิดอื่น (30 วัน)");
+  assert.equal(JOB_TRASH_RETENTION_DAYS, null, "มติเจ้าของ 2026-12-26: ประกาศงานในถังเก็บตลอด");
 
   const page = codeOf("app/admin/careers/page.tsx");
   assert.ok(page.includes('["all", "draft", "published", "trash"]'), "หน้าจอต้องมีแท็บ trash จริง");
-  assert.ok(page.includes("JOB_TRASH_RETENTION_DAYS"), "หน้าประกาศงานต้องบอกระยะเก็บจากค่ากลาง (120 วัน)");
-  assert.ok(page.includes("fillTemplate(m.trashHint"), "ข้อความระยะเก็บต้องเติมจำนวนวันจากค่ากลาง");
+  assert.ok(page.includes("{m.trashHint}"), "หน้าประกาศงานต้องแสดงข้อความเก็บตลอดโดยไม่ต้องเติมจำนวนวัน");
+  assert.ok(!page.includes("JOB_TRASH_RETENTION_DAYS"), "ไม่ต้องอ้างระยะวันของประกาศงานอีก (เก็บตลอด)");
   const repo = codeOf("lib/careers/repository.ts");
   assert.ok(repo.includes("and deleted_at is not null"), "ตัวลบถาวรต้องมีประตู SQL");
 
@@ -380,7 +383,7 @@ test("ประกาศงาน: อยู่ในทะเบียนถั
     const dictionary = codeOf(`lib/i18n/messages/areas/${locale}/adminCareers.ts`);
     assert.ok(!dictionary.includes("30 วัน"), `${locale}: ห้าม hardcode 30 วันในข้อความถังขยะประกาศงาน`);
     assert.ok(!dictionary.includes("30 days"), `${locale}: ห้าม hardcode 30 days ในข้อความถังขยะประกาศงาน`);
-    assert.ok(dictionary.includes("{days}"), `${locale}: ต้องใช้ {days} ให้หน้าจอเติมจากค่ากลาง`);
+    assert.ok(!dictionary.includes("{days}"), `${locale}: ประกาศงานเก็บตลอด จึงไม่ใช้ {days}`);
   }
 });
 
@@ -418,6 +421,7 @@ test("ประกาศงาน: ช่องเลือกตำแหน่
   const page = codeOf("app/[lang]/careers/page.tsx");
   assert.ok(page.includes("positions={"), "หน้า /careers ต้องส่งรายการตำแหน่งที่แสดงจริงเข้าใบสมัคร");
   assert.ok(page.includes("jobTitle(posting, lang)"), "ชื่อตำแหน่งในตัวเลือกต้องมาจากประกาศในฐานข้อมูล");
+  assert.ok(page.includes("jobDepartment(posting, lang)"), "ชื่อฝ่ายในตัวเลือกต้องมาจากประกาศในฐานข้อมูล (รอบ 439)");
 });
 
 test("ประกาศงาน: ของเดิมของหน้า /careers ยังอยู่ครบ (เทมเพลต/ตัวกรอง/ข้อมูลตั้งต้นในโค้ด)", () => {
@@ -438,13 +442,18 @@ test("ประกาศงาน: ของเดิมของหน้า /c
 
 /* ── รอบที่ 276 (ปิดหนี้ D-265-2): ใบสมัครเก็บ "ชื่อตำแหน่ง" ที่อ่านรู้เรื่อง ───────────── */
 
-test("careers: ใบสมัครส่ง 'ชื่อตำแหน่ง' เป็นค่า topic + แปลงค่าเก่า (รหัส) ได้", () => {
+test("careers: ใบสมัครส่ง 'ชื่อตำแหน่ง (ฝ่าย)' เป็นค่า topic + แปลงค่าเก่า (รหัส) ได้", () => {
   const fields = readFileSync("features/forms/ui/form-fields.tsx", "utf8");
   assert.ok(
-    fields.includes("value={position.title}"),
-    "ตัวเลือกตำแหน่งต้องส่งชื่อตำแหน่ง (ไม่ใช่รหัส) — กล่องข้อความ/CSV ต้องอ่านรู้เรื่อง",
+    fields.includes('const label = jobPositionLabel(position.title, position.department ?? "")'),
+    "ตัวเลือกตำแหน่งต้องประกอบชื่อตำแหน่งกับฝ่าย (รอบ 439 — คำขอฝ่าย HR)",
+  );
+  assert.ok(
+    fields.includes("value={label}"),
+    "ตัวเลือกตำแหน่งต้องส่งชื่อตำแหน่ง (พร้อมฝ่าย) — กล่องข้อความ/อีเมล HR/CSV ต้องอ่านรู้เรื่อง",
   );
   assert.ok(!/value=\{position\.id\}/.test(fields), "ห้ามส่งรหัสเป็นค่า topic อีก");
+  assert.ok(!/value=\{position\.title\}/.test(fields), "ห้ามส่งแต่ชื่อตำแหน่งโดยไม่มีฝ่าย (ชื่อซ้ำกันหลายฝ่าย)");
 
   /* ตัวแปลงค่าเก่า → ชื่อ (pure) */
   const titles = new Map([["j1700000000000", "พนักงานผลิต"], ["production", "ฝ่ายผลิต"]]);

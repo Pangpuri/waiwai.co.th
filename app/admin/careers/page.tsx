@@ -22,8 +22,6 @@ import { CareersBulkPublish } from "@/features/admin/ui/careers-bulk-publish";
 import { CareersDraftPublish } from "@/features/admin/ui/careers-draft-publish";
 import { JobBoard } from "@/features/careers/ui/job-board";
 import { buildPostingBoard } from "@/features/careers/board";
-import { describeDays, describeRetention } from "@/lib/retention/format";
-import { JOB_TRASH_RETENTION_DAYS } from "@/lib/retention/plan";
 
 /**
  * หลังบ้าน — "ประกาศรับสมัครงาน" ของหน้า /careers (รอบที่ 265 · มติเจ้าของ D26)
@@ -72,7 +70,6 @@ export default async function AdminCareersPage({
   const canManageContent = can(user.role, "content");
   const messages = await getMessagesFor("th");
   const m = messages.adminCareers;
-  const jobTrashRetentionLabel = `${describeRetention(JOB_TRASH_RETENTION_DAYS, "th")} (${describeDays(JOB_TRASH_RETENTION_DAYS, "th")})`;
 
   const query = await searchParams;
   /* ⚠️ ผ่าน `searchParamText` เท่านั้น (ค่าซ้ำ = array · อักขระควบคุม/NUL ต้องถูกตัด) — รอบที่ 291 */
@@ -408,7 +405,7 @@ export default async function AdminCareersPage({
         </section>
       )}
 
-      <p className="text-fg-muted mt-8 text-xs">{fillTemplate(m.trashHint, { days: jobTrashRetentionLabel })}</p>
+      <p className="text-fg-muted mt-8 text-xs">{m.trashHint}</p>
     </main>
   );
 }

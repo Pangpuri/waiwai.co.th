@@ -414,13 +414,16 @@ async function publishJobDrafts(
  * ย้ายเข้าถังขยะ / กู้คืน — **ประตูสองทางอยู่ที่ SQL**
  * · `deleted_at`/`deleted_by` เขียนคู่กันเสมอ (กู้คืน = ล้างทั้งคู่)
  * · ของที่ใช้งานอยู่กด "กู้คืน" = false · ของในถังกด "ย้ายเข้าถัง" ซ้ำ = false (เวลา/ชื่อคนลบเดิมไม่ถูกทับ)
+ * · **รอบ 439 (คำขอฝ่าย HR):** กู้คืน = เริ่มรอบประกาศใหม่ ⇒ ที่เผยแพร่อยู่ได้วันที่เผยแพร่ = เวลาที่กู้คืน
+ *   (ป้าย "ใหม่" อ่านจากวันที่เผยแพร่) · ฉบับร่างล้างวันที่เผยแพร่เดิมเพื่อให้ครั้งถัดไปที่เผยแพร่ได้เวลาใหม่
  */
 export async function setJobPostingTrashed(id: string, trashed: boolean, actor: string): Promise<boolean> {
   const guard = trashed ? "deleted_at is null" : "deleted_at is not null";
+  const restoredPostedAt = trashed ? "" : ",\n            posted_at = case when status = 'published' then now() else null end";
   const result = await getPool().query(
     `update job_posting
         set deleted_at = ${trashed ? "now()" : "null"},
-            deleted_by = ${trashed ? "$2" : "null"},
+            deleted_by = ${trashed ? "$2" : "null"}${restoredPostedAt},
             updated_at = now(), updated_by = $2
       where id = $1 and ${guard}`,
     [id.trim(), actor],

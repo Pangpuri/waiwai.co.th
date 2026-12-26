@@ -42,7 +42,7 @@ export function describeRetention(days: number, locale: "th" | "en"): string {
 }
 
 /**
- * แสดงจำนวนวันตรง ๆ (ไม่แปลงเป็นเดือน/ปี) — ใช้เมื่อต้องสื่อ "120 วัน" ตามนโยบายถังขยะ
+ * แสดงจำนวนวันตรง ๆ (ไม่แปลงเป็นเดือน/ปี) — ใช้เมื่อต้องสื่อจำนวนวันตามนโยบายถังขยะ
  * ยังคงดึงตัวเลขจากค่ากลางและเก็บคำไทยไว้ใน lib ไม่ใช่ใน .tsx (ด่าน check:i18n)
  */
 export function describeDays(days: number, locale: "th" | "en"): string {

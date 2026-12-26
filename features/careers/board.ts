@@ -19,7 +19,7 @@ import {
   jobExperience,
   jobQualifications,
   formatJobPostedAt,
-  isJobUpdatedThisMonth,
+  isJobPostedThisMonth,
   jobTitle,
   sortJobPostings,
   type Language as JobLanguage,
@@ -178,7 +178,7 @@ export function buildPostingBoard(
       genderLabel: posting.gender === "" ? "" : (genderLabels[posting.gender] ?? ""),
       ageLabel: jobAge(posting, language),
       postedAtLabel: formatJobPostedAt(posting.postedAt, language),
-      isNewThisMonth: isJobUpdatedThisMonth(posting.updatedAt, now),
+      isNewThisMonth: isJobPostedThisMonth(posting.postedAt, now),
       qualificationsLabel: jobQualifications(posting, language),
       experienceLabel: experience.trim() === "" ? m.notSpecified : experience,
     };

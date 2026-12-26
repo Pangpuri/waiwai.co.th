@@ -287,6 +287,28 @@ test("form email: ใบสมัครงานภายในหัวเร�
   assert.equal(message.html.includes("should-not-render"), false);
 });
 
+test("form email: ใบสมัครงานมีทั้งตำแหน่งและฝ่ายในหัวเรื่องที่ส่งหา HR (รอบ 439)", () => {
+  const draft: FormNotificationDraft = {
+    form: "careers",
+    locale: "th",
+    email: "applicant@example.test",
+    name: "ผู้สมัคร ทดสอบ",
+    phone: "",
+    topic: "เจ้าหน้าที่ทั่วไป (ฝ่ายผลิต)",
+    subject: "",
+    message: "",
+    consent: true,
+    payload: {},
+  };
+  const message = buildFormNotificationMessage(draft, DEFAULT_FORM_MAIL_ROUTING.careers, "website@waiwai.co.th");
+  assert.equal(message.subject, "[สมัครงาน] เจ้าหน้าที่ทั่วไป (ฝ่ายผลิต)");
+  assert.ok(message.text.includes("เจ้าหน้าที่ทั่วไป (ฝ่ายผลิต)"), "เนื้อหาเมลต้องมีตำแหน่งและฝ่าย");
+  assert.ok(message.html.includes("เจ้าหน้าที่ทั่วไป (ฝ่ายผลิต)"), "HTML ต้องมีตำแหน่งและฝ่าย");
+
+  const reply = buildFormAutoReplyMessage(draft, "hrd@waiwai.co.th", "website@waiwai.co.th", 0);
+  assert.equal(reply.subject, "เราได้รับเอกสารสมัครงาน เจ้าหน้าที่ทั่วไป (ฝ่ายผลิต) ของท่านแล้ว");
+});
+
 test("email helpers: escapeHtml และ formatEmailDate (เวลาไทย)", () => {
   assert.equal(escapeHtml(`<a href="x">'&'</a>`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
   assert.equal(formatEmailDate(new Date("2026-12-16T04:30:00Z")), "16/12/2026 11:30");

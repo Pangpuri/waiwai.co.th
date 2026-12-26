@@ -135,8 +135,11 @@ export type JobPosting = {
   readonly sortOrder: number;
 };
 
-/** Compatibility name used by the careers board. */
-export const isJobUpdatedThisMonth = isUpdatedThisBangkokMonth;
+/**
+ * ป้าย "ใหม่" ของประกาศงาน — คิดจาก **วันที่เผยแพร่ (`posted_at`)** ไม่ใช่ `updated_at` (รอบ 439 · คำขอฝ่าย HR)
+ * ⇒ แก้ไขประกาศเก่าไม่ทำให้กลายเป็น "ใหม่" และประกาศที่กู้คืน/เผยแพร่ใหม่เดือนถัดไปจะนับเป็นใหม่ตามวันที่เผยแพร่
+ */
+export const isJobPostedThisMonth = isUpdatedThisBangkokMonth;
 
 /** ข้อมูลที่ฟอร์มหลังบ้านส่งมา (ยังไม่ผ่านการตรวจ) */
 export type JobInput = {
@@ -289,6 +292,23 @@ export function jobTitle(posting: JobPosting, language: Language): string {
 
 export function jobDepartment(posting: JobPosting, language: Language): string {
   return pick(posting.departmentTh, posting.departmentEn, language);
+}
+
+/**
+ * ตัวเลือกตำแหน่งในใบสมัคร: "ชื่อตำแหน่ง (ฝ่าย)" — รอบ 439 (คำขอฝ่าย HR)
+ *
+ * ทำไมต้องมีฝ่ายต่อท้าย: ประกาศจริงมีชื่อตำแหน่งซ้ำกันหลายรายการแต่คนละฝ่าย
+ * (เช่น "เจ้าหน้าที่ทั่วไป" 2–3 แถว) ⇒ ถ้าเห็นแต่ชื่อตำแหน่งจะเลือกผิดฝ่าย
+ * และอีเมลแจ้ง HR ใช้ค่าที่เลือกนี้เป็นหัวเรื่อง ⇒ ได้ทั้งตำแหน่งและฝ่ายในหัวเรื่อง
+ * - ฝ่ายว่าง = คืนชื่อตำแหน่งอย่างเดียว (ไม่ใส่ "()" เปล่า ๆ)
+ * - ชื่อตำแหน่งว่างแต่มีฝ่าย = คืนชื่อฝ่าย (ไม่ปล่อยตัวเลือกว่าง)
+ */
+export function jobPositionLabel(title: string, department: string): string {
+  const cleanTitle = title.trim();
+  const cleanDepartment = department.trim();
+  if (cleanTitle === "") return cleanDepartment;
+  if (cleanDepartment === "") return cleanTitle;
+  return `${cleanTitle} (${cleanDepartment})`;
 }
 
 export function jobAge(posting: JobPosting, language: Language): string {

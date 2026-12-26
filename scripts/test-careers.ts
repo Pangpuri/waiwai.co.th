@@ -11,7 +11,7 @@ import {
   jobsInDepartment,
   totalOpenings,
 } from "@/features/careers/jobs";
-import { isJobUpdatedThisMonth } from "@/lib/careers/model";
+import { isJobPostedThisMonth, jobPositionLabel } from "@/lib/careers/model";
 import { en } from "@/lib/i18n/messages/en";
 import { th } from "@/lib/i18n/messages/th";
 
@@ -164,16 +164,16 @@ test("filterCards ตรงกับ jobsInDepartment และ 'all' คืน�
 });
 
 test("ป้ายใหม่: นับเดือนตามเวลาไทยและซ่อนทันทีเมื่อเริ่มเดือนถัดไป", () => {
-  const updatedAt = "2026-10-31T17:00:00.000Z";
-  assert.equal(isJobUpdatedThisMonth(updatedAt, new Date("2026-11-30T16:59:59.000Z")), true);
-  assert.equal(isJobUpdatedThisMonth(updatedAt, new Date("2026-11-30T17:00:00.000Z")), false);
-  assert.equal(isJobUpdatedThisMonth("2025-11-15T00:00:00.000Z", new Date("2026-11-15T00:00:00.000Z")), false);
-  assert.equal(isJobUpdatedThisMonth(null, new Date("2026-11-15T00:00:00.000Z")), false);
-  assert.equal(isJobUpdatedThisMonth("not-a-date", new Date("2026-11-15T00:00:00.000Z")), false);
+  const postedAt = "2026-10-31T17:00:00.000Z";
+  assert.equal(isJobPostedThisMonth(postedAt, new Date("2026-11-30T16:59:59.000Z")), true);
+  assert.equal(isJobPostedThisMonth(postedAt, new Date("2026-11-30T17:00:00.000Z")), false);
+  assert.equal(isJobPostedThisMonth("2025-11-15T00:00:00.000Z", new Date("2026-11-15T00:00:00.000Z")), false);
+  assert.equal(isJobPostedThisMonth(null, new Date("2026-11-15T00:00:00.000Z")), false);
+  assert.equal(isJobPostedThisMonth("not-a-date", new Date("2026-11-15T00:00:00.000Z")), false);
 });
 
-test("กระดานประกาศงาน: แสดงป้ายใหม่ตาม updatedAt และมีข้อความครบสองภาษา", () => {
-  const updatedPosting = {
+test("กระดานประกาศงาน: ป้ายใหม่คิดจากวันที่เผยแพร่ (ไม่ใช้วันแก้ไข) และมีข้อความครบสองภาษา", () => {
+  const postedPosting = {
     id: "job-new",
     titleTh: "ตำแหน่งใหม่",
     titleEn: "New position",
@@ -187,19 +187,28 @@ test("กระดานประกาศงาน: แสดงป้ายใ
     qualificationsEn: "",
     experienceTh: "",
     experienceEn: "",
-    postedAt: null,
-    updatedAt: "2026-11-01T00:00:00.000Z",
+    postedAt: "2026-11-01T00:00:00.000Z",
+    updatedAt: "2025-01-01T00:00:00.000Z",
     sortOrder: 1,
   } as const;
   const now = new Date("2026-11-16T00:00:00.000Z");
-  const thai = buildPostingBoard([updatedPosting], th, "th", now);
-  const english = buildPostingBoard([updatedPosting], en, "en", now);
+  const thai = buildPostingBoard([postedPosting], th, "th", now);
+  const english = buildPostingBoard([postedPosting], en, "en", now);
 
-  assert.equal(thai.cards[0]?.isNewThisMonth, true);
+  assert.equal(thai.cards[0]?.isNewThisMonth, true, "วันที่เผยแพร่เดือนนี้ = ใหม่ แม้วันแก้ไขเป็นปีก่อน");
   assert.equal(english.cards[0]?.isNewThisMonth, true);
   assert.equal(thai.labels.newBadge, "ใหม่");
   assert.equal(english.labels.newBadge, "NEW");
   assert.equal(buildBoard(th).cards.every((card) => !card.isNewThisMonth), true);
+
+  /* แก้ไขประกาศเก่าเดือนนี้แต่เผยแพร่เมื่อเดือนก่อน = ต้องไม่ติดป้ายใหม่ */
+  const editedOld = {
+    ...postedPosting,
+    id: "job-old",
+    postedAt: "2026-10-01T00:00:00.000Z",
+    updatedAt: "2026-11-10T00:00:00.000Z",
+  } as const;
+  assert.equal(buildPostingBoard([editedOld], th, "th", now).cards[0]?.isNewThisMonth, false);
 });
 
 test("กระดานประกาศงาน: แสดงแผนก/ฝ่ายและอัตราครบทั้งสองภาษา (ป้ายอัตราใช้คำว่า 'อัตรา' ไม่ใช่ 'จำนวน')", () => {
@@ -258,4 +267,13 @@ test("ข้อมูลติดต่อ: อีเมล/เบอร์โ�
   assert.ok(CAREERS_CONTACT.phone.tel.startsWith("+66"), "tel: ต้องเป็นรูปแบบสากล");
   assert.ok(CAREERS_CONTACT.mobile.tel.startsWith("+66"), "tel: ต้องเป็นรูปแบบสากล");
   assert.ok(CAREERS_CONTACT.phone.ext.trim().length > 0, "ไม่มีเบอร์ต่อ");
+});
+
+test("jobPositionLabel: ตัวเลือกสมัครงานแสดง 'ตำแหน่ง (ฝ่าย)' และไม่ใส่ () เมื่อไม่มีฝ่าย", () => {
+  assert.equal(jobPositionLabel("เจ้าหน้าที่ทั่วไป", "บัญชีลูกหนี้"), "เจ้าหน้าที่ทั่วไป (บัญชีลูกหนี้)");
+  assert.equal(jobPositionLabel("  เจ้าหน้าที่ทั่วไป  ", "  ฝ่ายผลิต  "), "เจ้าหน้าที่ทั่วไป (ฝ่ายผลิต)");
+  assert.equal(jobPositionLabel("เจ้าหน้าที่ทั่วไป", ""), "เจ้าหน้าที่ทั่วไป");
+  assert.equal(jobPositionLabel("เจ้าหน้าที่ทั่วไป", "   "), "เจ้าหน้าที่ทั่วไป");
+  assert.equal(jobPositionLabel("", "ฝ่ายผลิต"), "ฝ่ายผลิต");
+  assert.equal(jobPositionLabel("", ""), "");
 });

@@ -21,7 +21,6 @@
 import { closePool, isDatabaseConfigured } from "@/db/pool";
 import { describeRetention } from "@/lib/retention/format";
 import {
-  JOB_TRASH_RETENTION_DAYS,
   RETENTION_CLASSES,
   TRASH_RETENTION_DAYS,
   retentionDaysFor,
@@ -78,9 +77,7 @@ function printRetentionTable(): void {
   process.stdout.write(
     `    · ${"trash (ถังขยะ)".padEnd(13)} ${describeRetention(TRASH_RETENTION_DAYS, "th")} (${TRASH_RETENTION_DAYS} วัน) — ภาพ/พรีเซ็ต/สินค้า/เมนู/ข่าว/สไลด์\n`,
   );
-  process.stdout.write(
-    `    · ${"trash-job".padEnd(13)} ${describeRetention(JOB_TRASH_RETENTION_DAYS, "th")} (${JOB_TRASH_RETENTION_DAYS} วัน) — ประกาศรับสมัครงานในถังขยะ\n`,
-  );
+  process.stdout.write(`    · ${"trash-job".padEnd(13)} เก็บตลอดไป (ไม่ลบอัตโนมัติ) — ประกาศรับสมัครงานในถังขยะ\n`);
   /* ลิงก์พรีวิว (X2.6) — เก็บกวาดหลังปิด/หมดอายุ · ไม่แตะลิงก์ที่ยังใช้ได้ */
   process.stdout.write(
     `    · ${"preview-link".padEnd(13)} ${PREVIEW_LINK_KEEP_DAYS} วันหลังปิดลิงก์ — ลิงก์พรีวิวชั่วคราว (X2.6)\n`,

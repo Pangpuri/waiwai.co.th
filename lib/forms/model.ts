@@ -15,7 +15,11 @@ export type FormLocale = "th" | "en";
 export const MAX_NAME_LENGTH = 120;
 export const MAX_EMAIL_LENGTH = 160;
 export const MAX_PHONE_LENGTH = 40;
-export const MAX_TOPIC_LENGTH = 80;
+/**
+ * ช่อง `topic`: ฟอร์มติดต่อใช้รหัสหัวข้อสั้น ๆ · ฟอร์มสมัครงานใช้ "ตำแหน่ง (ฝ่าย)"
+ * (ชื่อตำแหน่ง ≤200 + ฝ่าย ≤120 + วงเล็บ/ช่องว่าง 3 = 323) ⇒ เผื่อให้เก็บครบโดยไม่ถูกตัด
+ */
+export const MAX_TOPIC_LENGTH = 330;
 export const MAX_SUBJECT_LENGTH = 200;
 export const MAX_MESSAGE_LENGTH = 4000;
 export const MIN_MESSAGE_LENGTH = 10;

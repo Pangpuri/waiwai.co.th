@@ -7,7 +7,7 @@
 export const adminTrash = {
   trashTitle: "ถังขยะ",
   trashHint: "ของที่ลบจากคลังภาพหรือพรีเซ็ตจะมาอยู่ที่นี่ก่อน — ยังกู้คืนได้จนพ้นระยะเก็บ",
-  trashRetentionNote: "เก็บไว้ {days} หลังจากนั้นระบบจะลบถาวรอัตโนมัติ · ประกาศรับสมัครงานเก็บ {jobDays} (หรือกดลบถาวรเองได้เลย)",
+  trashRetentionNote: "เก็บไว้ {days} หลังจากนั้นระบบจะลบถาวรอัตโนมัติ · ประกาศรับสมัครงานเก็บตลอดไป ไม่ถูกลบอัตโนมัติ (หรือกดลบถาวรเองได้เลย)",
   trashDbMissing: "ระบบยังไม่พร้อม — เปิดถังขยะไม่ได้",
   trashEmpty: "ถังขยะว่าง — ไม่มีอะไรให้กู้คืน",
   trashStats: "ในถัง: ภาพ {media} · พรีเซ็ต {preset} · พรีเซ็ตส่วนกลาง {chrome}",
@@ -29,6 +29,7 @@ export const adminTrash = {
   trashKindSlide: "สไลด์หน้าแรก",
   trashDaysLeft: "อีก {days} วัน",
   trashDueNow: "จะถูกลบในรอบถัดไป",
+  trashKeptForever: "เก็บตลอดไป",
   trashRestore: "กู้คืน",
   trashRestoreDone: "กู้คืนแล้ว — กลับไปใช้งานได้ตามเดิม",
   trashDeleteForever: "ลบถาวร",

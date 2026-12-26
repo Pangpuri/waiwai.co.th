@@ -54,6 +54,7 @@ export function ApplicationForm({
           positionLabel: m.applyPositionLabel,
           positionPlaceholder: m.applyPositionPlaceholder,
           jobTitle: (id) => m.jobs[id].title,
+          jobDepartment: (id) => m.departments[id],
           ...(positions === undefined ? {} : { positions }),
           nameLabel: m.applyNameLabel,
           phoneLabel: m.applyPhoneLabel2,
