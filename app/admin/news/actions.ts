@@ -13,6 +13,7 @@ import { refreshPublicSite } from "@/lib/cache/refresh";
 import { isDatabaseConfigured } from "@/db/pool";
 import { storeImageFile } from "@/lib/media/upload";
 import { parseNewsEditorBlocks } from "@/lib/news/editor-blocks";
+import { bangkokDateTimeLocal } from "@/lib/news/model";
 import { parsePageCopy } from "@/lib/page-copy/model";
 import { saveAndPublishNewsPageCopy } from "@/lib/news/page-copy";
 import { validatePageSeo, type PageSeo } from "@/lib/pages/model";
@@ -136,13 +137,21 @@ export async function saveNewsAction(_previous: NewsSaveState, formData: FormDat
   };
   if (validatePageSeo(seo).length > 0) return { status: "error", reason: "seo", createdId: null };
 
+  /*
+    ⚠️ ข่าวใหม่ที่เว้นช่องวันที่ว่าง = เคยได้ `published_at = null` ⇒ เรียง `nulls last`
+       ตกไปอยู่หน้าสุดท้ายของ /news (ผู้ใช้เห็นว่า "เผยแพร่แล้วไม่แสดงผล") — เคสจริง 2026-12-28
+    ⇒ ข่าวใหม่ไม่ใส่วันที่ = ใช้วันที่/เวลาปัจจุบัน (เวลาไทย) · ข่าวเดิมที่ลบวันที่ออก = คงค่า null ตามที่ตั้งใจ
+  */
+  const publishedLocalInput = parsePublishedLocal(field(formData, "publishedLocal"));
+  const publishedLocal = publishedLocalInput ?? (id === "" ? bangkokDateTimeLocal(new Date()) : null);
+
   const input: AdminNewsInput = {
     titleTh,
     titleEn: field(formData, "titleEn").trim(),
     excerptTh: field(formData, "excerptTh").trim(),
     excerptEn: field(formData, "excerptEn").trim(),
     coverPath: coverKeyPresent || id === "" ? (coverRaw === "" ? null : coverRaw) : existingCover,
-    publishedLocal: parsePublishedLocal(field(formData, "publishedLocal")),
+    publishedLocal,
     status: statusOf(field(formData, "status")),
     body,
     seo,
@@ -167,11 +176,19 @@ export async function saveNewsAction(_previous: NewsSaveState, formData: FormDat
   if (existing === null) return { status: "error", reason: "not-found", createdId: null };
 
   await updateNewsForAdmin(id, input, user.email);
+  /*
+    ⚠️ เคสจริง 2026-12-28: ข่าวที่อยู่ในถังขยะถูกเปิดมาแก้แล้วกดบันทึกเป็น "เผยแพร่"
+       แต่ `deleted_at` ยังไม่ถูกล้าง ⇒ เว็บสาธารณะกรองออก (status published and deleted_at is null)
+       ⇒ ผู้ใช้เห็นว่า "กู้คืนก่อนถึงจะเผยแพร่ได้"
+    ⇒ ถ้าตั้งสถานะเผยแพร่จากถังขยะ = กู้คืนให้ทันที (ส่วนหน้าแก้ไขมีปุ่มกู้คืนแยกอยู่แล้ว)
+  */
+  const restoredFromTrash = existing.trashed && input.status === "published";
+  if (restoredFromTrash) await setNewsTrashed(id, false, user.email);
   await recordAudit({
     action: "news-save",
     actorEmail: user.email,
     target: `news:${id}`,
-    detail: `updated · ${input.status}`,
+    detail: `updated · ${input.status}${restoredFromTrash ? " · restored" : ""}`,
   });
   revalidateAdminPath(LIST_PATH);
   revalidateAdminPath(`${LIST_PATH}/${id}`);
@@ -195,6 +212,7 @@ export async function trashNewsAction(formData: FormData): Promise<void> {
     detail: trashed ? "moved-to-trash" : "restored",
   });
   revalidateAdminPath(LIST_PATH);
+  revalidateAdminPath(`${LIST_PATH}/${id}`);
   await refreshPublicSite("page");
 }
 

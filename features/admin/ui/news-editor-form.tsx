@@ -72,6 +72,13 @@ export function NewsEditorForm(props: NewsEditorFormProps) {
   const [seoNoindex, setSeoNoindex] = useState(props.seo.noindex);
   const m = props.strings;
 
+  /*
+    ⚠️ id ที่ส่งจริง: ถ้าเพิ่ง "สร้างใหม่" สำเร็จ (state.createdId) ให้ใช้ id ที่เซิร์ฟเวอร์คืนมา
+    ⇒ กดบันทึกซ้ำเป็นการ **แก้** ข่าวเดิม ไม่ใช่สร้างข่าวซ้ำอีกแถว (เคสจริง: กดบันทึกซ้ำได้ข่าวซ้ำ)
+    ทำแบบ derive ตอน render — ไม่ใช้ useEffect + setState (lint `set-state-in-effect` ไม่ให้ผ่าน)
+  */
+  const effectiveId = props.id !== "" ? props.id : (state.createdId ?? "");
+
   /* ข้อความผลลัพธ์ — มาจากพจนานุกรมเท่านั้น (Server Action ส่งกลับแค่รหัสเหตุผล) */
   const statusMessage =
     state.status === "saved"
@@ -93,7 +100,7 @@ export function NewsEditorForm(props: NewsEditorFormProps) {
   return (
     <form action={formAction} className="flex flex-col gap-8 lg:flex-row">
       <div className="flex min-w-0 flex-1 flex-col gap-6">
-      <input type="hidden" name="id" value={props.id} />
+      <input type="hidden" name="id" value={effectiveId} />
 
       {statusMessage === "" ? null : (
         <AdminToast message={statusMessage} tone={state.status === "error" ? "error" : "success"} trigger={state} />

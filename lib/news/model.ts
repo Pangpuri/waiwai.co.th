@@ -105,6 +105,28 @@ export function isFutureNewsDate(publishedLocal: string | null, now: Date): bool
   return publishedLocal.slice(0, 10) > today;
 }
 
+/**
+ * "ตอนนี้" ในรูป `YYYY-MM-DDTHH:MM` **เวลาไทย** — ค่าตั้งต้นของช่อง `datetime-local` ตอนสร้างข่าวใหม่
+ *
+ * ที่มา (เคสจริง 2026-12-28): ข่าวใหม่ที่เว้นวันที่ว่างจะได้ `published_at = null`
+ * ⇒ คิวรีเรียง `published_at desc nulls last` พาไปอยู่ท้ายสุด (หน้าสุดท้าย) ผู้ใช้เห็นว่า "เผยแพร่แล้วไม่แสดงผล"
+ * ⚠️ ใช้ `hourCycle: "h23"` (ไม่ใช่ `hour12:false`) เพราะบาง ICU คืน "24:xx" ตอนเที่ยงคืน
+ */
+export function bangkokDateTimeLocal(now: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const valueOf = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${valueOf("year")}-${valueOf("month")}-${valueOf("day")}T${valueOf("hour")}:${valueOf("minute")}`;
+}
+
 
 /**
  * แสดงวันที่ตามภาษา — `2026-09-12T11:28` (เวลาไทย) → `12 กันยายน 2569` / `12 September 2026`

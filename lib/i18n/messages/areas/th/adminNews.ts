@@ -30,7 +30,7 @@ export const adminNews = {
   newsAdminView: "ดูบนเว็บ",
   newsAdminMoveToTrash: "ย้ายเข้าถังขยะ",
   newsAdminRestore: "กู้คืน",
-  newsAdminTrashedNote: "อยู่ในถังขยะ — ยังไม่ขึ้นเว็บ (กดกู้คืนได้)",
+  newsAdminTrashedNote: "อยู่ในถังขยะ — ยังไม่ขึ้นเว็บ (กด \"กู้คืน\" ด้านบน หรือบันทึกสถานะ \"เผยแพร่\" เพื่อกู้คืน)",
   newsAdminPageOf: "หน้า {page} จาก {pages}",
   newsAdminPrev: "ก่อนหน้า",
   newsAdminNext: "ถัดไป",

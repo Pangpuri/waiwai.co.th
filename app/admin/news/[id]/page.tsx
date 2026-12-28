@@ -1,7 +1,7 @@
 import { loadEntityRevision, listEntityRevisions } from "@/lib/revisions/repository";
 import { revisionDiff, newsSnapshotOf } from "@/lib/revisions/model";
 import { RevisionHistoryPanel } from "@/features/admin/ui/revision-history";
-import { restoreNewsRevisionAction } from "@/app/admin/news/actions";
+import { restoreNewsRevisionAction, trashNewsAction } from "@/app/admin/news/actions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -9,6 +9,7 @@ import { NewsEditorForm, type NewsEditorLibraryItem } from "@/features/admin/ui/
 import { requireAdminUser } from "@/lib/auth/dal";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
 import { listMedia } from "@/lib/media/repository";
+import { bangkokDateTimeLocal } from "@/lib/news/model";
 import { loadNewsForAdmin } from "@/lib/news/repository";
 import { EMPTY_PAGE_SEO } from "@/lib/pages/model";
 
@@ -66,6 +67,26 @@ export default async function AdminNewsEditorPage({
         {isNew ? m.newsAdminHeadingNew : m.newsAdminHeadingEdit}
       </h1>
 
+      {/*
+        ข่าวในถังขยะ: ต้องมีปุ่ม "กู้คืน" ให้กดได้จากหน้านี้ด้วย (ไม่ต้องย้อนไปหน้ารายการ)
+        ⚠️ ต้องอยู่นอก <form> ของตัวแก้ข่าว — ซ้อน <form> ใน <form> = hydration error (บทเรียนรอบ 129)
+      */}
+      {existing?.trashed ? (
+        <div className="border-line bg-bg-subtle mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
+          <p className="text-fg-muted text-sm">{m.newsAdminTrashedNote}</p>
+          <form action={trashNewsAction}>
+            <input type="hidden" name="id" value={existing.id} />
+            <input type="hidden" name="trashed" value="0" />
+            <button
+              type="submit"
+              className="bg-accent text-accent-fg hover:bg-accent-strong focus-visible:ring-ring inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-offset-2"
+            >
+              {m.newsAdminRestore}
+            </button>
+          </form>
+        </div>
+      ) : null}
+
       <div className="mt-8">
         <NewsEditorForm
           strings={m}
@@ -75,7 +96,7 @@ export default async function AdminNewsEditorPage({
           excerptTh={existing?.excerptTh ?? ""}
           excerptEn={existing?.excerptEn ?? ""}
           coverPath={existing?.coverPath ?? ""}
-          publishedLocal={existing?.publishedLocal ?? ""}
+          publishedLocal={isNew ? bangkokDateTimeLocal(new Date()) : (existing?.publishedLocal ?? "")}
           status={existing?.status ?? "draft"}
           initialBody={existing?.body ?? []}
           library={library}

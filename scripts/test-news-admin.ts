@@ -13,7 +13,7 @@ import {
   parseNewsImageToken,
 } from "@/lib/news/editor-text";
 import { countEditorImages, newsBlocksToEditor, parseNewsEditorBlocks } from "@/lib/news/editor-blocks";
-import { parseNewsSeo } from "@/lib/news/model";
+import { bangkokDateTimeLocal, parseNewsSeo } from "@/lib/news/model";
 
 /**
  * เทสต์หลังบ้านข่าว (รอบที่ 123) — "ฟอร์มง่าย" ที่ต้องไม่ทำข้อมูลเดิมเสียหาย
@@ -356,6 +356,62 @@ test("news admin: ต้องไม่มีทาง 'จัดลำดับ
   assert.ok(productsPage.includes('kind="product"'), "จอสินค้ายังต้องมีจัดลำดับของตัวเอง");
   assert.ok(recipesPage.includes('kind="recipe"'), "จอเมนูอาหารยังต้องมีจัดลำดับของตัวเอง");
   assert.ok(!productsPage.includes('"news"') && !recipesPage.includes('kind="news"'), "ห้ามมีแท็บจัดลำดับข่าว");
+});
+
+/* ── เคสจริง 2026-12-28: เพิ่มข่าวแล้ว "เผยแพร่ไม่แสดงผล" ──────────────────────────
+   1. ข่าวใหม่ออกจากฟอร์มโดยเว้นวันที่ว่าง ⇒ `published_at = null` ⇒ เรียง `nulls last`
+      ⇒ ไปอยู่หน้าสุดท้ายของ /news (ผู้ใช้เห็นว่าไม่แสดง)
+   2. ข่าวที่อยู่ในถังขยะถูกแก้แล้วบันทึกเป็น "เผยแพร่" แต่ `deleted_at` ไม่ถูกล้าง
+      ⇒ เว็บสาธารณะกรองออก ("ถ้าค้างถังไม่กู้คืนก็เผยแพร่ไม่ได้")
+   3. สร้างข่าวใหม่แล้วฟอร์มไม่จำ id ⇒ กดบันทึกซ้ำได้ข่าวซ้ำอีกแถว
+────────────────────────────────────────────────────────────────────────────────── */
+
+test("news admin: ค่าเริ่มต้นวันที่เผยแพร่ = เวลาปัจจุบันเวลาไทย (YYYY-MM-DDTHH:MM)", () => {
+  assert.equal(bangkokDateTimeLocal(new Date("2026-12-28T06:19:00Z")), "2026-12-28T13:19");
+  /* เที่ยงคืนเวลาไทย (17:00 UTC ของวันก่อน) ต้องเป็น 00:00 ไม่ใช่ 24:00 */
+  assert.equal(bangkokDateTimeLocal(new Date("2026-12-27T17:00:00Z")), "2026-12-28T00:00");
+  assert.match(bangkokDateTimeLocal(new Date()), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+
+  const actions = readFileSync("app/admin/news/actions.ts", "utf8");
+  assert.ok(
+    actions.includes("publishedLocalInput ?? (id === \"\" ? bangkokDateTimeLocal(new Date()) : null)"),
+    "ข่าวใหม่ที่เว้นวันที่ว่างต้องได้เวลาปัจจุบัน (ไม่ปล่อยเป็น null จนไปอยู่ท้ายรายการ)",
+  );
+
+  const editorPage = readFileSync("app/admin/news/[id]/page.tsx", "utf8");
+  assert.ok(
+    editorPage.includes("isNew ? bangkokDateTimeLocal(new Date())"),
+    "ฟอร์มข่าวใหม่ต้องเติมวันที่ให้เห็นตั้งแต่เปิดหน้า",
+  );
+});
+
+test("news admin: ข่าวในถังขยะ — มีปุ่มกู้คืนในหน้าแก้ไข + บันทึกเป็น 'เผยแพร่' แล้วกู้คืนให้เอง", () => {
+  const actions = readFileSync("app/admin/news/actions.ts", "utf8");
+  assert.ok(
+    actions.includes("const restoredFromTrash = existing.trashed && input.status === \"published\";"),
+    "ต้องตรวจสภาพ 'อยู่ในถัง + ตั้งสถานะเผยแพร่' ก่อนอัปเดต",
+  );
+  assert.ok(
+    actions.includes("if (restoredFromTrash) await setNewsTrashed(id, false, user.email);"),
+    "เผยแพร่ข่าวจากถังขยะต้องล้าง deleted_at ให้ทันที (ไม่งั้นเว็บสาธารณะกรองออก)",
+  );
+
+  const editorPage = readFileSync("app/admin/news/[id]/page.tsx", "utf8");
+  assert.ok(editorPage.includes("trashNewsAction"), "หน้าแก้ไขต้องมีปุ่มกู้คืน (ใช้ Server Action เดียวกับหน้ารายการ)");
+  assert.ok(editorPage.includes("name=\"trashed\" value=\"0\""), "ปุ่มกู้คืนต้องส่ง trashed=0");
+  assert.ok(
+    editorPage.includes("{existing?.trashed ? ("),
+    "ปุ่มกู้คืนต้องแสดงเฉพาะข่าวที่อยู่ในถัง",
+  );
+});
+
+test("news admin: สร้างข่าวใหม่แล้วกดบันทึกซ้ำ = แก้ข่าวเดิม ไม่สร้างแถวซ้ำ", () => {
+  const form = readFileSync("features/admin/ui/news-editor-form.tsx", "utf8");
+  assert.ok(
+    form.includes("const effectiveId = props.id !== \"\" ? props.id : (state.createdId ?? \"\");"),
+    "ต้องใช้ createdId ที่เซิร์ฟเวอร์คืนมาเป็น id ของการบันทึกครั้งถัดไป",
+  );
+  assert.ok(form.includes("<input type=\"hidden\" name=\"id\" value={effectiveId} />"), "ช่อง id ต้องส่ง effectiveId ไม่ใช่ props.id");
 });
 
 test("news admin: ตัวนับรูปต้อง cast bigint → int (เคสจริง /admin/news ขึ้น 0 รูปทุกข่าว)", () => {

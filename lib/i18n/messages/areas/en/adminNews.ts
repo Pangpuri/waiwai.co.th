@@ -34,7 +34,7 @@ export const adminNews: Pick<Messages["admin"], keyof typeof thAdminNews> = {
   newsAdminView: "View on site",
   newsAdminMoveToTrash: "Move to trash",
   newsAdminRestore: "Restore",
-  newsAdminTrashedNote: "In trash — not visible on the site (you can restore it)",
+  newsAdminTrashedNote: "In trash — not visible on the site (use Restore above, or save with status Published to restore it)",
   newsAdminPageOf: "Page {page} of {pages}",
   newsAdminPrev: "Previous",
   newsAdminNext: "Next",
