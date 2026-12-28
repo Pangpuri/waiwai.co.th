@@ -52,6 +52,7 @@
     "media:sync": "node --import ./scripts/alias-hook.mjs --env-file-if-exists=.env.local scripts/media-sync.ts",
     "env:vercel": "node --import ./scripts/alias-hook.mjs scripts/env-vercel.ts",
     "check:deploy": "node --import ./scripts/alias-hook.mjs scripts/check-deploy.ts",
+    "indexnow": "node --import ./scripts/alias-hook.mjs scripts/indexnow.ts",
     "contact:cards": "node --import ./scripts/alias-hook.mjs --env-file-if-exists=.env.local scripts/update-contact-cards.ts",
     "contact:maps": "node --import ./scripts/alias-hook.mjs --env-file-if-exists=.env.local scripts/contact-factory-maps.ts",
     "hero:import": "node --import ./scripts/alias-hook.mjs --env-file-if-exists=.env.local scripts/import-hero-slides.ts",
