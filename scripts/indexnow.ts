@@ -1,6 +1,6 @@
 import { SITE } from "@/lib/site";
 import { LOCALES } from "@/lib/i18n/config";
-import { getMessagesFor } from "@/lib/i18n/dictionaries";
+import { th } from "@/lib/i18n/messages/th";
 import { countNews, listNewsSourceIds, NEWS_PER_PAGE } from "@/lib/news/repository";
 import { defaultPages } from "@/lib/pages/model";
 import { listPages } from "@/lib/pages/repository";
@@ -53,7 +53,7 @@ async function main(): Promise<void> {
     urlList = [options.singleUrl];
   } else if (options.submitAll) {
     console.log("กำลังสร้างรายการ URL จาก Sitemap...");
-    const messages = await getMessagesFor("th");
+    const messages = th;
     const [pages, sourceIds, totalNews, categorySlugs, productDetailPaths] = await Promise.all([
       listPages(defaultPages(messages)),
       listNewsSourceIds(),
