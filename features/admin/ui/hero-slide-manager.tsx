@@ -10,6 +10,7 @@ import {
   saveHeroSlideAction,
 } from "@/app/admin/hero/actions";
 import { ImageDrop } from "@/features/admin/ui/image-drop";
+import { ImageSpecTooltip } from "@/features/admin/ui/image-spec-tooltip";
 import { HERO_FOCUS_PRESETS, HERO_ZOOM_PRESETS, heroFocusPresetId } from "@/lib/blocks/hero-slides";
 import {
   EMPTY_HERO_SLIDE_DRAFT,
@@ -145,6 +146,10 @@ export function HeroSlideManager({
               </div>
 
               {/* รายละเอียด */}
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-muted">
+                  <span>{strings.heroAdminImage}</span>
+                  <ImageSpecTooltip slot="heroBanner" />
+                </div>
                 {/* ช่องภาพกลาง — เลือกจากคลัง · อัปโหลดจากเครื่อง · ลากวาง (ย่อภาพให้เอง) */}
                 <ImageDrop
                   strings={strings}

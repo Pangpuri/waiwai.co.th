@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# waiwai.com — production image
+# waiwai.co.th — production image
 #   target runner = เว็บ (Next.js standalone, port 8080)
 #   target ops    = เครื่องมือผู้ดูแล (migrate / db:roles / backup / check:restore)
 #

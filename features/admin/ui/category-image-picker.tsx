@@ -7,6 +7,7 @@ import { uploadProductImageAction } from "@/app/admin/products/actions";
 import { INITIAL_ADMIN_UPLOAD_STATE } from "@/features/admin/product-state";
 import { ImageFileInput } from "@/features/admin/ui/image-file-input";
 import { ImageGridPicker } from "@/features/admin/ui/image-grid-picker";
+import { ImageSpecTooltip } from "@/features/admin/ui/image-spec-tooltip";
 import type { Messages } from "@/lib/i18n/messages/th";
 import { mediaIdFromPath } from "@/lib/media/usage";
 
@@ -72,7 +73,10 @@ export function CategoryImagePicker(props: CategoryImagePickerProps) {
   return (
     <div className="min-w-0 flex-1">
       <label className="block">
-        <span className={LABEL_CLASS}>{props.label}</span>
+        <span className={`${LABEL_CLASS} flex items-center gap-1.5`}>
+          <span>{props.label}</span>
+          <ImageSpecTooltip slot={props.name === "logoPath" ? "categoryLogo" : "categoryImage"} />
+        </span>
         <div className="border-line bg-bg-subtle flex h-28 items-center justify-center overflow-hidden rounded-xl border">
           {props.value === "" ? (
             <span className="text-fg-muted px-3 text-center text-xs">{m.noImageHint}</span>

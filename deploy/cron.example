@@ -1,4 +1,4 @@
-# waiwai.com — cron บนเซิร์ฟเวอร์ production (Asia/Bangkok)
+# waiwai.co.th — cron บนเซิร์ฟเวอร์ production (Asia/Bangkok)
 # ใช้: crontab /opt/waiwai/deploy/cron.example
 # หมายเหตุ: db:* และ recipes:views รันผ่าน image ops จึงต้อง build ops ใหม่ทุกครั้งที่อัปเดตโค้ด
 #          (deploy/build.sh build ops ให้อัตโนมัติแล้ว)

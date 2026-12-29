@@ -1,6 +1,6 @@
 name: waiwai
 
-# waiwai.com — Docker Compose สำหรับเซิร์ฟเวอร์ใหม่
+# waiwai.co.th — Docker Compose สำหรับเซิร์ฟเวอร์ใหม่
 #
 # ใช้งาน (จากโฟลเดอร์ deploy/):
 #   cp env.example .env

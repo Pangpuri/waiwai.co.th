@@ -6,6 +6,7 @@ import { useState } from "react";
 import { saveHeroCardAction } from "@/app/admin/hero/pr-card-actions";
 import { ColorSwatchSelect } from "@/features/admin/ui/color-swatch-select";
 import { ImageDrop } from "@/features/admin/ui/image-drop";
+import { ImageSpecTooltip } from "@/features/admin/ui/image-spec-tooltip";
 import { useAdminSiteTheme } from "@/features/admin/ui/site-theme-provider";
 import type { HeroCardContent, HeroCardInput } from "@/lib/content/home-card";
 import { themePaletteOptions } from "@/lib/chrome/theme";
@@ -103,6 +104,10 @@ export function HeroPrCardEditor({
           ⚠️ คอมเมนต์นี้ **ห้ามมีตัวอักษรแท็กฟอร์ม** เพราะเทสต์สแกนซอร์สนับความลึกของฟอร์มแบบตรง ๆ
         */}
         <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-muted">
+            <span>{strings.prCardFieldImage}</span>
+            <ImageSpecTooltip slot="prCard" />
+          </div>
           <ImageDrop
             strings={strings}
             value={image.path.trim() === "" ? null : image}

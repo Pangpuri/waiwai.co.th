@@ -5,7 +5,9 @@ import { useRef, useState } from "react";
 
 import { ImageFileInput } from "@/features/admin/ui/image-file-input";
 import { ImageGridPicker, type ImageGridItem } from "@/features/admin/ui/image-grid-picker";
+import { ImageSpecTooltip } from "@/features/admin/ui/image-spec-tooltip";
 import { mediaIdFromPath } from "@/lib/media/usage";
+import type { ImageSlotKey } from "@/lib/media/slot-specs";
 
 /**
  * ช่อง "ภาพปก" ที่ใช้ร่วมกันทุกจอเนื้อหา (รอบที่ 299)
@@ -62,6 +64,8 @@ export type CoverImagePickerProps = {
   readonly previewClassName?: string;
   /** คลาสของภาพในกรอบ (ค่าเริ่มต้น object-cover) — ใช้ object-contain กับไอคอนเว็บ */
   readonly previewImageClassName?: string;
+  /** สเปครูปภาพสำหรับแสดง tooltip ข้างชื่อช่อง */
+  readonly spec?: ImageSlotKey;
 };
 
 const INPUT_CLASS =
@@ -80,6 +84,7 @@ export function CoverImagePicker({
   fieldName = "coverPath",
   previewClassName = "h-24 w-36",
   previewImageClassName = "h-full w-full object-cover",
+  spec,
 }: CoverImagePickerProps) {
   const [picking, setPicking] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -118,7 +123,10 @@ export function CoverImagePicker({
 
   return (
     <div className="border-line rounded-xl border p-3">
-      <span className={LABEL_CLASS}>{labels.field}</span>
+      <span className={`${LABEL_CLASS} flex items-center gap-1.5`}>
+        <span>{labels.field}</span>
+        {spec ? <ImageSpecTooltip slot={spec} /> : null}
+      </span>
 
       <div className="flex flex-wrap items-start gap-3">
         <span className={`border-line bg-bg-subtle block shrink-0 overflow-hidden rounded-lg border ${previewClassName}`}>

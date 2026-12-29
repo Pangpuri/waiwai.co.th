@@ -1,4 +1,4 @@
-# waiwai.com — เว็บองค์กรไทย/อังกฤษ
+# waiwai.co.th — เว็บองค์กรไทย/อังกฤษ
 
 เว็บไซต์องค์กรแบบ static สำหรับแบรนด์ไวไว · Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind CSS 4
 ทุกหน้า prerender เป็น static และรองรับสองภาษา (`/th` และ `/en`)
