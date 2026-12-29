@@ -329,7 +329,8 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
                   width={image.width}
                   height={image.height}
                   sizes="100vw"
-                  loading={isActiveFrame ? "eager" : "lazy"}
+                  unoptimized
+                  loading="eager"
                   className="absolute inset-0 h-full w-full rounded-2xl border border-line-strong bg-surface object-contain"
                 />
               );
