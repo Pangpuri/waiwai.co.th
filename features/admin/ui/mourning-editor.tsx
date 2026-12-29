@@ -439,7 +439,7 @@ export function MourningEditor({
               compact
             />
 
-            <div className="border-line grid gap-3 border-t pt-3 sm:grid-cols-2">
+            <div className="border-line grid grid-cols-1 gap-4 border-t pt-3">
               <ImageDrop
                 strings={strings}
                 label="ภาพสำหรับแท็บเล็ต (ไม่บังคับ · 1200×900 · 4:3)"

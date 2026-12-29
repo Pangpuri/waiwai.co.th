@@ -102,6 +102,7 @@ export function ChromeWorkspace({
   const [part, setPart] = useState<ChromePart>(initialPart);
   const [mode, setMode] = useState<ChromeMode>(initialMode);
   const [reloadKey, setReloadKey] = useState(0);
+  const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [liveNavbar, setLiveNavbar] = useState<{ readonly sent: boolean; readonly value: unknown }>({
     sent: false,
     value: null,
@@ -356,7 +357,7 @@ export function ChromeWorkspace({
           overview
         ) : (
           <>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button type="button" onClick={() => setReloadKey((current) => current + 1)} className={tabClass(false)}>
                 {strings.reloadPreview}
               </button>
@@ -375,9 +376,29 @@ export function ChromeWorkspace({
               >
                 {strings.openInNewTab}
               </a>
+
+              <span className="bg-line mx-1 hidden h-5 w-px sm:inline-block" aria-hidden="true" />
+
+              {(
+                [
+                  { key: "desktop", label: "คอมพิวเตอร์" },
+                  { key: "tablet", label: "แท็บเล็ต (768px)" },
+                  { key: "mobile", label: "มือถือ (390px)" },
+                ] as const
+              ).map((entry) => (
+                <button
+                  key={entry.key}
+                  type="button"
+                  onClick={() => setViewport(entry.key)}
+                  aria-pressed={viewport === entry.key}
+                  className={tabClass(viewport === entry.key)}
+                >
+                  {entry.label}
+                </button>
+              ))}
             </div>
 
-            <div className={`bg-bg-subtle min-h-0 overflow-auto rounded-xl p-2 ${previewFullscreen ? "flex-1" : "lg:flex-1"}`}>
+            <div className={`bg-bg-subtle flex min-h-0 justify-center overflow-auto rounded-xl p-2 ${previewFullscreen ? "flex-1" : "lg:flex-1"}`}>
               <iframe
                 key={`${mode}-${reloadKey}`}
                 ref={frameRef}
@@ -390,11 +411,15 @@ export function ChromeWorkspace({
                 }}
                 src={src}
                 title={strings.previewTitle}
-                className={
-                  previewFullscreen
-                    ? "bg-bg h-full w-full rounded-lg border-0"
-                    : "bg-bg h-[74vh] w-full rounded-lg border-0 lg:h-full"
-                }
+                className={[
+                  "bg-bg shrink-0 rounded-lg border-0 transition-all",
+                  previewFullscreen ? "h-full" : "h-[74vh] lg:h-full",
+                  viewport === "mobile"
+                    ? "w-[390px] max-w-full shadow-md"
+                    : viewport === "tablet"
+                      ? "w-[768px] max-w-full shadow-md"
+                      : "w-full",
+                ].join(" ")}
               />
             </div>
           </>
