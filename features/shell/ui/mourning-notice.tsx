@@ -290,6 +290,34 @@ export function MourningNotice({ images, labels: serverLabels, locale }: Mournin
               if (!mounted.includes(position) && position !== activeIndex) return null;
               const isActiveFrame = position === activeIndex;
 
+              const hasResponsive =
+                (typeof image.mobileSrc === "string" && image.mobileSrc !== "") ||
+                (typeof image.tabletSrc === "string" && image.tabletSrc !== "");
+
+              if (hasResponsive) {
+                return (
+                  <picture key={`${image.id ?? "frame"}-${String(position)}`}>
+                    {image.mobileSrc ? (
+                      <source media="(max-width: 639px)" srcSet={image.mobileSrc} />
+                    ) : null}
+                    {image.tabletSrc ? (
+                      <source media="(max-width: 1023px)" srcSet={image.tabletSrc} />
+                    ) : null}
+                    <img
+                      src={image.src}
+                      alt={isActiveFrame ? image.alt : ""}
+                      aria-hidden={!isActiveFrame}
+                      data-mourning-frame=""
+                      data-state={isActiveFrame ? "active" : "idle"}
+                      width={image.width}
+                      height={image.height}
+                      loading={isActiveFrame ? "eager" : "lazy"}
+                      className="absolute inset-0 h-full w-full rounded-2xl border border-line-strong bg-surface object-contain"
+                    />
+                  </picture>
+                );
+              }
+
               return (
                 <Image
                   key={`${image.id ?? "frame"}-${String(position)}`}

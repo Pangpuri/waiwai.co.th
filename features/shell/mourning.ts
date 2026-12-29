@@ -47,6 +47,14 @@ export type MourningNoticeImage = {
   readonly alt: string;
   readonly width: number;
   readonly height: number;
+  /** ภาพสำหรับแท็บเล็ต (ไม่บังคับ — ว่าง = ใช้ภาพคอม) */
+  readonly tabletSrc?: string | null;
+  readonly tabletWidth?: number | null;
+  readonly tabletHeight?: number | null;
+  /** ภาพสำหรับมือถือ (ไม่บังคับ — ว่าง = ใช้ภาพแท็บเล็ตหรือภาพคอม) */
+  readonly mobileSrc?: string | null;
+  readonly mobileWidth?: number | null;
+  readonly mobileHeight?: number | null;
 };
 
 /** ข้อมูลภาพ + alt ที่แปลแล้ว (ประกอบใน Server Component แล้วส่งเข้า Client Component) */

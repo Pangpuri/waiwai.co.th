@@ -425,7 +425,7 @@ export function MourningEditor({
             </div>
             <ImageDrop
               strings={strings}
-              label={strings.mourningImageFileLabel}
+              label={`${strings.mourningImageFileLabel} — คอมพิวเตอร์ (1800×600 · 3:1)`}
               value={(() => {
                 const image = config.images[Math.min(selectedImage, config.images.length - 1)];
                 return image === undefined ? null : { path: image.path, altTh: image.altTh, altEn: image.altEn, hasWatermark: false };
@@ -438,6 +438,51 @@ export function MourningEditor({
               dropPrompt={strings.mourningDropPrompt}
               compact
             />
+
+            <div className="border-line grid gap-3 border-t pt-3 sm:grid-cols-2">
+              <ImageDrop
+                strings={strings}
+                label="ภาพสำหรับแท็บเล็ต (ไม่บังคับ · 1200×900 · 4:3)"
+                showAltFields={false}
+                value={(() => {
+                  const image = config.images[Math.min(selectedImage, config.images.length - 1)];
+                  const tabletPath = image?.tabletPath ?? "";
+                  return image === undefined || tabletPath === ""
+                    ? null
+                    : { path: tabletPath, altTh: image.altTh, altEn: image.altEn, hasWatermark: false };
+                })()}
+                onChange={(patch) => {
+                  const idx = Math.min(selectedImage, config.images.length - 1);
+                  if (patch.path !== undefined) {
+                    updateImage(idx, { tabletPath: patch.path === "" ? null : patch.path });
+                  }
+                }}
+                frameHint="ว่างไว้ = ใช้ภาพคอมพิวเตอร์แทน"
+                cropAspect={4 / 3}
+                compact
+              />
+              <ImageDrop
+                strings={strings}
+                label="ภาพสำหรับมือถือ (ไม่บังคับ · 1080×1350 · 4:5)"
+                showAltFields={false}
+                value={(() => {
+                  const image = config.images[Math.min(selectedImage, config.images.length - 1)];
+                  const mobilePath = image?.mobilePath ?? "";
+                  return image === undefined || mobilePath === ""
+                    ? null
+                    : { path: mobilePath, altTh: image.altTh, altEn: image.altEn, hasWatermark: false };
+                })()}
+                onChange={(patch) => {
+                  const idx = Math.min(selectedImage, config.images.length - 1);
+                  if (patch.path !== undefined) {
+                    updateImage(idx, { mobilePath: patch.path === "" ? null : patch.path });
+                  }
+                }}
+                frameHint="ว่างไว้ = ใช้ภาพแท็บเล็ตหรือคอมพิวเตอร์แทน"
+                cropAspect={4 / 5}
+                compact
+              />
+            </div>
           </div>
         )}
 

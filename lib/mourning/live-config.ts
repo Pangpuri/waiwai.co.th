@@ -46,6 +46,14 @@ export function toLiveImage(raw: unknown): MourningNoticeImage | null {
     readonly altTh?: unknown;
     readonly width?: unknown;
     readonly height?: unknown;
+    readonly tabletSrc?: unknown;
+    readonly tabletPath?: unknown;
+    readonly tabletWidth?: unknown;
+    readonly tabletHeight?: unknown;
+    readonly mobileSrc?: unknown;
+    readonly mobilePath?: unknown;
+    readonly mobileWidth?: unknown;
+    readonly mobileHeight?: unknown;
   };
   const src =
     typeof item.src === "string" && item.src !== ""
@@ -65,12 +73,38 @@ export function toLiveImage(raw: unknown): MourningNoticeImage | null {
       : typeof item.altTh === "string"
         ? item.altTh
         : "";
+  const tabletSrc =
+    typeof item.tabletSrc === "string" && item.tabletSrc !== ""
+      ? item.tabletSrc
+      : typeof item.tabletPath === "string" && item.tabletPath !== ""
+        ? item.tabletPath
+        : null;
+  const mobileSrc =
+    typeof item.mobileSrc === "string" && item.mobileSrc !== ""
+      ? item.mobileSrc
+      : typeof item.mobilePath === "string" && item.mobilePath !== ""
+        ? item.mobilePath
+        : null;
   return {
     id: typeof item.id === "string" && item.id !== "" ? item.id : src,
     src,
     alt,
     width,
     height,
+    ...(tabletSrc !== null
+      ? {
+          tabletSrc,
+          tabletWidth: typeof item.tabletWidth === "number" && item.tabletWidth > 0 ? item.tabletWidth : null,
+          tabletHeight: typeof item.tabletHeight === "number" && item.tabletHeight > 0 ? item.tabletHeight : null,
+        }
+      : {}),
+    ...(mobileSrc !== null
+      ? {
+          mobileSrc,
+          mobileWidth: typeof item.mobileWidth === "number" && item.mobileWidth > 0 ? item.mobileWidth : null,
+          mobileHeight: typeof item.mobileHeight === "number" && item.mobileHeight > 0 ? item.mobileHeight : null,
+        }
+      : {}),
   };
 }
 

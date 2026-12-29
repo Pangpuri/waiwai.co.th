@@ -41,6 +41,14 @@ export type MourningImageConfig = {
   readonly altEn: string;
   readonly width: number | null;
   readonly height: number | null;
+  /** ภาพสำหรับแท็บเล็ต (ไม่บังคับ — ว่าง = ใช้ภาพคอม) */
+  readonly tabletPath?: string | null;
+  readonly tabletWidth?: number | null;
+  readonly tabletHeight?: number | null;
+  /** ภาพสำหรับมือถือ (ไม่บังคับ — ว่าง = ใช้ภาพแท็บเล็ตหรือภาพคอม) */
+  readonly mobilePath?: string | null;
+  readonly mobileWidth?: number | null;
+  readonly mobileHeight?: number | null;
 };
 
 export type MourningConfig = {
@@ -126,12 +134,22 @@ export function parseMourningConfig(raw: unknown, messages: Messages): MourningP
     const width = typeof entry["width"] === "number" && entry["width"] > 0 ? Math.trunc(entry["width"]) : null;
     const height = typeof entry["height"] === "number" && entry["height"] > 0 ? Math.trunc(entry["height"]) : null;
 
+    const tabletPath = typeof entry["tabletPath"] === "string" ? entry["tabletPath"].trim() : "";
+    const tabletWidth = typeof entry["tabletWidth"] === "number" && entry["tabletWidth"] > 0 ? Math.trunc(entry["tabletWidth"]) : null;
+    const tabletHeight = typeof entry["tabletHeight"] === "number" && entry["tabletHeight"] > 0 ? Math.trunc(entry["tabletHeight"]) : null;
+
+    const mobilePath = typeof entry["mobilePath"] === "string" ? entry["mobilePath"].trim() : "";
+    const mobileWidth = typeof entry["mobileWidth"] === "number" && entry["mobileWidth"] > 0 ? Math.trunc(entry["mobileWidth"]) : null;
+    const mobileHeight = typeof entry["mobileHeight"] === "number" && entry["mobileHeight"] > 0 ? Math.trunc(entry["mobileHeight"]) : null;
+
     images.push({
       path,
       altTh: typeof entry["altTh"] === "string" ? entry["altTh"] : "",
       altEn: typeof entry["altEn"] === "string" ? entry["altEn"] : "",
       width,
       height,
+      ...(tabletPath !== "" ? { tabletPath, tabletWidth, tabletHeight } : {}),
+      ...(mobilePath !== "" ? { mobilePath, mobileWidth, mobileHeight } : {}),
     });
   });
 
@@ -248,7 +266,15 @@ function textChanged(a: LocalizedValue, b: LocalizedValue): boolean {
 }
 
 function imageChanged(a: MourningImageConfig, b: MourningImageConfig): boolean {
-  return a.path !== b.path || a.altTh !== b.altTh || a.altEn !== b.altEn || a.width !== b.width || a.height !== b.height;
+  return (
+    a.path !== b.path ||
+    a.altTh !== b.altTh ||
+    a.altEn !== b.altEn ||
+    a.width !== b.width ||
+    a.height !== b.height ||
+    (a.tabletPath ?? "") !== (b.tabletPath ?? "") ||
+    (a.mobilePath ?? "") !== (b.mobilePath ?? "")
+  );
 }
 
 /**
