@@ -109,7 +109,7 @@ export default async function AdminProductCategoriesPage({
   const defaultsReady = defaults.length > 0;
 
   return (
-    <main className="container-site flex flex-col gap-6 py-8">
+    <main className="admin-page flex flex-col gap-6 py-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-fg text-xl font-semibold">{m2.title}</h1>

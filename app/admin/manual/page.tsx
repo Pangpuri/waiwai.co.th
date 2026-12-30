@@ -46,7 +46,7 @@ export default async function AdminManualPage() {
   ];
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-10">
+    <main className="admin-page flex flex-col gap-8 py-10">
       <header className="border-line bg-surface flex flex-col gap-3 rounded-2xl border p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>

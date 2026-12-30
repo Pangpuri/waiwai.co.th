@@ -32,7 +32,7 @@ export default async function AdminSettingsPage() {
   const library = media.map((item) => ({ id: item.id, filename: item.filename, path: `/media/${item.id}` }));
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-8">
+    <main className="admin-page flex flex-col gap-4 py-8">
       <header className="flex flex-col gap-1">
         <h1 className="text-fg text-2xl font-bold">{strings.settingsTitle}</h1>
         <p className="text-fg-muted text-sm">{strings.settingsHint}</p>

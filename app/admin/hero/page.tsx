@@ -103,7 +103,7 @@ export default async function AdminHeroPage({
 
   return (
     <ImageLibraryProvider items={imageLibrary}>
-      <div className="container-site flex flex-col gap-6 py-10">
+      <div className="admin-page flex flex-col gap-6 py-10">
       <header className="flex flex-col gap-2">
         <h1 className="text-fg text-2xl font-semibold">{s.heroAdminTitle}</h1>
         <p className="text-fg-muted max-w-3xl text-sm">{s.heroAdminIntro}</p>

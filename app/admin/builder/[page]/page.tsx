@@ -127,7 +127,7 @@ export default async function AdminBuilderPage({
 
   if (!isDatabaseConfigured()) {
     return (
-      <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-10">
+      <main className="admin-page flex flex-col gap-4 py-10">
         <section className="border-line bg-surface-raised rounded-2xl border p-5">
           <p className="text-fg-muted text-sm">{strings.dbMissingShort}</p>
         </section>
@@ -234,7 +234,7 @@ export default async function AdminBuilderPage({
   };
 
   return (
-    <main className="mx-auto flex max-w-[1800px] flex-col gap-4 px-4 py-6">
+    <main className="admin-page flex flex-col gap-4 py-6">
       {/*
         ⚠️ รอบที่ 268: **ถอดแถบแท็บ "หน้า" ออก** (มติเจ้าของ) — เหตุผลจากหลักฐานจริง:
         · แท็บสร้างจาก *ทุกแถวของตาราง `page`* ⇒ หน้าที่ไม่มีจอตัวสร้างแล้ว (เช่น `careers` รอบที่ 266) กลายเป็น **แท็บตาย กดแล้ว 404**

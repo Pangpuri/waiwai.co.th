@@ -52,7 +52,7 @@ export default async function AdminRecipeEditorPage({
   const selectedRevision = selectedSnapshot === null ? null : (revisions.find((item) => item.id === selectedRevisionId) ?? null);
   const revisionChanges = selectedSnapshot === null ? [] : revisionDiff(selectedSnapshot, currentSnapshot);
   return (
-    <main className="container-site py-10">
+    <main className="admin-page py-10">
       <p className="text-sm">
         <Link href="/admin/recipes" className="text-link underline underline-offset-4">
           ← {m.recipesAdminBackToList}

@@ -81,7 +81,7 @@ export default async function AdminNewsPage({
   }
 
   return (
-    <main className="container-site py-10">
+    <main className="admin-page py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">{m.newsAdminTitle}</h1>

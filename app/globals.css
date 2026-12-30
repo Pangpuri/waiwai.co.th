@@ -1162,6 +1162,19 @@ html[data-hero-card="shown"] [data-hero-card-panel] {
   }
 }
 
+/* กรอบเนื้อหาหลังบ้าน — เต็มความกว้างพื้นที่เนื้อหา (ขนาดขึ้นกับจอผู้ใช้หลังบ้าน · ไม่จำกัด max-width)
+   ใช้กับทุกหน้าหลังบ้าน ยกเว้นหน้าที่ตั้งใจให้แคบ (users · account · login · error) */
+@utility admin-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: none;
+  padding-inline: 1.25rem;
+
+  @media (min-width: 768px) {
+    padding-inline: 2rem;
+  }
+}
+
 /* ลวดลายเส้นเฉียงแบบถุงบะหมี่ — ใช้เป็นพื้นหลังตกแต่ง */
 @utility bg-stripes-brand {
   background-image: repeating-linear-gradient(

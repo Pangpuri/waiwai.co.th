@@ -138,7 +138,7 @@ export default async function AdminPreviewLinksPage() {
   };
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8">
+    <main className="admin-page flex flex-col gap-4 py-8">
       <header className="flex flex-col gap-1">
         <h1 className="text-fg text-2xl font-bold">{strings.previewLinkTitle}</h1>
         <p className="text-fg-muted text-sm">{strings.previewLinkHint}</p>

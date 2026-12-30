@@ -54,7 +54,7 @@ export default async function AdminCareerEditPage({
   const board = buildBoard(messages);
 
   return (
-    <main className="container-site py-10">
+    <main className="admin-page py-10">
       <p className="text-fg-muted text-sm">
         <Link href="/admin/careers" className="text-link underline underline-offset-4">
           {m.backToList}
