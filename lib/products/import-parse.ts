@@ -164,8 +164,11 @@ export function splitDetailFields(text: string): Pick<ParsedDetailPage, "allerge
     return normalizeText(text.slice(after, end)).replace(/^[:：\-–—\s]+/, "").replace(/[-–—\s]+$/, "");
   };
 
+  /* ต้นฉบับบางหน้าเขียน "ข้อมูลผู้แพ้อาหาร" (ไม่มี "สำหรับ") — พบที่หน้า 19520 */
+  const allergenMarker = ["ข้อมูลสำหรับผู้แพ้อาหาร", "ข้อมูลผู้แพ้อาหาร"].find((marker) => text.includes(marker)) ?? "";
+
   return {
-    allergensTh: valueAfter("ข้อมูลสำหรับผู้แพ้อาหาร", "น้ำหนักสุทธิ"),
+    allergensTh: allergenMarker === "" ? "" : valueAfter(allergenMarker, "น้ำหนักสุทธิ"),
     netWeightTh: valueAfter("น้ำหนักสุทธิ", "(อย.)"),
     fdaNumber: valueAfter("(อย.)", "ขนาดบรรจุ"),
     packagingTh: valueAfter("ขนาดบรรจุ", ""),
@@ -213,6 +216,15 @@ export function parseDetailPage(html: string, options: { readonly nameTh: string
         const name = normalizeText(options.nameTh);
         taglineTh = name !== "" && trimmed.startsWith(name) ? normalizeText(trimmed.slice(name.length)) : trimmed;
         continue;
+      }
+
+      /* แถวส่วนผสมแบบ 2 คอลัมน์ (ไทย | %) — บางหน้าเว็บเดิมไม่มีชื่ออังกฤษ (เช่น 14809 · 46112 · 40514) */
+      if (cells.length === 2 && firstCell !== undefined && firstCell !== "" && !firstCell.includes(marker)) {
+        const secondCell = cells[1] ?? "";
+        if (/^\d/.test(secondCell) && secondCell.includes("%")) {
+          ingredients.push({ nameTh: firstCell, nameEn: "", percentText: secondCell });
+          continue;
+        }
       }
 
       /* แถวส่วนผสม: ไทย | อังกฤษ | % */

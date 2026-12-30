@@ -238,6 +238,27 @@ test("import-parse: หน้าที่ไม่มีตารางส่ว
   assert.equal(parsed.detailsTh, "");
 });
 
+test("import-parse: ส่วนผสมแบบ 2 คอลัมน์ (ไทย | %) และป้าย 'ข้อมูลผู้แพ้อาหาร' แบบไม่มี 'สำหรับ'", () => {
+  const html = `<html><body><table><tbody>
+    <tr><td></td><td></td><td>บะหมี่กึ่งสำเร็จรูป รสเป็ดพะโล้ ส่วนประกอบที่สำคัญ / Ingredients</td></tr>
+    <tr><td>แป้งสาลี</td><td>62.00%</td></tr>
+    <tr><td>น้ำมันปาล์ม</td><td>1.50 %</td></tr>
+    <tr><td>เกลือ</td><td>ไม่ระบุ</td></tr>
+    <tr><td>วัตถุปรุงแต่งรสอาหาร ข้อมูลผู้แพ้อาหาร : มีแป้งสาลี ถั่วเหลือง น้ำหนักสุทธิ 60 กรัม (อย.) 73-1-30323-2-0045 ขนาดบรรจุ กล่อง 30 ซอง</td></tr>
+  </tbody></table></body></html>`;
+  const parsed = parseDetailPage(html, { nameTh: "บะหมี่กึ่งสำเร็จรูป รสเป็ดพะโล้" });
+
+  assert.deepEqual(parsed.ingredients, [
+    { nameTh: "แป้งสาลี", nameEn: "", percentText: "62.00%" },
+    { nameTh: "น้ำมันปาล์ม", nameEn: "", percentText: "1.50 %" },
+  ]);
+  assert.equal(parsed.taglineTh, "", "ต้นฉบับมีแต่ชื่อสินค้า + marker ⇒ คำโปรยว่าง (ไม่เดา)");
+  assert.equal(parsed.allergensTh, "มีแป้งสาลี ถั่วเหลือง");
+  assert.equal(parsed.netWeightTh, "60 กรัม");
+  assert.equal(parsed.fdaNumber, "73-1-30323-2-0045");
+  assert.equal(parsed.packagingTh, "กล่อง 30 ซอง");
+});
+
 /* ── 4) ตัวตรวจข้อมูล ─────────────────────────────────────────────────────── */
 
 const validProduct: ProductInput = {
