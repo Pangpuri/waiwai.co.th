@@ -4,6 +4,7 @@ import { listSubmissions, type SubmissionRow } from "@/lib/forms/repository";
 import { jobTitle, jobTitleByTopic } from "@/lib/careers/model";
 import { contactTopicLabelBilingual } from "@/lib/forms/email-message";
 import { listJobPostingsForAdmin } from "@/lib/careers/repository";
+import { formatBangkokDate } from "@/lib/format";
 
 /**
  * ดาวน์โหลดผู้ติดต่อเป็น CSV (X1.9)
@@ -53,7 +54,7 @@ export async function GET(): Promise<Response> {
 
   const rows = await listSubmissions({ limit: 500 });
   const csv = toCsv(rows, columnsOf(await loadJobTitlesById()));
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = formatBangkokDate(new Date());
 
   return new Response(csv, {
     headers: {

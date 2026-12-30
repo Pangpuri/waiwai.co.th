@@ -1,4 +1,5 @@
 import { requireAdminUser } from "@/lib/auth/dal";
+import { formatBangkokDate } from "@/lib/format";
 import { categoryPresetPayload, serializeCategoryPreset } from "@/lib/products/categories";
 import { categorySnapshotOf, listAdminCategories } from "@/lib/products/categories-repository";
 
@@ -17,7 +18,7 @@ export async function GET(): Promise<Response> {
 
   const rows = await listAdminCategories();
   const body = serializeCategoryPreset(categoryPresetPayload(rows.map(categorySnapshotOf)));
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = formatBangkokDate(new Date());
 
   return new Response(body, {
     headers: {

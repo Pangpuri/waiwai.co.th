@@ -132,7 +132,6 @@ test("admin timezone: โค้ดหลังบ้านห้ามตัด 
         continue;
       }
       if (!/\.(ts|tsx)$/.test(entry)) continue;
-      if (full.replaceAll("\\", "/").endsWith("/export/route.ts")) continue; // ชื่อไฟล์ export ไม่ใช่เวลาบนหน้าจอ
       const source = readFileSync(full, "utf8");
       if (/\.slice\(\s*0\s*,\s*(10|16)\s*\)/.test(source)) offenders.push(full);
     }
@@ -140,4 +139,15 @@ test("admin timezone: โค้ดหลังบ้านห้ามตัด 
   scan(join(process.cwd(), "app", "admin"));
   scan(join(process.cwd(), "features", "admin"));
   assert.deepEqual(offenders, [], "พบการตัดสตริงวันที่/เวลาแบบ UTC — ต้องใช้ formatBangkokStamp/formatBangkokDate");
+
+  /* ชื่อไฟล์ export ต้องเป็นวันที่ไทยด้วย (ไม่ใช่วันที่ UTC) */
+  for (const file of [
+    "app/admin/builder/chrome/export/route.ts",
+    "app/admin/inbox/export/route.ts",
+    "app/admin/product-categories/export/route.ts",
+  ]) {
+    const source = readFileSync(join(process.cwd(), file), "utf8");
+    assert.ok(source.includes("formatBangkokDate(new Date())"), `${file}: ชื่อไฟล์ export ต้องใช้วันที่ไทย`);
+    assert.ok(!source.includes("toISOString().slice(0, 10)"), `${file}: ห้ามใช้ชื่อไฟล์เป็นวันที่ UTC`);
+  }
 });

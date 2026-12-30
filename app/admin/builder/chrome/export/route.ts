@@ -1,6 +1,7 @@
 import { requireAdminUser } from "@/lib/auth/dal";
 import { listChromePresets } from "@/lib/chrome/preset-repository";
 import { serializeChromePresetExport } from "@/lib/chrome/presets";
+import { formatBangkokDate } from "@/lib/format";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
 
 /**
@@ -20,7 +21,7 @@ export async function GET(): Promise<Response> {
   const messages = await getMessagesFor("th");
   const presets = await listChromePresets(messages);
   const body = serializeChromePresetExport(presets, new Date().toISOString());
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = formatBangkokDate(new Date());
 
   return new Response(body, {
     headers: {
