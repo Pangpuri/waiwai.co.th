@@ -1,5 +1,6 @@
 import { closePool, isDatabaseConfigured } from "@/db/pool";
 import { ensureImportedMedia, type ImportMediaCache } from "@/lib/import/media";
+import { applyProductCardLinkFixes } from "@/lib/products/import-fixes";
 import { normalizeText, parseCategoryPage, parseDetailPage } from "@/lib/products/import-parse";
 import {
   productIdOfSourceId,
@@ -26,6 +27,8 @@ import {
  *   npm run products:import                    → ดึงจากเว็บจริง (ต้องมี DATABASE_URL)
  *   npm run products:import -- --dry-run       → แกะ + รายงานผล ไม่เขียนอะไร
  *   npm run products:import -- --dir=<โฟลเดอร์> → อ่าน HTML ที่บันทึกไว้ (ไม่ต้องต่อเน็ต)
+ *   npm run products:import -- --dir=<โฟลเดอร์> --category=instant-noodles --only=27920
+ *                                              → ซ่อมเฉพาะหมวด/เฉพาะสินค้า (ไม่แตะข้อมูลหมวด · ห้ามใช้กับ --prune)
  *   npm run products:import -- --force         → ⚠️ เขียนทับแม้สินค้านั้นถูกแก้จากหลังบ้าน (ค่าเริ่มต้น = ไม่ทับ)
  *
  * กติกา
@@ -77,7 +80,18 @@ type Options = {
   readonly prune: boolean;
   /** ย้ายของที่หายไปเข้าถังขยะจริง (ไม่ลบถาวร) */
   readonly pruneApply: boolean;
+  /** จำกัดเฉพาะหมวด (slug) — ใช้กับงานซ่อมรายหมวด/--dir (ไม่แตะข้อมูลหมวด) */
+  readonly categories: readonly string[];
+  /** จำกัดเฉพาะ source id ของสินค้า — ใช้กับงานซ่อมรายตัว */
+  readonly only: readonly string[];
 };
+
+function parseList(value: string): readonly string[] {
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => item !== "");
+}
 
 function parseArgs(argv: readonly string[]): Options {
   let dryRun = false;
@@ -85,6 +99,8 @@ function parseArgs(argv: readonly string[]): Options {
   let force = false;
   let prune = false;
   let pruneApply = false;
+  const categories: string[] = [];
+  const only: string[] = [];
   for (const arg of argv) {
     if (arg === "--dry-run") dryRun = true;
     else if (arg === "--force") force = true;
@@ -92,10 +108,11 @@ function parseArgs(argv: readonly string[]): Options {
     else if (arg === "--prune-apply") {
       prune = true;
       pruneApply = true;
-    }
-    else if (arg.startsWith("--dir=")) dir = arg.slice("--dir=".length);
+    } else if (arg.startsWith("--dir=")) dir = arg.slice("--dir=".length);
+    else if (arg.startsWith("--category=")) categories.push(...parseList(arg.slice("--category=".length)));
+    else if (arg.startsWith("--only=")) only.push(...parseList(arg.slice("--only=".length)));
   }
-  return { dryRun, dir, force, prune, pruneApply };
+  return { dryRun, dir, force, prune, pruneApply, categories, only };
 }
 
 function log(message: string): void {
@@ -156,60 +173,97 @@ if (!target.ok) process.exit(1);
     return;
   }
 
+  const unknownCategories = options.categories.filter((id) => !SOURCES.some((source) => source.categoryId === id));
+  if (unknownCategories.length > 0) {
+    log(`✗ ไม่รู้จักหมวดใน --category: ${unknownCategories.join(", ")} (ใช้ได้: ${SOURCES.map((source) => source.categoryId).join(", ")})`);
+    process.exitCode = 1;
+    return;
+  }
+  if (options.prune && (options.categories.length > 0 || options.only.length > 0)) {
+    log("✗ ห้ามใช้ --prune ร่วมกับ --category/--only — รายการที่พบจะไม่ครบทั้งเว็บ และสินค้าอื่นจะถูกย้ายเข้าถังขยะ");
+    process.exitCode = 1;
+    return;
+  }
+  const activeSources =
+    options.categories.length === 0
+      ? SOURCES
+      : SOURCES.filter((source) => options.categories.includes(source.categoryId));
+  const targeted = options.only.length > 0;
+  const matchedOnly = new Set<string>();
+
   const mediaCache: ImportMediaCache = new Map();
   const stats = { newImages: 0, reusedImages: 0, products: 0, ingredients: 0, skippedDuplicates: 0, skippedInvalid: 0, protectedEdits: 0 };
   /* id ที่เจอในรอบนี้ — ใช้คำนวณ --prune (ของที่หายจากต้นทาง) */
   const importedIds: string[] = [];
   const issues: string[] = [];
 
-  for (const source of SOURCES) {
+  for (const source of activeSources) {
     log(`\n── ${source.categoryId} (เว็บเดิม ${source.sourceId}) ──`);
 
     const categoryHtml =
       options.dir === null ? await fetchText(`${BASE_URL}${source.path}`) : await readLocal(options.dir, `page-${source.sourceId}.html`);
     const parsedPage = parseCategoryPage(categoryHtml);
+    /* แก้การ์ดที่เว็บเดิมลิงก์ผิดหน้าก่อนตรวจ "สินค้าซ้ำ" (ดู lib/products/import-fixes.ts) */
+    const fixedCards = applyProductCardLinkFixes(source.categoryId, parsedPage.products);
 
-    const categoryIssues = validateCategoryInput({
-      id: source.categoryId,
-      sourceId: source.sourceId,
-      /* ชื่อหมวดมาจากพจนานุกรม (ค่า fallback) — ตัวนำเข้าไม่เขียนทับชื่อที่เจ้าของตั้งไว้ */
-      nameTh: "",
-      nameEn: "",
-      descriptionTh: parsedPage.descriptionTh,
-      descriptionEn: "",
-    });
-    for (const issue of categoryIssues) issues.push(`${source.categoryId}: ${issue.path} — ${issue.message}`);
+    /* ลำดับตามหน้าเว็บเดิมจริง (นับเฉพาะ sourceId ที่ไม่ซ้ำ) — ใช้คำนวณ sortOrder ในโหมด --only */
+    const uniqueIds = new Set<string>();
+    const sourceOrderById = new Map<string, number>();
+    for (const card of fixedCards) {
+      if (uniqueIds.has(card.sourceId)) continue;
+      sourceOrderById.set(card.sourceId, uniqueIds.size);
+      uniqueIds.add(card.sourceId);
+    }
 
-    const categoryImageId =
-      options.dryRun || parsedPage.heroImageUrl === ""
-        ? null
-        : await ensureMedia(parsedPage.heroImageUrl, source.categoryId, source.categoryId, mediaCache, stats);
+    /* โหมด --only = ซ่อมเฉพาะสินค้า: ไม่แตะข้อมูล/ภาพของหมวด */
+    if (!targeted) {
+      const categoryIssues = validateCategoryInput({
+        id: source.categoryId,
+        sourceId: source.sourceId,
+        /* ชื่อหมวดมาจากพจนานุกรม (ค่า fallback) — ตัวนำเข้าไม่เขียนทับชื่อที่เจ้าของตั้งไว้ */
+        nameTh: "",
+        nameEn: "",
+        descriptionTh: parsedPage.descriptionTh,
+        descriptionEn: "",
+      });
+      for (const issue of categoryIssues) issues.push(`${source.categoryId}: ${issue.path} — ${issue.message}`);
 
-    if (!options.dryRun) {
-      await upsertProductCategory(
-        {
-          id: source.categoryId,
-          sourceId: source.sourceId,
-          nameTh: "",
-          nameEn: "",
-          descriptionTh: parsedPage.descriptionTh,
-          descriptionEn: "",
-        },
-        ACTOR,
-        categoryImageId,
-        /* ⚠️ ไม่ส่งโลโก้ + ไม่ส่ง nameMode ⇒ "keep" ทั้งคู่ = รันนำเข้าซ้ำไม่ทับงานที่แก้จากหลังบ้าน */
-      );
+      const categoryImageId =
+        options.dryRun || parsedPage.heroImageUrl === ""
+          ? null
+          : await ensureMedia(parsedPage.heroImageUrl, source.categoryId, source.categoryId, mediaCache, stats);
+
+      if (!options.dryRun) {
+        await upsertProductCategory(
+          {
+            id: source.categoryId,
+            sourceId: source.sourceId,
+            nameTh: "",
+            nameEn: "",
+            descriptionTh: parsedPage.descriptionTh,
+            descriptionEn: "",
+          },
+          ACTOR,
+          categoryImageId,
+          /* ⚠️ ไม่ส่งโลโก้ + ไม่ส่ง nameMode ⇒ "keep" ทั้งคู่ = รันนำเข้าซ้ำไม่ทับงานที่แก้จากหลังบ้าน */
+        );
+      }
     }
 
     const seen = new Set<string>();
     let order = 0;
-    for (const card of parsedPage.products) {
+    let processed = 0;
+    for (const card of fixedCards) {
       if (seen.has(card.sourceId)) {
         stats.skippedDuplicates += 1;
         log(`   · ข้ามสินค้าซ้ำ (source ${card.sourceId}): ${card.nameTh}`);
         continue;
       }
       seen.add(card.sourceId);
+
+      /* โหมด --only: ข้ามการ์ดอื่นโดยไม่แตะ (แต่ sortOrder ยังอิงลำดับจริงในหน้าเว็บเดิม) */
+      if (targeted && !options.only.includes(card.sourceId)) continue;
+      if (targeted) matchedOnly.add(card.sourceId);
 
       const productInput = {
         id: productIdOfSourceId(card.sourceId),
@@ -232,7 +286,7 @@ if (!target.ok) process.exit(1);
         allergensEn: "",
         netWeightEn: "",
         packagingEn: "",
-        sortOrder: order,
+        sortOrder: targeted ? (sourceOrderById.get(card.sourceId) ?? order) : order,
       };
 
       /* หน้ารายละเอียด: คำโปรย + ส่วนผสม + ข้อความ (ถ้าดึงไม่ได้ = สินค้ายังอยู่ แต่ไม่มีรายละเอียด) */
@@ -285,6 +339,7 @@ if (!target.ok) process.exit(1);
           stats.protectedEdits += 1;
           /* นับเป็น "พบ" ใน log ต่อหมวด แต่ไม่นับเป็นรายการที่เขียนทับ */
           order += 1;
+          processed += 1;
           importedIds.push(productInput.id);
           log(`   ⓘ คงค่าเดิมไว้ (แก้จากหลังบ้าน): ${card.nameTh}`);
           continue;
@@ -296,13 +351,22 @@ if (!target.ok) process.exit(1);
       stats.products += 1;
       stats.ingredients += ingredients.length;
       order += 1;
+      processed += 1;
     }
 
-    log(`   ✓ ${source.categoryId}: ${order} สินค้า · คำอธิบาย ${parsedPage.descriptionTh.length} ตัวอักษร`);
+    log(`   ✓ ${source.categoryId}: ${targeted ? `${processed}/${uniqueIds.size}` : String(processed)} สินค้า · คำอธิบาย ${parsedPage.descriptionTh.length} ตัวอักษร`);
+  }
+
+  if (targeted) {
+    const notFound = options.only.filter((sourceId) => !matchedOnly.has(sourceId));
+    if (notFound.length > 0) {
+      log(`\n✗ ไม่พบ source id ที่ระบุใน --only: ${notFound.join(", ")}`);
+      process.exitCode = 1;
+    }
   }
 
   log("");
-  log(`สรุป: หมวด ${SOURCES.length} · สินค้า ${stats.products} · ส่วนผสม ${stats.ingredients}`);
+  log(`สรุป: หมวด ${activeSources.length} · สินค้า ${stats.products} · ส่วนผสม ${stats.ingredients}`);
   log(`      ภาพใหม่ ${stats.newImages} · ใช้ภาพเดิม (sha256 ซ้ำ) ${stats.reusedImages}`);
   log(`      ข้ามสินค้าซ้ำ ${stats.skippedDuplicates} · ข้ามเพราะข้อมูลไม่ผ่าน ${stats.skippedInvalid}`);
   log(`      คงค่าเดิมไว้ (แก้จากหลังบ้าน) ${stats.protectedEdits}`);

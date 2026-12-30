@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 import { readStrippedCss } from "./css-source.ts";
 
+import { applyProductCardLinkFixes } from "@/lib/products/import-fixes";
 import {
   decodeEntities,
   normalizeText,
@@ -124,6 +125,78 @@ test("import-parse: หน้าหมวดที่ไม่มีชื่อ
   assert.equal(only.groupEn, "");
   assert.equal(parsed.descriptionTh, "");
   assert.equal(parsed.heroImageUrl, "");
+});
+
+/* ── fixture: หน้าหมวดที่การ์ดลิงก์ผิดหน้า (ของจริง 2026-12-30 · instant-noodles 40599) ── */
+
+const BROKEN_LINK_CATEGORY_HTML = `
+<table><tbody>
+<tr>
+<td><a href="/th/pages/27913-plain"><img src="https://cache-x/filemanager/plain.png" /></a></td>
+<td><a href="/th/pages/27913-plain"><img src="https://cache-x/filemanager/cup-tomyum.png" /></a></td>
+</tr>
+<tr>
+<td><strong>บะหมี่กึ่งสำเร็จรูปไวไวชาม ปรุงสำเร็จ</strong></td>
+<td><strong>บะหมี่กึ่งสำเร็จรูปไวไวชาม รสต้มยำ(ดั้งเดิม)</strong></td>
+</tr>
+<tr><td>Oriental Style</td><td>Tom Yum Shrimp Cream Soup</td></tr>
+<tr><td>Instant Noodles (Bowl)</td><td>Instant Noodles (Bowl)</td></tr>
+</tbody></table>
+`;
+
+test("import-fixes: การ์ดชามรสต้มยำ(ดั้งเดิม) ที่เว็บเดิมลิงก์ไป 27913 ถูกแก้เป็น 27920 ก่อนตรวจสินค้าซ้ำ", () => {
+  const parsed = parseCategoryPage(BROKEN_LINK_CATEGORY_HTML);
+  assert.deepEqual(
+    parsed.products.map((item) => item.sourceId),
+    ["27913", "27913"],
+    "ตัวแกะดิบต้องเห็น sourceId ซ้ำตามหน้าที่เว็บเดิม (ต้นเหตุที่ p27920 หลุด)",
+  );
+
+  const fixed = applyProductCardLinkFixes("instant-noodles", parsed.products);
+  assert.deepEqual(
+    fixed.map((item) => item.sourceId),
+    ["27913", "27920"],
+  );
+
+  const repaired = fixed[1];
+  assert.ok(repaired !== undefined);
+  assert.equal(repaired.detailPath.startsWith("/th/pages/27920-"), true);
+  assert.equal(repaired.nameTh, "บะหมี่กึ่งสำเร็จรูปไวไวชาม รสต้มยำ(ดั้งเดิม)");
+  assert.equal(repaired.nameEn, "Tom Yum Shrimp Cream Soup");
+  assert.equal(repaired.groupEn, "Instant Noodles (Bowl)");
+  assert.equal(repaired.imageUrl.endsWith("cup-tomyum.png"), true, "ต้องคงรูปของการ์ดเดิม");
+
+  const original = fixed[0];
+  const rawFirst = parsed.products[0];
+  assert.ok(original !== undefined && rawFirst !== undefined);
+  assert.equal(original.detailPath, rawFirst.detailPath, "การ์ด 27913 ตัวจริงต้องไม่ถูกแก้");
+});
+
+test("import-fixes: ไม่แก้ถ้ามี sourceId ปลายทางอยู่แล้ว / คนละหมวด / ชื่อไม่ตรง (กันแก้เกินขอบเขต)", () => {
+  const card = (sourceId: string, nameTh: string) => ({
+    sourceId,
+    detailPath: `/th/pages/${sourceId}-x`,
+    imageUrl: `https://cache-x/filemanager/${sourceId}.png`,
+    nameTh,
+    nameEn: "",
+    groupTh: "",
+    groupEn: "",
+  });
+  const plain = card("27913", "บะหมี่กึ่งสำเร็จรูปไวไวชาม ปรุงสำเร็จ");
+  const broken = card("27913", "บะหมี่กึ่งสำเร็จรูปไวไวชาม รสต้มยำ(ดั้งเดิม)");
+  const real = card("27920", "บะหมี่กึ่งสำเร็จรูปไวไวชาม รสต้มยำ(ดั้งเดิม)");
+
+  assert.deepEqual(
+    applyProductCardLinkFixes("instant-noodles", [plain, real]),
+    [plain, real],
+    "ถ้าหน้าเว็บเดิมมี 27920 อยู่แล้ว ต้องไม่แก้การ์ด 27913 ให้กลายเป็น 27920 ซ้ำ",
+  );
+
+  const wrongCategory = applyProductCardLinkFixes("quick-zabb", [plain, broken]);
+  assert.equal(wrongCategory[1]?.sourceId, "27913", "กฎผูกกับหมวด — หมวดอื่นต้องไม่ถูกแก้");
+
+  const wrongName = applyProductCardLinkFixes("instant-noodles", [plain, card("27913", "บะหมี่กึ่งสำเร็จรูปไวไวชาม รสอื่น")]);
+  assert.equal(wrongName[1]?.sourceId, "27913", "ชื่อไม่ตรงเงื่อนไขต้องไม่ถูกแก้");
 });
 
 /* ── 3) หน้ารายละเอียด ───────────────────────────────────────────────────── */
