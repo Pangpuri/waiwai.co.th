@@ -1,3 +1,4 @@
+import { formatBangkokStamp } from "@/lib/format";
 import type { Messages } from "@/lib/i18n/messages/th";
 
 /**
@@ -15,19 +16,15 @@ import type { Messages } from "@/lib/i18n/messages/th";
 export const ACCOUNT_AUDIT_PREFIX = "admin-user-";
 
 /**
- * เวลาของร่องรอย (ISO จาก DB) → ข้อความสั้นที่อ่านได้
- * ⚠️ ตั้งใจแสดงเป็น UTC แบบตัดวินาที: หน้าภาพรวมหลังบ้านเดิมใช้แบบนี้ และไม่ต้องพึ่ง locale/timezone ของเซิร์ฟเวอร์
+ * เวลาของร่องรอย (ISO/Date จาก DB) → "YYYY-MM-DD HH:mm" **ตามเวลาไทย (Asia/Bangkok)**
+ * ⚠️ ค่าใน DB เป็น `timestamptz` (UTC instant) — เดิมตัดสตริง UTC ตรง ๆ ทำให้เวลาหลังบ้านคลาด 7 ชั่วโมง (รอบ 444)
  *
  * ⚠️ รอบที่ 197 (บั๊กจริง): ฟังก์ชันนี้เคยรับแค่ `string` ⇒ พอชั้นข้อมูลส่ง `Date` (สิ่งที่ Postgres คืนให้จริง
  *    สำหรับ `timestamptz`) มา หน้าจอพังทั้งหน้า (`iso.slice is not a function`) ⇒ ตอนนี้ **รับ `Date` ได้**
- *    และ **ห้ามโยน error ทุกกรณี** (ไม่มีค่า = คืนสตริงว่าง) — สตริงยังตัด 16 ตัวอักษรเหมือนเดิมเป๊ะ
+ *    และ **ห้ามโยน error ทุกกรณี** (ไม่มีค่า/ค่าเพี้ยน = คืนสตริงว่าง)
  */
 export function auditStamp(value: string | Date | null | undefined): string {
-  if (value === null || value === undefined) return "";
-  if (value instanceof Date) {
-    return Number.isFinite(value.getTime()) ? value.toISOString().slice(0, 16).replace("T", " ") : "";
-  }
-  return value.slice(0, 16).replace("T", " ");
+  return formatBangkokStamp(value);
 }
 
 export function auditActionLabel(strings: Messages["admin"], action: string): string {

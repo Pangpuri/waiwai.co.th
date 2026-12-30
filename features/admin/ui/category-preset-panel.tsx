@@ -10,6 +10,7 @@ import {
 } from "@/app/admin/product-categories/actions";
 import { AdminToast } from "@/features/admin/ui/admin-toast";
 import { INITIAL_CATEGORY_PRESET_STATE } from "@/features/admin/category-state";
+import { formatBangkokStamp } from "@/lib/format";
 import { fillTemplate } from "@/lib/i18n/template";
 import type { Messages } from "@/lib/i18n/messages/th";
 
@@ -115,7 +116,7 @@ export function CategoryPresetPanel(props: CategoryPresetPanelProps) {
               <span className="min-w-0">
                 <span className="text-fg block text-sm font-semibold">{preset.name}</span>
                 <span className="text-fg-muted block text-xs">
-                  {fillTemplate(m.presetCount, { count: String(preset.count) })} · {preset.createdAt.slice(0, 16).replace("T", " ")}
+                  {fillTemplate(m.presetCount, { count: String(preset.count) })} · {formatBangkokStamp(preset.createdAt)}
                 </span>
               </span>
               <span className="flex flex-wrap items-center gap-2">

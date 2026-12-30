@@ -1,5 +1,6 @@
 import { SettingsForm } from "@/features/admin/ui/settings-form";
 import { requireAdminUser } from "@/lib/auth/dal";
+import { formatBangkokStamp } from "@/lib/format";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
 import { listMedia } from "@/lib/media/repository";
 import { loadPageSeo } from "@/lib/pages/repository";
@@ -49,8 +50,8 @@ export default async function AdminSettingsPage() {
       />
 
       <p className="text-fg-muted text-xs">
-        {publishedAt === null ? "" : `${strings.publishedBadge} ${publishedAt.slice(0, 16).replace("T", " ")}`}
-        {draftUpdatedAt === null ? "" : ` · ${strings.draftPrefix} ${draftUpdatedAt.slice(0, 16).replace("T", " ")}`}
+        {publishedAt === null ? "" : `${strings.publishedBadge} ${formatBangkokStamp(publishedAt)}`}
+        {draftUpdatedAt === null ? "" : ` · ${strings.draftPrefix} ${formatBangkokStamp(draftUpdatedAt)}`}
       </p>
     </main>
   );

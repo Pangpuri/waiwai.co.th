@@ -8,6 +8,7 @@ import {
 } from "@/features/admin/ui/user-manager";
 import { ACCOUNT_AUDIT_PREFIX, auditActionLabel, auditStamp } from "@/features/admin/audit-labels";
 import { roleLabelOf, roleScopeOf } from "@/features/admin/rbac-labels";
+import { formatBangkokStamp } from "@/lib/format";
 import { isDatabaseConfigured } from "@/db/pool";
 import { listAuditForActionPrefix } from "@/lib/audit/log";
 import { listActiveAdminSessions } from "@/lib/auth/sessions-repository";
@@ -112,12 +113,12 @@ export default async function AdminUsersPage() {
     role: user.role,
     roleLabel: roleLabelOf(user.role, strings),
     disabled: user.disabled,
-    lastLoginLabel: user.lastLoginAt === null ? strings.rbacNeverLoggedIn : user.lastLoginAt.slice(0, 16).replace("T", " "),
+    lastLoginLabel: user.lastLoginAt === null ? strings.rbacNeverLoggedIn : formatBangkokStamp(user.lastLoginAt),
     sessions: sessions.filter((session) => session.userId === user.id).map((session) => ({
       id: session.id,
-      startedLabel: session.createdAt.slice(0, 16).replace("T", " "),
-      lastSeenLabel: session.lastSeenAt.slice(0, 16).replace("T", " "),
-      expiresLabel: session.expiresAt.slice(0, 16).replace("T", " "),
+      startedLabel: formatBangkokStamp(session.createdAt),
+      lastSeenLabel: formatBangkokStamp(session.lastSeenAt),
+      expiresLabel: formatBangkokStamp(session.expiresAt),
       device: session.userAgent ?? "-",
     })),
   }));

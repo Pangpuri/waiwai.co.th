@@ -39,6 +39,7 @@ import {
 import { scrollTargetFor, scrollableAncestorOf } from "@/features/admin/ui/preview-scroll";
 import { AUTOSAVE_DELAY_MS, decideAutosave, needsLeaveWarning, shortTimeOf } from "@/lib/blocks/autosave";
 import { documentDiff } from "@/lib/blocks/diff";
+import { formatBangkokDate, formatBangkokStamp } from "@/lib/format";
 import { HISTORY_PANEL_LIMIT, MAX_PAGE_REVISIONS, PRUNE_HISTORY_CONFIRM_VALUE } from "@/lib/blocks/revision-plan";
 import { MAX_HERO_SLIDES } from "@/lib/blocks/types";
 import { CONTENT_PREVIEW_PART } from "@/lib/chrome/workspace-url";
@@ -306,9 +307,9 @@ function issueLabel(strings: Messages["admin"], code: string): string {
   return labels[code] ?? code;
 }
 
-/** เวลาของกำหนดเผยแพร่บนหน้าจอ — UTC ตัดวินาที (รูปแบบเดียวกับเวลาอื่นของหลังบ้าน) */
+/** เวลาของกำหนดเผยแพร่บนหน้าจอ — เวลาไทย (Asia/Bangkok) รูปแบบเดียวกับเวลาอื่นของหลังบ้าน */
 function scheduleStamp(iso: string): string {
-  return iso.slice(0, 16).replace("T", " ");
+  return formatBangkokStamp(iso);
 }
 
 /**
@@ -2542,8 +2543,8 @@ export function BlockBuilder({
         <div className="flex flex-col">
           <p className="text-fg-muted text-xs">{strings.builderIntro}</p>
           <p className="text-fg text-xs">
-            {publishedAt === null ? strings.notPublishedYet : fillTemplate(strings.publishedStatus, { time: publishedAt.slice(0, 16).replace("T", " ") })}
-            {draftUpdatedAt === null ? "" : ` · ${fillTemplate(strings.draftStatus, { time: draftUpdatedAt.slice(0, 16).replace("T", " ") })}`}
+            {publishedAt === null ? strings.notPublishedYet : fillTemplate(strings.publishedStatus, { time: formatBangkokStamp(publishedAt) })}
+            {draftUpdatedAt === null ? "" : ` · ${fillTemplate(strings.draftStatus, { time: formatBangkokStamp(draftUpdatedAt) })}`}
           </p>
           <p className="text-fg text-xs">
             {/* นับรวมบล็อกที่ซ้อนในคอลัมน์ (X1.1) — ตัวเลขเดียวกับที่หน้าจอ/ด่านตรวจใช้ */}
@@ -3245,7 +3246,7 @@ export function BlockBuilder({
                   {fillTemplate(strings.revisionLabel, {
                     revision: entry.revision,
                     blocks: entry.blockCount,
-                    time: entry.createdAt.slice(0, 16).replace("T", " "),
+                    time: formatBangkokStamp(entry.createdAt),
                   })}
                 </span>
                 <div className="flex flex-wrap items-center gap-1">
@@ -3387,7 +3388,7 @@ export function BlockBuilder({
                 <span className="text-fg text-xs font-semibold break-words">{preset.name}</span>
                 <span className="text-fg-muted text-[11px]">
                   {BLOCK_CATALOG.find((entry) => entry.type === preset.blockType)?.label ?? preset.blockType} ·{" "}
-                  {fillTemplate(strings.presetSavedAt, { time: preset.createdAt.slice(0, 10) })}
+                  {fillTemplate(strings.presetSavedAt, { time: formatBangkokDate(preset.createdAt) })}
                 </span>
                 <div className="flex flex-wrap gap-1">
                   <TinyButton

@@ -10,6 +10,7 @@ import { INITIAL_BUILDER_STATE, type BuilderState } from "@/features/admin/build
 import { AdminToast } from "@/features/admin/ui/admin-toast";
 import { ImageDrop } from "@/features/admin/ui/image-drop";
 import { latestVersionOf } from "@/lib/blocks/version";
+import { formatBangkokStamp } from "@/lib/format";
 import { fillTemplate } from "@/lib/i18n/template";
 import {
   MAX_MOURNING_IMAGES,
@@ -297,8 +298,8 @@ export function MourningEditor({
         <div className="flex flex-col">
           <p className="text-fg-muted text-xs">{strings.mourningIntro}</p>
           <p className="text-fg text-xs">
-            {publishedAt === null ? strings.notPublishedYet : fillTemplate(strings.publishedStatus, { time: publishedAt.slice(0, 16).replace("T", " ") })}
-            {draftUpdatedAt === null ? "" : ` · ${fillTemplate(strings.draftStatus, { time: draftUpdatedAt.slice(0, 16).replace("T", " ") })}`}
+            {publishedAt === null ? strings.notPublishedYet : fillTemplate(strings.publishedStatus, { time: formatBangkokStamp(publishedAt) })}
+            {draftUpdatedAt === null ? "" : ` · ${fillTemplate(strings.draftStatus, { time: formatBangkokStamp(draftUpdatedAt) })}`}
           </p>
         </div>
         <Link href="/admin" className="text-link focus-visible:ring-ring text-sm font-semibold underline underline-offset-4">

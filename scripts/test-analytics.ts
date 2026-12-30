@@ -176,4 +176,10 @@ test("analytics: chart tick indexes stay readable for 30–31 day months", () =>
   assert.ok(dashboard.includes("sm:hidden") && dashboard.includes("hidden min-w-0 overflow-x-auto sm:block"), "ตารางต้องมีการ์ดบนมือถือและตารางบนจอใหญ่");
   assert.ok(dashboard.includes("sr-only") && dashboard.includes("title={pointText}"), "แท่งทุกแท่งต้องอ่านค่าเต็มได้ผ่าน screen reader/tooltip");
   assert.ok(dashboard.includes("chartTotal") && dashboard.includes("chartPeak"), "กราฟต้องมีสรุปรวม/ค่าสูงสุดให้อ่านง่าย โดยเฉพาะช่วง 30 วัน");
+
+  /* รอบ 444: คอลัมน์ "จำนวน" ต้องกว้างพอและไม่ตัดคำ (เดิมคำว่า "จำนวน" ขึ้นบรรทัดใหม่จนอ่านไม่ครบ) */
+  const clicksHeader = dashboard.match(/<th[^>]*>\s*\{strings\.columnClicks\}\s*<\/th>/)?.[0] ?? "";
+  assert.ok(clicksHeader.includes("whitespace-nowrap"), "หัวคอลัมน์ 'จำนวน' ต้องไม่ตัดคำขึ้นบรรทัดใหม่");
+  assert.ok(clicksHeader.includes("w-28") && clicksHeader.includes("min-w-[7rem]"), "คอลัมน์ 'จำนวน' ต้องมีความกว้างขั้นต่ำพอสมควร");
+  assert.ok(dashboard.includes("pl-4 text-right font-semibold whitespace-nowrap tabular-nums"), "ช่องตัวเลขจำนวนต้องไม่ตัดบรรทัด");
 });

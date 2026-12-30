@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { ACCOUNT_AUDIT_PREFIX, auditActionLabel, auditStamp } from "@/features/admin/audit-labels";
+import { formatBangkokDate, formatBangkokStamp } from "@/lib/format";
 import { th } from "@/lib/i18n/messages/th";
 
 /**
@@ -96,14 +97,47 @@ test("audit: รหัสเหตุการณ์ของบัญชีข�
   }
 });
 
-test("audit: auditStamp ตัดถึงนาทีและอ่านได้ (สตริงเหมือนเดิม · รับ Date ได้ · ห้ามพัง) — รอบที่ 197", () => {
-  assert.equal(auditStamp("2026-10-03T07:45:12.345Z"), "2026-10-03 07:45");
-  assert.equal(auditStamp("2026-10-03T07:45:12Z"), "2026-10-03 07:45", "ไม่มีมิลลิวินาทีก็ได้");
+test("audit: auditStamp แสดงเวลาไทย (Asia/Bangkok) ถึงนาที — รับสตริง/Date และไม่พัง", () => {
+  assert.equal(auditStamp("2026-10-03T07:45:12.345Z"), "2026-10-03 14:45");
+  assert.equal(auditStamp("2026-10-03T07:45:12Z"), "2026-10-03 14:45", "ไม่มีมิลลิวินาทีก็ได้");
+  assert.equal(auditStamp("2026-10-03T17:30:00Z"), "2026-10-04 00:30", "ข้ามวันตามเวลาไทย");
+  assert.equal(auditStamp("2026-12-31T17:00:00Z"), "2027-01-01 00:00", "ข้ามปีตามเวลาไทย");
 
   /* ★ บั๊กจริงรอบที่ 197: Postgres คืน `timestamptz` เป็น **Date** ⇒ เดิมหน้าจอ 500 ทั้งหน้า (`iso.slice is not a function`) */
-  assert.equal(auditStamp(new Date("2026-10-03T07:45:12.345Z")), "2026-10-03 07:45", "Date ต้องแปลงได้");
+  assert.equal(auditStamp(new Date("2026-10-03T07:45:12.345Z")), "2026-10-03 14:45", "Date ต้องแปลงได้");
   assert.equal(auditStamp(new Date(Number.NaN)), "", "Date เพี้ยน = ค่าว่าง (ไม่โยน error)");
+  assert.equal(auditStamp("ไม่ใช่เวลา"), "", "สตริงเพี้ยน = ค่าว่าง");
   assert.equal(auditStamp(null), "");
   assert.equal(auditStamp(undefined), "");
   assert.equal(auditStamp(""), "");
+});
+
+test("format: formatBangkokStamp/formatBangkokDate ใช้เวลาไทยเสมอ ไม่ขึ้นกับ timezone เครื่อง", () => {
+  assert.equal(formatBangkokStamp("2026-10-03T07:45:12.345Z"), "2026-10-03 14:45");
+  assert.equal(formatBangkokStamp("2026-10-03T17:30:00Z"), "2026-10-04 00:30");
+  assert.equal(formatBangkokStamp("bad"), "");
+  assert.equal(formatBangkokDate("2026-10-03T16:59:59Z"), "2026-10-03");
+  assert.equal(formatBangkokDate("2026-10-03T17:00:00Z"), "2026-10-04");
+  assert.equal(formatBangkokDate(null), "");
+  assert.equal(formatBangkokDate("bad"), "");
+});
+
+test("admin timezone: โค้ดหลังบ้านห้ามตัด ISO UTC ตรง ๆ (ต้องใช้ formatBangkokStamp/formatBangkokDate)", () => {
+  const offenders: string[] = [];
+  const scan = (dir: string): void => {
+    for (const entry of readdirSync(dir)) {
+      const full = join(dir, entry);
+      if (statSync(full).isDirectory()) {
+        scan(full);
+        continue;
+      }
+      if (!/\.(ts|tsx)$/.test(entry)) continue;
+      if (full.replaceAll("\\", "/").endsWith("/export/route.ts")) continue; // ชื่อไฟล์ export ไม่ใช่เวลาบนหน้าจอ
+      const source = readFileSync(full, "utf8");
+      if (/\.slice\(\s*0\s*,\s*(10|16)\s*\)/.test(source)) offenders.push(full);
+    }
+  };
+  scan(join(process.cwd(), "app", "admin"));
+  scan(join(process.cwd(), "features", "admin"));
+  assert.deepEqual(offenders, [], "พบการตัดสตริงวันที่/เวลาแบบ UTC — ต้องใช้ formatBangkokStamp/formatBangkokDate");
 });

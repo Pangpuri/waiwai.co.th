@@ -6,6 +6,7 @@ import {
   purgeRetentionNowAction,
 } from "@/app/admin/actions";
 import { auditActionLabel, auditStamp } from "@/features/admin/audit-labels";
+import { formatBangkokDate } from "@/lib/format";
 import { listRecentAudit } from "@/lib/audit/log";
 import { isAnalyticsIngestConfigured } from "@/db/pool";
 import { AnalyticsDashboard } from "@/features/admin/ui/analytics-dashboard";
@@ -243,7 +244,7 @@ export default async function AdminHomePage({
                         {describeRetention(step.days, "th")}
                       </td>
                       <td className="text-fg-muted py-1.5 pr-3 font-mono whitespace-nowrap">
-                        {step.cutoffIso.slice(0, 10)}
+                        {formatBangkokDate(step.cutoffIso)}
                       </td>
                       <td className="text-fg py-1.5 font-semibold">{retention.due[step.cls]}</td>
                     </tr>

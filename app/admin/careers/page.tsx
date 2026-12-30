@@ -11,6 +11,7 @@ import { AdminPageSeoSection } from "@/features/admin/page-seo-section";
 import { PageCopyForm } from "@/features/admin/ui/page-copy-form";
 import { ADMIN_DENIED_PATH, requireAdminUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/roles";
+import { formatBangkokDate } from "@/lib/format";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
 import { fillTemplate } from "@/lib/i18n/template";
 import { jobDepartment, jobStats, type JobPosting } from "@/lib/careers/model";
@@ -323,7 +324,7 @@ export default async function AdminCareersPage({
                     <td className="text-fg-muted py-3 pr-3 text-xs">{posting.sortOrder}</td>
                   ) : null}
                   <td className="text-fg-muted py-3 pr-3 text-xs">
-                    {posting.updatedBy === "" ? posting.updatedAt.slice(0, 10) : `${posting.updatedAt.slice(0, 10)} · ${posting.updatedBy}`}
+                    {posting.updatedBy === "" ? formatBangkokDate(posting.updatedAt) : `${formatBangkokDate(posting.updatedAt)} · ${posting.updatedBy}`}
                   </td>
                   <td className="py-3">
                     <div className="flex flex-wrap items-center gap-2">

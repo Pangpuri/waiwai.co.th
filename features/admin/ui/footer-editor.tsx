@@ -10,6 +10,7 @@ import { useAdminSiteTheme } from "@/features/admin/ui/site-theme-provider";
 import { ImageDrop } from "@/features/admin/ui/image-drop";
 import { NavIcon } from "@/features/shell/ui/nav-icon";
 import { latestVersionOf } from "@/lib/blocks/version";
+import { formatBangkokStamp } from "@/lib/format";
 import {
   footerBackgroundChoices,
   textSurfaceForFooterBackground,
@@ -668,8 +669,8 @@ export function FooterEditor({
       ) : null}
 
       <p className="text-fg-muted text-[11px]">
-        {publishedAt === null ? "" : publishedAt.slice(0, 16).replace("T", " ")}
-        {draftUpdatedAt === null ? "" : ` · ${strings.draftPrefix} ${draftUpdatedAt.slice(0, 16).replace("T", " ")}`}
+        {publishedAt === null ? "" : formatBangkokStamp(publishedAt)}
+        {draftUpdatedAt === null ? "" : ` · ${strings.draftPrefix} ${formatBangkokStamp(draftUpdatedAt)}`}
       </p>
 
       <div className="flex flex-wrap items-center gap-2">

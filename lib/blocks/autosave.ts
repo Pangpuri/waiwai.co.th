@@ -1,3 +1,5 @@
+import { formatBangkokStamp } from "@/lib/format";
+
 /**
  * นโยบาย "บันทึกอัตโนมัติ" (X1.5) — ตรรกะล้วน ทดสอบได้โดยไม่ต้องมี React
  *
@@ -49,8 +51,8 @@ export function needsLeaveWarning(dirty: boolean): boolean {
   return dirty;
 }
 
-/** ข้อความเวลาสั้น ๆ จาก ISO (YYYY-MM-DDTHH:MM:SS…) — ให้ตรงกับรูปแบบที่หน้าจออื่นใช้อยู่ */
+/** ข้อความเวลาสั้น ๆ จาก ISO → เวลาไทย "YYYY-MM-DD HH:mm" (Asia/Bangkok) ให้ตรงกับหน้าจออื่น */
 export function shortTimeOf(iso: string | null): string | null {
   if (iso === null) return null;
-  return iso.slice(0, 16).replace("T", " ");
+  return formatBangkokStamp(iso);
 }

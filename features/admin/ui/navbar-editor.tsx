@@ -9,6 +9,7 @@ import { ColorSwatchSelect } from "@/features/admin/ui/color-swatch-select";
 import { useAdminSiteTheme } from "@/features/admin/ui/site-theme-provider";
 import { ImageDrop } from "@/features/admin/ui/image-drop";
 import { latestVersionOf } from "@/lib/blocks/version";
+import { formatBangkokStamp } from "@/lib/format";
 import { toggleOpenId } from "@/lib/chrome/accordion";
 import {
   MAX_NAV_BUTTONS,
@@ -789,8 +790,8 @@ export function NavbarEditor({
       ) : null}
 
       <p className="text-fg-muted text-[11px]">
-        {publishedAt === null ? "" : `${publishedAt.slice(0, 16).replace("T", " ")}`}
-        {draftUpdatedAt === null ? "" : ` · ${str(rawStrings["draftPrefix"], "")} ${draftUpdatedAt.slice(0, 16).replace("T", " ")}`}
+        {publishedAt === null ? "" : `${formatBangkokStamp(publishedAt)}`}
+        {draftUpdatedAt === null ? "" : ` · ${str(rawStrings["draftPrefix"], "")} ${formatBangkokStamp(draftUpdatedAt)}`}
       </p>
 
       {/* ── บันทึก/เผยแพร่ ── */}

@@ -15,6 +15,7 @@ import { ThemeEditor } from "@/features/admin/ui/theme-editor";
 import { ImageLibraryProvider, type ImageLibraryItem } from "@/features/admin/ui/image-library";
 import { requireAdminUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/roles";
+import { formatBangkokStamp } from "@/lib/format";
 import { listMedia } from "@/lib/media/repository";
 import { loadDocumentRow, listRevisions } from "@/lib/blocks/repository";
 import {
@@ -129,8 +130,8 @@ export default async function ChromePage({
           {draft === null ? strings.chromeStatusClean : strings.chromeStatusDraft}
         </span>
         <span className="text-fg-muted text-[11px]">
-          {publishedAt === null ? "" : `${strings.chromeStatusPublishedAt} ${publishedAt.slice(0, 16).replace("T", " ")}`}
-          {draft === null ? "" : ` · ${strings.draftPrefix} ${draft.updatedAt.slice(0, 16).replace("T", " ")}`}
+          {publishedAt === null ? "" : `${strings.chromeStatusPublishedAt} ${formatBangkokStamp(publishedAt)}`}
+          {draft === null ? "" : ` · ${strings.draftPrefix} ${formatBangkokStamp(draft.updatedAt)}`}
         </span>
       </li>
     );
@@ -160,7 +161,7 @@ export default async function ChromePage({
     kind: preset.kind,
     name: preset.name,
     detail: detailOf(preset),
-    savedAt: preset.updatedAt.slice(0, 16).replace("T", " "),
+    savedAt: formatBangkokStamp(preset.updatedAt),
     /* ตัวอย่างเนื้อหาในชุด (รอบที่ 91) — เห็นรายการจริงก่อนกด "ใช้ชุดนี้" */
     preview: chromePresetPreview(preset.payload),
   }));
@@ -171,7 +172,7 @@ export default async function ChromePage({
     if (undo === null) return null;
     return fillTemplate(strings.chromePresetUndoAvailable, {
       name: undo.presetName ?? strings.chromePresetTitle,
-      time: undo.replacedAt.slice(0, 16).replace("T", " "),
+      time: formatBangkokStamp(undo.replacedAt),
     });
   };
 

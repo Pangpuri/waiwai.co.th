@@ -308,7 +308,8 @@ test("x1.5 autosave: หน่วง 3 วินาที และตัวช�
   assert.equal(AUTOSAVE_DELAY_MS, 3000);
   assert.equal(needsLeaveWarning(true), true);
   assert.equal(needsLeaveWarning(false), false);
-  assert.equal(shortTimeOf("2026-10-03T07:45:12.345Z"), "2026-10-03 07:45");
+  assert.equal(shortTimeOf("2026-10-03T07:45:12.345Z"), "2026-10-03 14:45", "เวลาไทย (Asia/Bangkok)");
+  assert.equal(shortTimeOf("2026-10-03T17:30:00Z"), "2026-10-04 00:30", "ข้ามวันตามเวลาไทย");
   assert.equal(shortTimeOf(null), null);
 });
 

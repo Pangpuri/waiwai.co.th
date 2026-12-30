@@ -4,6 +4,7 @@ import { updateMediaAltAction } from "@/app/admin/media/library-actions";
 import { MediaItemActions, MediaUpload } from "@/features/admin/ui/media-library";
 import { requireAdminUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/roles";
+import { formatBangkokDate } from "@/lib/format";
 import { formatBytes } from "@/lib/format/bytes";
 import { findMediaUsage, mediaStats, searchMedia, searchMediaCount, type MediaUsageKind } from "@/lib/media/repository";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
@@ -233,7 +234,7 @@ export default async function AdminMediaPage({
                         <span className="text-fg-muted">
                           {formatBytes(item.sizeBytes)}
                           {item.width === null || item.height === null ? "" : ` · ${item.width}×${item.height}`}
-                          {` · ${item.createdAt.slice(0, 10)}`}
+                          {` · ${formatBangkokDate(item.createdAt)}`}
                         </span>
                         <span className="text-fg-muted">
                           {strings.mediaPath}: <code className="break-all font-mono">{path}</code>

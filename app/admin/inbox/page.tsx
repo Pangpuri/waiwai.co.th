@@ -8,6 +8,7 @@ import {
 } from "@/app/admin/inbox/actions";
 import { requireAdminUser } from "@/lib/auth/dal";
 import { isDatabaseConfigured } from "@/lib/content/repository";
+import { formatBangkokStamp } from "@/lib/format";
 import { formatBytes } from "@/lib/forms/attachment";
 import { countSubmissionsByStatus, listAttachments, listSubmissions, type SubmissionRow, type SubmissionStatus } from "@/lib/forms/repository";
 import { loadFormMailRouting } from "@/lib/forms/mail-routing-repository";
@@ -168,7 +169,7 @@ export default async function AdminInboxPage({
                   </span>
                 )}
                 <span className="text-fg-muted font-mono">#{row.id}</span>
-                <span className="text-fg-muted ml-auto">{row.createdAt.slice(0, 16).replace("T", " ")}</span>
+                <span className="text-fg-muted ml-auto">{formatBangkokStamp(row.createdAt)}</span>
               </div>
 
               <div className="text-fg flex flex-col gap-0.5 text-sm">

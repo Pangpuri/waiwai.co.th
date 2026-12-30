@@ -8,6 +8,7 @@ import { AdminToast } from "@/features/admin/ui/admin-toast";
 import { useAdminSiteTheme } from "@/features/admin/ui/site-theme-provider";
 import { BASE_PALETTE } from "@/lib/blocks/palette";
 import { latestVersionOf } from "@/lib/blocks/version";
+import { formatBangkokStamp } from "@/lib/format";
 import { CHRISTMAS_PALETTE, FOREST_GOLD_PALETTE, SITE_THEMES, THEME_DIM_LEVELS, type ThemeConfig } from "@/lib/chrome/theme";
 
 /**
@@ -83,7 +84,7 @@ export function ThemeEditor({
     }
   };
 
-  const dateLine = (value: string | null): string => (value === null ? "" : value.slice(0, 16).replace("T", " "));
+  const dateLine = (value: string | null): string => (value === null ? "" : formatBangkokStamp(value));
 
   return (
     <div className="flex flex-col gap-4">

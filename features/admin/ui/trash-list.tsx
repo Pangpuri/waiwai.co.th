@@ -11,6 +11,7 @@ import {
 } from "@/app/admin/trash/actions";
 import { AdminToast } from "@/features/admin/ui/admin-toast";
 import { INITIAL_TRASH_STATE, type TrashActionState } from "@/features/admin/trash-state";
+import { formatBangkokStamp } from "@/lib/format";
 import { fillTemplate } from "@/lib/i18n/template";
 import type { TrashViewKind } from "@/lib/trash/plan";
 
@@ -183,7 +184,7 @@ function TrashRowItem({
       </td>
       <td className="text-fg-muted py-2 pr-3 text-xs whitespace-nowrap">{kindLabel}</td>
       <td className="text-fg-muted py-2 pr-3 font-mono text-[11px] whitespace-nowrap">
-        {row.deletedAt.slice(0, 16).replace("T", " ")}
+        {formatBangkokStamp(row.deletedAt)}
       </td>
       <td className="text-fg-muted py-2 pr-3 text-[11px] break-all">{row.deletedBy ?? "-"}</td>
       <td className="text-fg-muted py-2 pr-3 text-[11px] whitespace-nowrap">{expiryLabel}</td>

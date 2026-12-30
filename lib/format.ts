@@ -21,6 +21,57 @@ export function formatDate(iso: string, locale: Locale): string {
   }).format(date);
 }
 
+const BANGKOK_STAMP_FORMAT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Bangkok",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+type BangkokStampParts = {
+  readonly year: string;
+  readonly month: string;
+  readonly day: string;
+  readonly hour: string;
+  readonly minute: string;
+};
+
+function bangkokStampPartsOf(value: string | Date | null | undefined): BangkokStampParts | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string" && value.trim() === "") return null;
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+
+  const parts = BANGKOK_STAMP_FORMAT.formatToParts(date);
+  const pick = (type: Intl.DateTimeFormatPartTypes): string => parts.find((part) => part.type === type)?.value ?? "";
+  const year = pick("year");
+  const month = pick("month");
+  const day = pick("day");
+  const hour = pick("hour");
+  const minute = pick("minute");
+  if (year === "" || month === "" || day === "" || hour === "" || minute === "") return null;
+  return { year, month, day, hour, minute };
+}
+
+/**
+ * เวลาของ log/ร่องรอยในหลังบ้าน → "YYYY-MM-DD HH:mm" ตามเวลาไทย (Asia/Bangkok)
+ * ⚠️ ค่าใน DB เป็น `timestamptz` (UTC instant) — ห้ามตัดสตริง ISO ตรง ๆ (จะได้เวลา UTC คลาด 7 ชม.)
+ * คืนสตริงว่างเมื่อไม่มีค่า/ค่าเพี้ยน — ไม่โยน error
+ */
+export function formatBangkokStamp(value: string | Date | null | undefined): string {
+  const parts = bangkokStampPartsOf(value);
+  return parts === null ? "" : `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
+}
+
+/** วันที่แบบวันเดียว → "YYYY-MM-DD" ตามเวลาไทย (Asia/Bangkok) · คืนสตริงว่างเมื่อค่าเพี้ยน */
+export function formatBangkokDate(value: string | Date | null | undefined): string {
+  const parts = bangkokStampPartsOf(value);
+  return parts === null ? "" : `${parts.year}-${parts.month}-${parts.day}`;
+}
+
 /** แปลงตัวเลขเป็นรูปแบบของภาษา เช่น 1,250 → "1,250" / "๑,๒๕๐" */
 export function formatNumber(value: number, locale: Locale): string {
   if (!Number.isFinite(value)) return "";

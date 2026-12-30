@@ -7,6 +7,7 @@ import {
 import { requireAdminUser } from "@/lib/auth/dal";
 import { isDatabaseConfigured } from "@/lib/content/repository";
 import { getMessagesFor } from "@/lib/i18n/dictionaries";
+import { formatBangkokStamp } from "@/lib/format";
 import { fillTemplate } from "@/lib/i18n/template";
 import { PREVIEWABLE_PAGE_IDS, isPreviewablePage } from "@/lib/pages/paths";
 import { defaultPages } from "@/lib/pages/model";
@@ -31,10 +32,8 @@ import { countClosedPreviewLinks, listPreviewLinks } from "@/lib/preview-link/re
  * ⚠️ ตัวเลขทั้งหมด (อายุ/เพดาน/กำหนดลบอัตโนมัติ) ดึงจาก `lib/preview-link/plan.ts` (ห้ามพิมพ์ในหน้านี้)
  */
 
-const STAMP_LENGTH = 16;
-
 function stamp(iso: string): string {
-  return iso.slice(0, STAMP_LENGTH).replace("T", " ");
+  return formatBangkokStamp(iso);
 }
 
 export default async function AdminPreviewLinksPage() {

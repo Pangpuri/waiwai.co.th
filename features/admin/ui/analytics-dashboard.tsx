@@ -317,10 +317,19 @@ export function AnalyticsDashboard({
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="text-fg-muted">
-                    <th scope="col" className="py-2 pr-3 font-semibold">{strings.columnType}</th>
-                    <th scope="col" className="py-2 pr-3 font-semibold">{strings.columnItem}</th>
-                    <th scope="col" className="py-2 pr-3 font-semibold">{strings.columnSource}</th>
-                    <th scope="col" className="py-2 text-right font-semibold">{strings.columnClicks}</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold whitespace-nowrap">
+                      {strings.columnType}
+                    </th>
+                    <th scope="col" className="py-2 pr-3 font-semibold whitespace-nowrap">
+                      {strings.columnItem}
+                    </th>
+                    <th scope="col" className="py-2 pr-3 font-semibold whitespace-nowrap">
+                      {strings.columnSource}
+                    </th>
+                    {/* คอลัมน์ "จำนวน": กว้างขั้นต่ำ + ห้ามตัดคำ เพื่อไม่ให้หัวตารางขึ้นบรรทัดใหม่/ขาดตัวอักษร */}
+                    <th scope="col" className="w-28 min-w-[7rem] py-2 pl-4 text-right font-semibold whitespace-nowrap">
+                      {strings.columnClicks}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -329,7 +338,9 @@ export function AnalyticsDashboard({
                       <td className="text-fg-muted py-2 pr-3">{eventLabel(row.type, strings)}</td>
                       <td className="text-fg py-2 pr-3">{row.label}</td>
                       <td className="text-fg-muted py-2 pr-3">{sourceLabel(row.source, strings)}</td>
-                      <td className="text-fg py-2 text-right font-semibold">{row.clicks.toLocaleString("th-TH")}</td>
+                      <td className="text-fg py-2 pl-4 text-right font-semibold whitespace-nowrap tabular-nums">
+                        {row.clicks.toLocaleString("th-TH")}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
